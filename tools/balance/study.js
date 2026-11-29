@@ -13,7 +13,9 @@ const { toMove } = require(ROOT + '/tools/selfplay');
 
 const [csv, first, count, level = 'normal', out, overrides = ''] = process.argv.slice(2);
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const SIZE = { SW: [88 / 25.4 * 20, 63 / 25.4 * 20], SN: [63 / 25.4 * 20, 88 / 25.4 * 20] };
+// Footprint: L = landscape, P = portrait (SW/SN are the old names).
+const SIZE = { L: [88 / 25.4 * 20, 63 / 25.4 * 20], P: [63 / 25.4 * 20, 88 / 25.4 * 20] };
+SIZE.SW = SIZE.L; SIZE.SN = SIZE.P;
 
 function loadRoster() {
     const rows = fs.readFileSync(csv, 'utf8').trim().split(/\r?\n/).map(r => r.split(','));
@@ -25,7 +27,7 @@ function loadRoster() {
         const name = r[col('Unit')];
         const stats = { Speed: r[col('Speed')], Drill: r[col('Drill')], Melee: r[col('Melee')], Ranged: r[col('Ranged')], Def: r[col('Def')], ...(ov[name] || {}) };
         const q = ov[name]?.Quantity ? Number(ov[name].Quantity) : (r[col('Quantity')] === undefined || r[col('Quantity')].trim() === '' ? 1 : parseInt(r[col('Quantity')], 10));
-        for (let i = 0; i < q; i++) roster.push({ name, footprint: r[col('Footprint')] || 'SW', stats });
+        for (let i = 0; i < q; i++) roster.push({ name, footprint: (r[col('Footprint')] || 'L').trim().toUpperCase(), stats });
     }
     return roster;
 }
@@ -36,7 +38,7 @@ function newGame(seed, roster) {
         x: 70 + (i % 4) * 250, y: 190 + Math.floor(i / 4) * 140 }));
     const deck = [...['forest', 'hills', 'field', 'swamp', 'mountain'].flatMap(t => [t, t]), ...Array(10).fill('x')];
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-    return E.createGame({ units, terrainDeck: deck.slice(0, 12), seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.SW[0], rules: 'v4' });
+    return E.createGame({ units, terrainDeck: deck.slice(0, 12), seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.L[0], rules: 'v4' });
 }
 function player(seed) {
     const random = rng(seed);

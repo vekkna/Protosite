@@ -12,24 +12,26 @@ const E = require('../engine');
 const AI = require('../ai');
 
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-const SIZE = { SW: [88 / 25.4 * 20, 63 / 25.4 * 20], SN: [63 / 25.4 * 20, 88 / 25.4 * 20] };
+// Footprint: L = landscape, P = portrait (SW/SN are the old names).
+const SIZE = { L: [88 / 25.4 * 20, 63 / 25.4 * 20], P: [63 / 25.4 * 20, 88 / 25.4 * 20] };
+SIZE.SW = SIZE.L; SIZE.SN = SIZE.P;
 
 function loadRoster() {
     const rows = fs.readFileSync(path.join(__dirname, '..', 'unit-cards-source.csv'), 'utf8').trim().split(/\r?\n/).map(r => r.split(','));
     const head = rows.shift(), col = n => head.indexOf(n), roster = [];
     for (const r of rows) {
         if (!r[col('Unit')]) continue;
-        for (let i = 0; i < (r[col('Quantity')] === undefined || r[col('Quantity')].trim() === '' ? 1 : parseInt(r[col('Quantity')], 10)); i++) roster.push({ name: r[col('Unit')], footprint: r[col('Footprint')] || 'SW',
+        for (let i = 0; i < (r[col('Quantity')] === undefined || r[col('Quantity')].trim() === '' ? 1 : parseInt(r[col('Quantity')], 10)); i++) roster.push({ name: r[col('Unit')], footprint: (r[col('Footprint')] || 'L').trim().toUpperCase(),
             stats: { Speed: r[col('Speed')], Drill: r[col('Drill')], Melee: r[col('Melee')], Ranged: r[col('Ranged')], Def: r[col('Def')] } });
     }
     return roster;
 }
-function newGame(seed, roster, rules = 'classic') {
-    const rnd = rng(seed * 7919 + 1), pool = roster.slice().sort(() => rnd() - 0.5).slice(0, 12);
+function newGame(seed, roster, rules = 'classic', army = 12) {
+    const rnd = rng(seed * 7919 + 1), pool = roster.slice().sort(() => rnd() - 0.5).slice(0, army);
     const units = pool.map((u, i) => ({ id: 'u' + i, name: u.name, stats: u.stats, w: SIZE[u.footprint][0], h: SIZE[u.footprint][1],
-        x: 70 + (i % 4) * 250, y: 190 + Math.floor(i / 4) * 140 }));
-    const deck = [...['forest', 'hills', 'field', 'swamp', 'mountain'].flatMap(t => [t, t]), ...Array(10).fill('x')].sort(() => rnd() - 0.5).slice(0, 12);
-    return E.createGame({ units, terrainDeck: deck, seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.SW[0], rules });
+        x: 70 + (i % 4) * 250, y: (army > 12 ? 150 : 190) + Math.floor(i / 4) * (army > 12 ? 110 : 140) }));
+    const deck = [...['forest', 'hills', 'field', 'swamp', 'mountain'].flatMap(t => [t, t]), ...Array(10).fill('x')].sort(() => rnd() - 0.5).slice(0, army);
+    return E.createGame({ units, terrainDeck: deck, seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.L[0], rules });
 }
 
 /** Baseline bots. Each returns a new state after one decision. */
@@ -76,8 +78,8 @@ function toMove(s) {
     if (s.phase === 'bidding') return s.bids.p1 === null ? 'p1' : 'p2';
     return E.activePlayer(s);
 }
-function playGame(seed, specs, roster, maxRounds = 30, rules = 'classic') {
-    let s = newGame(seed, roster, rules), decisions = 0;
+function playGame(seed, specs, roster, maxRounds = 30, rules = 'classic', army = 12) {
+    let s = newGame(seed, roster, rules, army), decisions = 0;
     const players = { p1: makePlayer(specs.p1, seed + 11), p2: makePlayer(specs.p2, seed + 23) }, time = { p1: 0, p2: 0 }, count = { p1: 0, p2: 0 };
     while (s.phase !== 'finished' && s.round <= maxRounds && decisions < 4000) {
         const p = toMove(s), t0 = performance.now();

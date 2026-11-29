@@ -13,11 +13,17 @@ import time
 import webbrowser
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE = 'https://docs.google.com/spreadsheets/d/1ONrDG-NfkjDlBoJvRlDNbhBSsCUkxlD_tbmZNQom1PU/export?format=csv&gid=663136589'
+SOURCE = 'https://docs.google.com/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export?format=csv&gid=0'
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def end_headers(self):
+        # Always revalidate so the browser never runs a stale studio.js against a changed sheet.
+        if 'Cache-Control' not in ''.join(map(str, getattr(self, '_headers_buffer', []))):
+            self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
 
     def do_GET(self):
         if urlparse(self.path).path != '/api/units':

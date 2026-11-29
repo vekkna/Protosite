@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(256 216) scale(0.712) translate(-256 -256)">
+<g stroke="none">
+<rect x="150" y="90" width="296" height="30" rx="7"/>
+<rect x="436" y="85" width="20" height="40" rx="5"/>
+<rect x="150" y="134" width="296" height="30" rx="7"/>
+<rect x="436" y="129" width="20" height="40" rx="5"/>
+<rect x="150" y="178" width="296" height="30" rx="7"/>
+<rect x="436" y="173" width="20" height="40" rx="5"/>
+<rect x="150" y="222" width="296" height="30" rx="7"/>
+<rect x="436" y="217" width="20" height="40" rx="5"/>
+<rect x="150" y="266" width="296" height="30" rx="7"/>
+<rect x="436" y="261" width="20" height="40" rx="5"/>
+<rect x="112" y="78" width="46" height="250" rx="10"/>
+<rect x="226" y="80" width="20" height="246" rx="5"/>
+<rect x="342" y="80" width="20" height="246" rx="5"/>
+<rect x="40" y="338" width="420" height="26" rx="6"/>
+<path d="M60,350 L20,480 L44,486 L86,362 Z"/>
+</g>
+<circle cx="330" cy="418" r="76" fill="none" stroke-width="16"/>
+<line x1="330" y1="418" x2="406.0" y2="418.0" stroke-width="10"/>
+<line x1="330" y1="418" x2="383.7" y2="471.7" stroke-width="10"/>
+<line x1="330" y1="418" x2="330.0" y2="494.0" stroke-width="10"/>
+<line x1="330" y1="418" x2="276.3" y2="471.7" stroke-width="10"/>
+<line x1="330" y1="418" x2="254.0" y2="418.0" stroke-width="10"/>
+<line x1="330" y1="418" x2="276.3" y2="364.3" stroke-width="10"/>
+<line x1="330" y1="418" x2="330.0" y2="342.0" stroke-width="10"/>
+<line x1="330" y1="418" x2="383.7" y2="364.3" stroke-width="10"/>
+<circle cx="330" cy="418" r="16" stroke="none"/>
+</g>
+</g>
+</svg>

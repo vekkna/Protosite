@@ -16,7 +16,7 @@ const GuidedPlay = (() => {
         reform: 'Pivot during a Move. Spend an action to Reform and change facing.',
         'reform-variant': 'Any pivot prevents a charge. Units with a Move asterisk can pass through friendly units if they can clear them.',
         v3: 'Reform, plus Rally (remove one strain, even in contact). Pivot before moving and still charge. Pivots can turn through units, terrain and the edge but must end clear. Shoot if a clear line reaches the centre of a target edge facing the shooter. No dice modifiers; strike only enemies at your front; hills slow units entering them; units with 5+ strain can’t attack.',
-        v5: 'V5.1. March: forwards up to Pace or back up to half, with Mobility pivots at any point (one more if it doesn’t move), touching nothing. Charge: the line from your front to the target’s centre picks the one edge you may charge; march in, hinge flush, slide to the edge’s centre and strike (on a flank, misses are rerolled once). No Reform. Engaged units only Strike, or Withdraw if they are the Master Tactician’s and touch one enemy: face it, then march back as far as possible. Hills slow units entering them.',
+        v5: 'V5.2. March: forwards up to Pace or back up to half, with Mobility pivots at any point (one more if it doesn’t move), touching nothing. A unit may March and Shoot in one activation, in either order, finishing one before starting the other (no extra pivot then). Charge: the line from your front to the target’s centre picks the one edge you may charge; march in, hinge flush, slide to the edge’s centre and strike (on a flank, misses are rerolled once). No Reform. Engaged units only Strike, or Withdraw if they are the Master Tactician’s and touch one enemy: face it, then march back as far as possible. Hills slow units entering them.',
         v4: 'V3 without Reform, Rally, the 5-strain limit or hill slowing. No bonus dice for 6s; a Pace asterisk does nothing. A pivot may not touch another unit or impassable terrain; a unit that doesn’t move may pivot once more. If the line from a charger’s front to the target’s centre crosses the target’s front edge, it can only charge that front. Range is measured to the centre of a target edge. A unit touching an enemy’s front can’t Manoeuvre unless it is the Master Tactician’s and moves backwards. Strike any touching enemy, but a unit is Shaken, and can’t strike, while an enemy’s front touches its flank (unless another of its side’s units touches that enemy).'
     };
     let rulesChoice = (() => { try { return E.normalizeRules(localStorage.getItem(RULES_KEY)); } catch (e) { return 'classic'; } })();
@@ -27,11 +27,12 @@ const GuidedPlay = (() => {
         const description = typeof document !== 'undefined' && document.getElementById('rules-description');
         if (description) description.textContent = rulesDescriptions[rulesChoice];
     }
-    // Number of units in the draft pool for new games (12 or 16), remembered like the rules choice.
-    const ARMY_KEY = 'seize-the-day-army-size';
-    let armyChoice = (() => { try { return Number(localStorage.getItem(ARMY_KEY)) === 16 ? 16 : 12; } catch (e) { return 12; } })();
+    // Number of units in the draft pool for new games: 16 (the standard game since the rules doc of 2026-11-27) or 12 for a
+    // shorter one, remembered like the rules choice. New key: the old one held 12 for everyone, as it was the default.
+    const ARMY_KEY = 'seize-the-day-army-size-v2';
+    let armyChoice = (() => { try { return Number(localStorage.getItem(ARMY_KEY)) === 12 ? 12 : 16; } catch (e) { return 16; } })();
     function setArmySize(n) {
-        armyChoice = Number(n) === 16 ? 16 : 12;
+        armyChoice = Number(n) === 12 ? 12 : 16;
         try { localStorage.setItem(ARMY_KEY, String(armyChoice)); } catch (e) { /* private mode */ }
         if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('[data-army-choice]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.armyChoice) === armyChoice)));
     }
@@ -328,7 +329,7 @@ const GuidedPlay = (() => {
         unitAction(id, { type: kind, targetId });
     }
     function rally() { const id = currentUnitId(); if (id) unitAction(id, { type: 'rally' }); }
-    function withdraw(targetId) { const id = currentUnitId(); if (id) unitAction(id, { type: 'withdraw', targetId }); }
+    function withdraw(targetId, facing = 'towards') { const id = currentUnitId(); if (id) unitAction(id, { type: 'withdraw', targetId, facing }); }
     const availableTurn = limit => Boolean(limit?.remaining > 0 && (limit.left || limit.right));
     const orderFor = id => chosenOrder?.id === id ? chosenOrder.type : null;
     function attackChoices(options, order) {
@@ -512,11 +513,8 @@ const GuidedPlay = (() => {
         if (!o.canAct) return false;
         const choice = attackChoices(o, orderFor(id)).find(t => t.id === target.id);
         if (!choice) return false;
-        if (!choice.ok) {
-            pendingTarget = null; note(`Can’t shoot ${target.name}. ${choice.reason}`);
-            drawShotWarning(liveOverlay('gp-obstruction'), unit(id), target, choice);
-            return true;
-        }
+        // An invalid target is still selected normally, so its profile and ranges can be inspected.
+        if (!choice.ok) { pendingTarget = null; message = `Can’t shoot ${target.name}. ${choice.reason}`; return false; }
         if (pendingTarget === target.id) attack(target.id);
         else { pendingTarget = target.id; message = ''; render(); }
         return true;
@@ -850,15 +848,8 @@ const GuidedPlay = (() => {
             if (!v.owner || v.routed || v.owner === from.owner) continue;
             const vc = G.centre(v);
             if (Math.hypot(vc.x - c.x, vc.y - c.y) > reach + G.reach(from) + G.reach(v)) continue;
-            if (E.v5Rules(game)) {
-                // V5: the line picks the one edge (two at a corner) this unit may charge.
-                svgMark(group, 'line', { x1: o.x, y1: o.y, x2: vc.x, y2: vc.y, class: 'gp-front-line gp-front-line-only' });
-                const t = G.rect(v);
-                for (const i of E.chargeEdges(from, v)) svgMark(group, 'line', { x1: t[i].x, y1: t[i].y, x2: t[(i + 1) % 4].x, y2: t[(i + 1) % 4].y, class: 'gp-front-only-edge' });
-                frontOnly += 1;
-                continue;
-            }
-            const only = E.chargeFrontOnly(game, from, v);
+            // V5 (2026-11-28) uses the same line test as V4: through the front, only the front; else any edge.
+            const only = E.v5Rules(game) ? E.lineThroughFront(from, v) : E.chargeFrontOnly(game, from, v);
             svgMark(group, 'line', { x1: o.x, y1: o.y, x2: vc.x, y2: vc.y,
                 class: `gp-front-line ${only ? 'gp-front-line-only' : 'gp-front-line-open'}` });
             if (only) {
@@ -900,7 +891,9 @@ const GuidedPlay = (() => {
         }
         const c = E.geometry.centre(u), side = enemy ? ' gp-reach-enemy' : '';
         if (u.melee > 0 && u.pace > 0) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: u.pace * PX + u.h / 2, class: `gp-reach gp-reach-charge${side}` });
-        if (u.shoot > 0 && u.range > 0 && turnsFreely(u)) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: u.range * PX + u.h / 2, class: `gp-reach gp-reach-shoot${side}` });
+        // V5.2: a shooter may March, then Shoot, so its reach is Pace plus Range.
+        const shotReach = u.range + (E.v5Rules(game) ? u.pace : 0);
+        if (u.shoot > 0 && u.range > 0 && turnsFreely(u)) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: shotReach * PX + u.h / 2, class: `gp-reach gp-reach-shoot${side}` });
     }
 
     function drawOverlay() {
@@ -1096,7 +1089,7 @@ const GuidedPlay = (() => {
         const title = local === 'win' ? 'Victory' : local === 'loss' ? 'Defeat' : `${winner} is victorious`;
         const line = local === 'win' ? 'The enemy line has broken. The day is yours.'
             : local === 'loss' ? 'Your army has broken and fled the field.' : `${who(loser)}’s army has broken and fled the field.`;
-        box = document.createElement('div'); box.id = 'gp-end-screen'; box.className = `gp-end gp-end-${local}`;
+        box = document.createElement('div'); box.id = 'gp-end-screen'; box.className = `gp-end-overlay gp-end-${local}`;
         box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'gp-end-title');
         const card = document.createElement('div'); card.className = 'gp-end-card'; box.appendChild(card);
         const el = (tag, text, cls, parent = card) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -1222,7 +1215,7 @@ const GuidedPlay = (() => {
                     const v5 = E.v5Rules(g);
                     if (o.forward.charge || o.forward.max > .01 || o.backward.max > .01) order('Move', 'move',
                         v5 ? 'Drag the unit to March, or straight into an enemy to charge' : 'Drag the unit to advance, withdraw or charge');
-                    for (const id of o.withdraw || []) button('Withdraw', () => withdraw(id), false, `Turn to face ${unit(id).name}, then march back as far as possible`, 'btn-grey', orders);
+                    for (const id of o.withdraw || []) button('Withdraw', () => withdraw(id), false, `Line up facing ${unit(id).name}, centred on the contact, then march backwards (half Pace) as far as possible`, 'btn-grey', orders);
                     if (o.pivot.usesAction && availableTurn(o.pivot)) order('Extra Pivot', 'pivot', 'Drag the ↻ handle to use Extra Pivot');
                     if (availableTurn(o.reform)) order('Reform', 'reform', 'Drag the ↻ handle. Reform uses the action.');
                     if (o.shoot.some(t => t.ok)) order('Shoot', 'shoot', 'Select an enemy on the battlefield');
@@ -1231,8 +1224,8 @@ const GuidedPlay = (() => {
                     if (!orders.children.length) orders.remove();
                     if (o.shaken) add('p', 'Shaken: an enemy’s front is touching this unit’s flank, so it can’t strike.', 'gp-sub');
                     if (document.getElementById('gp-next-charge')) add('p', 'Next-turn charge reach', 'gp-next-charge-key');
-                    if (chargeFacesShown) add('p', E.v5Rules(g) ? 'Gold edge: the only edge of that enemy this unit may charge (the dashed line from its front to the enemy’s centre crosses it). The line is drawn from where this activation began.'
-                        : 'Gold edge: the dashed line from this unit’s front to that enemy’s centre crosses its front edge, so it can only charge its front.', 'gp-front-only-key');
+                    if (chargeFacesShown) add('p', E.v5Rules(g) ? 'Gold edge: the dashed line from this unit’s front to that enemy’s centre crosses its front edge, so it can only charge its front. Where the line misses the front, any edge may be charged. The line is drawn from where this activation began.'
+                        : 'Gold edge:the dashed line from this unit’s front to that enemy’s centre crosses its front edge, so it can only charge its front.', 'gp-front-only-key');
                     if (E.v5Rules(g) && o.withdrawWhy) add('p', `Can’t Withdraw: ${o.withdrawWhy}`, 'gp-sub');
                     if (o.activation.overlap) add('p', 'Keep pivoting: the unit can’t finish overlapping another unit, impassable terrain or the edge.');
                     if (o.activated) { const unfinished = E.withdrawUnfinished(g); button('End activation', endActivation, Boolean(o.activation.overlap) || unfinished, o.activation.overlap ? 'Pivot clear first' : unfinished ? 'March backwards out of contact first' : '', 'btn-blue gp-end'); }
@@ -1367,6 +1360,8 @@ function playVsAI(level) {
 }
 // Show the remembered rules choice on the landing page.
 if (typeof document !== 'undefined') {
-    const syncRules = () => { GuidedPlay.setRules(GuidedPlay.rules()); GuidedPlay.setArmySize(GuidedPlay.armySize()); };
+    // A rules group with data-only-rules offers just that rule set, so new games always use it.
+    const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g && g.dataset.onlyRules; };
+    const syncRules = () => { GuidedPlay.setRules(onlyRules() || GuidedPlay.rules()); GuidedPlay.setArmySize(GuidedPlay.armySize()); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncRules); else syncRules();
 }

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="battle-console.css">
     <link rel="stylesheet" href="guided-play.css">
     <link rel="stylesheet" href="field-interface.css">
+    <link rel="stylesheet" href="landing-simple.css">
     <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script defer src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
     <script defer src="command-tracker.js"></script>
@@ -57,19 +58,19 @@
                 </section>
             </div>
             <div class="setup-rules">
-                <div class="landing-rules" role="group" aria-label="Rules for new games">
+                <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v5">
                     <span class="landing-rules-label">New game rules</span>
                     <button type="button" data-rules-choice="classic" aria-pressed="true" onclick="GuidedPlay.setRules('classic')">Classic</button>
                     <button type="button" data-rules-choice="reform" aria-pressed="false" onclick="GuidedPlay.setRules('reform')">Reform</button>
                     <button type="button" data-rules-choice="reform-variant" aria-pressed="false" onclick="GuidedPlay.setRules('reform-variant')">Reform Variant</button>
                     <button type="button" data-rules-choice="v3" aria-pressed="false" onclick="GuidedPlay.setRules('v3')">V3</button>
                     <button type="button" data-rules-choice="v4" aria-pressed="false" onclick="GuidedPlay.setRules('v4')">V4</button>
-                    <button type="button" data-rules-choice="v5" aria-pressed="false" onclick="GuidedPlay.setRules('v5')">V5.1</button>
+                    <button type="button" data-rules-choice="v5" aria-pressed="false" onclick="GuidedPlay.setRules('v5')">V5.2</button>
                 </div>
                 <div class="landing-rules" role="group" aria-label="Units in new games">
                     <span class="landing-rules-label">Units</span>
-                    <button type="button" data-army-choice="12" aria-pressed="true" onclick="GuidedPlay.setArmySize(12)">12</button>
-                    <button type="button" data-army-choice="16" aria-pressed="false" onclick="GuidedPlay.setArmySize(16)">16</button>
+                    <button type="button" data-army-choice="12" aria-pressed="false" onclick="GuidedPlay.setArmySize(12)">12</button>
+                    <button type="button" data-army-choice="16" aria-pressed="true" onclick="GuidedPlay.setArmySize(16)">16</button>
                 </div>
                 <p id="rules-description">Rally to remove strain. Pivot before or after an action.</p>
             </div>
@@ -268,6 +269,7 @@
                     <text id="measure-text" x="0" y="0">0"</text>
                     <line id="remote-measure-line" x1="0" y1="0" x2="0" y2="0" />
                     <text id="remote-measure-text" x="0" y="0">0"</text>
+                    <g id="range-markers" aria-hidden="true"></g>
                     <g id="pinned-rulers" aria-hidden="true"></g>
                     <g id="ruler-draft" aria-hidden="true"></g>
                     <g id="board-pings" aria-hidden="true"></g>
@@ -317,6 +319,7 @@
                             <li>With the battlefield focused, use Up/Down to move and Left/Right to turn. Hold Shift for smaller steps. Use Enter or Space on a focused enemy to target it.</li>
                             <li>Enter ends the activation. Escape clears a selected order or target.</li>
                             <li>Right-drag or middle-drag anywhere to measure. On touch, tap Ruler then drag. Keep dragging past an edge to release the snap, or hold Alt for free placement.</li>
+                            <li>Double-click anywhere on the battlefield to drop a range marker; double-click it again to remove it. Only you see them, and rulers snap to them.</li>
                             <li>Pin up to two rulers. Use Pin to units to keep snapped endpoints attached as units move. If a unit routs, its endpoint stays at the last position. Shift-click units to compare ranges.</li>
                             <li>Click Ping or press P, then tap a spot on the battlefield to mark it for both players.</li>
                             <li>Press Z to undo steps until a roll, reveal or phase change. Online, undo is available during your command window. Press F for full screen.</li>

@@ -11,7 +11,7 @@ process.on('exit',()=>server.kill());
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8769/card-maker/');
  await page.waitForFunction(()=>document.querySelectorAll('.unit').length===13);
- await page.getByRole('button',{name:'Heavy Infantry SW',exact:true}).click();
+ await page.getByRole('button',{name:'Heavy Infantry L',exact:true}).click();
  await page.getByLabel('Melee · swords').fill('11');
  const expected=await page.evaluate(async()=>{
   const png=await blobFrom(await renderCard(unitAt(0),'blue'));

@@ -183,7 +183,7 @@
 }
 
 /* End of battle popup */
-.gp-end { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 20px;
+.gp-end-overlay { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 20px;
     background: radial-gradient(circle at center, rgba(10,18,19,.55), rgba(6,10,11,.88)); animation: gp-end-fade .45s ease-out; }
 .gp-end-card { width: min(440px, 100%); padding: 34px 32px 26px; text-align: center; color: #f6f2e7;
     background: linear-gradient(180deg, #24393b, #172627); border: 1px solid #e4bf77; border-radius: 6px;
@@ -192,7 +192,7 @@
 .gp-end-loss .gp-end-card { border-color: #b06a5b; background: linear-gradient(180deg, #33292a, #1b1718); }
 .gp-end-loss .gp-end-crest { color: #c9796a; text-shadow: 0 0 22px rgba(201,121,106,.45); }
 .gp-end-kicker { margin: 12px 0 2px; font: 600 12px 'Segoe UI', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #a9b2a7; }
-.gp-end h2 { margin: 0; font: small-caps 600 40px Georgia, serif; letter-spacing: .05em; color: #f6e9cf; }
+.gp-end-overlay h2 { margin: 0; font: small-caps 600 40px Georgia, serif; letter-spacing: .05em; color: #f6e9cf; }
 .gp-end-line { margin: 8px 0 20px; font: italic 16px Georgia, serif; color: #d9d4c4; }
 .gp-end-stats { display: flex; justify-content: center; gap: 12px; margin: 0 0 24px; }
 .gp-end-stats div { flex: 1; padding: 10px; border: 1px solid #4b5953; border-radius: 4px; background: rgba(0,0,0,.18); }

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(256 216) scale(0.865) translate(-256 -256)">
+<path stroke="none" fill-rule="evenodd" d="M40,150 L472,150 L472,318 L40,318 Z M40,206 L472,206 L472,214 L40,214 Z M40,262 L472,262 L472,270 L40,270 Z M100,226 L136,226 L136,250 L100,250 Z M238,226 L274,226 L274,250 L238,250 Z M376,226 L412,226 L412,250 L376,250 Z"/>
+<g stroke="none"><rect x="40" y="112" width="44" height="46" rx="4"/><rect x="124" y="112" width="44" height="46" rx="4"/><rect x="208" y="112" width="44" height="46" rx="4"/><rect x="292" y="112" width="44" height="46" rx="4"/><rect x="376" y="112" width="44" height="46" rx="4"/><rect x="440" y="112" width="32" height="46" rx="4"/><rect x="242" y="232" width="250" height="12" rx="5" transform="rotate(-8 256 238)"/></g>
+<circle cx="132" cy="392" r="74" fill="none" stroke-width="16"/>
+<line x1="132" y1="392" x2="206.0" y2="392.0" stroke-width="10"/>
+<line x1="132" y1="392" x2="184.3" y2="444.3" stroke-width="10"/>
+<line x1="132" y1="392" x2="132.0" y2="466.0" stroke-width="10"/>
+<line x1="132" y1="392" x2="79.7" y2="444.3" stroke-width="10"/>
+<line x1="132" y1="392" x2="58.0" y2="392.0" stroke-width="10"/>
+<line x1="132" y1="392" x2="79.7" y2="339.7" stroke-width="10"/>
+<line x1="132" y1="392" x2="132.0" y2="318.0" stroke-width="10"/>
+<line x1="132" y1="392" x2="184.3" y2="339.7" stroke-width="10"/>
+<circle cx="132" cy="392" r="16" stroke="none"/>
+<circle cx="380" cy="392" r="74" fill="none" stroke-width="16"/>
+<line x1="380" y1="392" x2="454.0" y2="392.0" stroke-width="10"/>
+<line x1="380" y1="392" x2="432.3" y2="444.3" stroke-width="10"/>
+<line x1="380" y1="392" x2="380.0" y2="466.0" stroke-width="10"/>
+<line x1="380" y1="392" x2="327.7" y2="444.3" stroke-width="10"/>
+<line x1="380" y1="392" x2="306.0" y2="392.0" stroke-width="10"/>
+<line x1="380" y1="392" x2="327.7" y2="339.7" stroke-width="10"/>
+<line x1="380" y1="392" x2="380.0" y2="318.0" stroke-width="10"/>
+<line x1="380" y1="392" x2="432.3" y2="339.7" stroke-width="10"/>
+<circle cx="380" cy="392" r="16" stroke="none"/>
+</g>
+</g>
+</svg>

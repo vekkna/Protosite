@@ -23,11 +23,11 @@ def make_pdf(archive_bytes):
                 raise ValueError('A card is not a valid PNG.')
             pixels = struct.unpack('>II', data[16:24])
             if pixels == (1260, 1760):
-                footprint = 'SN'
+                footprint = 'P'
             elif pixels == (1760, 1260):
-                footprint = 'SW'
+                footprint = 'L'
             else:
-                raise ValueError('Cards must use the editor\'s exact-size SN or SW export.')
+                raise ValueError('Cards must use the editor\'s exact-size portrait (P) or landscape (L) export.')
             cards.append((footprint, data))
     if not cards:
         raise ValueError('No card images were supplied.')
@@ -55,7 +55,7 @@ def make_pdf(archive_bytes):
             y = bottom + (2 - row) * (card_height + gutter)
             # PDF points specify the print size directly; no image-DPI guesswork.
             pdf.saveState()
-            if footprint == 'SW':
+            if footprint == 'L':
                 pdf.translate(x + card_width, y)
                 pdf.rotate(90)
                 pdf.drawImage(ImageReader(io.BytesIO(data)), 0, 0, width=card_height, height=card_width)

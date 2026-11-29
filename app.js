@@ -2,14 +2,13 @@
 const SCALE = 20;
 const TABLE_WIDTH_FT = 4;
 const TABLE_DEPTH_FT = 3;
-const DEFAULT_UNIT_FOOTPRINT = 'SW';
+// Sheet Footprint column: L = landscape card, P = portrait card. SW/SN are the old names (older saves).
+const DEFAULT_UNIT_FOOTPRINT = 'L';
 const UNIT_FOOTPRINTS_MM = {
-    SN: { width: 63, depth: 88 },
-    SW: { width: 88, depth: 63 },
-    L: { width: 126, depth: 88 },
-    LW: { width: 177, depth: 63 },
-    LN: { width: 88, depth: 126 }
+    L: { width: 88, depth: 63 },
+    P: { width: 63, depth: 88 }
 };
+const UNIT_FOOTPRINT_ALIASES = { SW: 'L', SN: 'P' };
 const TERRAIN_TYPES = ['forest', 'hills', 'field', 'swamp', 'mountain'];
 const TERRAIN_NO_FEATURE_CARD = 'x';
 const TERRAIN_CARD_ANIMATION_MS = 180;
@@ -746,7 +745,8 @@ const defaultUnitSizePx = getUnitSizePx({ Footprint: DEFAULT_UNIT_FOOTPRINT });
 const terrainDiameterPx = Math.max(defaultUnitSizePx.width, defaultUnitSizePx.height);
 
 function getUnitFootprint(stats) {
-    const footprint = ((stats && stats.Footprint) || DEFAULT_UNIT_FOOTPRINT).trim().toUpperCase();
+    const raw = ((stats && stats.Footprint) || DEFAULT_UNIT_FOOTPRINT).trim().toUpperCase();
+    const footprint = UNIT_FOOTPRINT_ALIASES[raw] || raw;
     return UNIT_FOOTPRINTS_MM[footprint] ? footprint : DEFAULT_UNIT_FOOTPRINT;
 }
 
@@ -775,6 +775,7 @@ const pinnedRulers = [];
 let rulerAnimationFrame = null;
 let pingMode = false;
 let pingPointer = false;
+const rangeMarkers = [];
 let anchorX = 0;
 let anchorY = 0;
 let hoveredUnit = null;
@@ -934,9 +935,9 @@ function loadRules() {
 loadRules();
 
 // --- STATS INTEGRATION ---
-const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1ONrDG-NfkjDlBoJvRlDNbhBSsCUkxlD_tbmZNQom1PU/export?format=csv&gid=663136589';
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export?format=csv&gid=0';
 const STATS_CACHE_KEY = 'seize-the-day-unit-stats-cache-v4';
-const DEFAULT_DRAFT_POOL_SIZE = 12;
+const DEFAULT_DRAFT_POOL_SIZE = 16;
 
 let unitStatsDB = {};
 let availableUnitRows = [];
@@ -1007,19 +1008,23 @@ const STATS_SNAPSHOT_URL = 'unit-cards-source.csv';
 // Last resort if neither the sheet, the browser cache nor the snapshot loads. Keep in step with
 // unit-cards-source.csv (tests/roles-stats.test.js checks this).
 const FALLBACK_DEFAULT_UNITS = [
-    { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "5", Footprint: "SW", Quantity: "2" },
-    { Unit: "Fanatics", Speed: "5", Drill: "1", Melee: "5", Ranged: "-", Def: "3", Footprint: "SW", Quantity: "2" },
-    { Unit: "Heavy Cavalry", Speed: "10", Drill: "0", Melee: "7", Ranged: "-", Def: "5", Footprint: "SW", Quantity: "2" },
-    { Unit: "Infantry", Speed: "6", Drill: "2", Melee: "3", Ranged: "-", Def: "5", Footprint: "SW", Quantity: "3" },
-    { Unit: "Halberds", Speed: "6", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "SW", Quantity: "1" },
-    { Unit: "Spears", Speed: "6", Drill: "1", Melee: "1", Ranged: "-", Def: "6", Footprint: "SW", Quantity: "2" },
-    { Unit: "Cavalry", Speed: "12", Drill: "1", Melee: "3", Ranged: "-", Def: "4", Footprint: "SW", Quantity: "2" },
-    { Unit: "Lancers", Speed: "11", Drill: "2", Melee: "2*", Ranged: "-", Def: "4", Footprint: "SW", Quantity: "1" },
-    { Unit: "Light Infantry", Speed: "7", Drill: "4", Melee: "3", Ranged: "-", Def: "4*", Footprint: "SW", Quantity: "3" },
-    { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "3", Ranged: "3/12", Def: "3*", Footprint: "SW", Quantity: "2" },
-    { Unit: "Archers", Speed: "6", Drill: "1", Melee: "1", Ranged: "3/18", Def: "3", Footprint: "SW", Quantity: "3" },
-    { Unit: "Crossbows", Speed: "5", Drill: "0", Melee: "1", Ranged: "2*/18", Def: "4", Footprint: "SW", Quantity: "1" },
-    { Unit: "Mounted Archers", Speed: "12", Drill: "3", Melee: "1", Ranged: "3/12", Def: "3*", Footprint: "SW", Quantity: "0" }
+    { Unit: "Infantry", Speed: "6", Drill: "2", Melee: "3", Ranged: "-", Def: "5", Footprint: "L", Quantity: "3" },
+    { Unit: "Spears", Speed: "5", Drill: "1", Melee: "2", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
+    { Unit: "Cavalry", Speed: "12", Drill: "1", Melee: "3", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
+    { Unit: "Archers", Speed: "4*", Drill: "1", Melee: "1", Ranged: "4/14", Def: "3", Footprint: "L", Quantity: "2" },
+    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "3*/14", Def: "4", Footprint: "L", Quantity: "2" },
+    { Unit: "Light Infantry", Speed: "7*", Drill: "4", Melee: "1", Ranged: "2/6", Def: "4*", Footprint: "L", Quantity: "2" },
+    { Unit: "Halberds", Speed: "5", Drill: "1", Melee: "3*", Ranged: "-", Def: "4", Footprint: "L", Quantity: "2" },
+    { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "5", Footprint: "L", Quantity: "2" },
+    { Unit: "Heavy Cavalry", Speed: "12", Drill: "0", Melee: "7", Ranged: "-", Def: "5", Footprint: "P", Quantity: "2" },
+    { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
+    { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "2", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
+    { Unit: "Mounted Archers", Speed: "8", Drill: "2", Melee: "1", Ranged: "3/10", Def: "2*", Footprint: "P", Quantity: "2" },
+    { Unit: "Handgunners", Speed: "4", Drill: "1", Melee: "1", Ranged: "5*/8", Def: "3", Footprint: "L", Quantity: "1" },
+    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "1" },
+    { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/24", Def: "2", Footprint: "P", Quantity: "1" },
+    { Unit: "Volley Gun", Speed: "3", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
+    { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "1", Ranged: "3*/10", Def: "6", Footprint: "P", Quantity: "1" }
 ];
 
 // Initialize with cached stats if present, or fallback default units immediately
@@ -4058,6 +4063,11 @@ table.addEventListener('pointerdown', e => {
         startRulerDrag(e, false);
     }
 }, true);
+table.addEventListener('dblclick', e => {
+    if (e.target.closest('button, input, select, textarea, #piece-controls, .rotation-ring, #deployment-terrain-grip')) return;
+    e.preventDefault();
+    toggleRangeMarker(getTablePointerPosition(e, table.getBoundingClientRect()));
+});
 table.addEventListener('contextmenu', e => e.preventDefault());
 table.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 document.getElementById('ruler-controls')?.addEventListener('pointerup', event => {
@@ -4135,6 +4145,42 @@ function showBoardPing({ x, y }, remote) {
     setTimeout(() => mark.remove(), 1700);
 }
 
+// Private range markers: double-click the battlefield to drop one, double-click it again to lift it.
+function toggleRangeMarker({ x, y }) {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    const hit = nearestRangeMarker({ x, y }, 14 / Math.max(currentScale, 0.1));
+    if (hit) {
+        hit.el.remove();
+        rangeMarkers.splice(rangeMarkers.indexOf(hit), 1);
+        return;
+    }
+    x = Math.max(0, Math.min(tableWidthPx, x));
+    y = Math.max(0, Math.min(tableHeightPx, y));
+    const make = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const el = make('g'), ring = make('circle'), cross = make('path');
+    el.setAttribute('class', 'range-marker');
+    el.setAttribute('transform', `translate(${x} ${y})`);
+    ring.setAttribute('r', '8');
+    cross.setAttribute('d', 'M-14 0H-5M5 0H14M0-14V-5M0 5V14');
+    el.append(ring, cross);
+    document.getElementById('range-markers').appendChild(el);
+    rangeMarkers.push({ x, y, el });
+}
+
+function nearestRangeMarker(point, maxDistance) {
+    let best = null;
+    for (const marker of rangeMarkers) {
+        const d = Math.hypot(marker.x - point.x, marker.y - point.y);
+        if (d <= maxDistance) { maxDistance = d; best = marker; }
+    }
+    return best;
+}
+
+function clearRangeMarkers() {
+    rangeMarkers.length = 0;
+    document.getElementById('range-markers')?.replaceChildren?.();
+}
+
 function resetTableTools() {
     if (rulerDrag || pingPointer) {
         activePointerId = null;
@@ -4144,6 +4190,7 @@ function resetTableTools() {
     pingPointer = false;
     setPingMode(false);
     document.getElementById('board-pings')?.replaceChildren?.();
+    clearRangeMarkers();
 }
 
 function startRulerDrag(e, allowTap) {
@@ -4293,6 +4340,8 @@ function rulerUnitPose(el) {
 function snapRulerPoint(point, insideUnit = false) {
     if (typeof BattleUX === 'undefined') return point;
     let closest = point, distance = 10 / Math.max(currentScale, 0.1);
+    const marker = nearestRangeMarker(point, 14 / Math.max(currentScale, 0.1));
+    if (marker) return { x: marker.x, y: marker.y };
     for (const el of table.querySelectorAll('.unit:not(.ghost)')) {
         const u = rulerUnitPose(el);
         const edge = BattleUX.nearestOnUnit(u, point), gap = Math.hypot(edge.x - point.x, edge.y - point.y);

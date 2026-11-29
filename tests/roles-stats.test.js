@@ -19,8 +19,8 @@ test('RolesStats loads public profiles even with immediate fallback data, and re
     const context = loadStatsContext((url, options) => {
         requests++;
         const parsed = new URL(url);
-        assert.equal(parsed.pathname, '/spreadsheets/d/1ONrDG-NfkjDlBoJvRlDNbhBSsCUkxlD_tbmZNQom1PU/export');
-        assert.equal(parsed.searchParams.get('gid'), '663136589');
+        assert.equal(parsed.pathname, '/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export');
+        assert.equal(parsed.searchParams.get('gid'), '0');
         options.complete({ data: [
             { Unit: 'Light Infantry', Speed: '7', Drill: '4', Melee: '3', Ranged: '1*/4', Def: '4' },
             { Unit: '', Quantity: '24' }
@@ -43,7 +43,9 @@ test('RolesStats connection failures preserve playable fallback profiles and all
         options.error(new Error('Offline'));
     });
     const rows = await vm.runInContext('loadStats()', context);
-    assert.equal(rows.length, 13);
+    // One profile per unit type in the sheet snapshot (header and the quantity-total row excluded).
+    const types = fs.readFileSync(require.resolve('../unit-cards-source.csv'), 'utf8').trim().split(/\r?\n/).slice(1).filter(r => r.split(',')[0]).length;
+    assert.equal(rows.length, types);
     await vm.runInContext('loadStats()', context);
     assert.equal(requests, 2);
     assert.equal(snapshotRequests, 2, 'the local snapshot is tried after each failed sheet request');
@@ -79,6 +81,8 @@ test('Unit artwork reads sheet filenames and safely falls back to the local mapp
     assert.equal(artwork.fileFor({ Unit: 'Light Cavalry', Icon: '../outside.png' }), artwork.files['Light Cavalry']);
     assert.ok(artwork.offsetY({ Unit: 'Light Cavalry' }) < 0);
     assert.equal(artwork.offsetY({ Unit: 'Cavalry' }), 0);
+    assert.equal(artwork.cardScale('data:image/png;base64,'), 100);
+    assert.ok(artwork.cardScale(artwork.files.Crossbows) < 100, 'oversized art is shrunk to fit the card shield');
     assert.equal(artwork.screenFileFor({ Unit: 'Light Cavalry', Icon: 'images/heavyinfantry.png' }), 'heavyinfantry.png');
     for (const Unit of Object.keys(artwork.files)) {
         const file = artwork.screenFileFor({ Unit });

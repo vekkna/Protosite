@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 
-test('E2E Simulation: Clicking Host New Game transitions screen and spawns 12 units', () => {
+test('E2E Simulation: Clicking Host New Game transitions screen and spawns 16 units (the default army size)', () => {
     // Build minimal DOM environment
     const elements = {};
     const createElement = (tag) => {
@@ -130,7 +130,7 @@ test('E2E Simulation: Clicking Host New Game transitions screen and spawns 12 un
     const tableEl = elements['game-table'];
     console.log('tableEl.children count:', tableEl.children.length);
     const unitsOnTable = tableEl.children.filter(c => c.classList.contains('unit'));
-    assert.equal(unitsOnTable.length, 12, 'Should spawn 12 units for the draft');
+    assert.equal(unitsOnTable.length, 16, 'Should spawn 16 units for the draft (the default)');
 
     // Verify player badge updated to Host (P1)
     assert.equal(elements['player-role-badge'].textContent, 'Player 1 (Host)');

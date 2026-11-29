@@ -127,31 +127,58 @@ Rules interpretations worth checking
     designer ruling 2026-11-21. Only a charge brings a unit into contact.
   - The shooting "whole target in front of the shooter" check is kept from earlier
     versions though the V4 text doesn't mention it.
-- Rules variant `rules: 'v5'`, shown to players as V5.1 (V5 added 2026-11-26, replaced by V5.1 on 2026-11-27;
-  text in `game-rules-v5.html`, from the V5 Google Doc plus `docs/rules-v5.1-2026-11-27.txt`; landing button "V5.1";
+- Rules variant `rules: 'v5'`, shown to players as V5.2 (V5 added 2026-11-26, replaced by V5.1 on 2026-11-27 and by
+  V5.2 on 2026-11-28; text in `game-rules-v5.html`, from the V5 Google Doc plus `docs/rules-v5.1-2026-11-27.txt` and
+  `docs/rules-v5.2-2026-11-28.txt`; landing button "V5.2";
   the internal name stays 'v5' so saved games still load). V4's shooting, Shaken, dice and terrain (`v4Rules(s)` is true
   for it; V4-only movement rules test `v4Only`), hills slow units entering them again (`hillsSlow`), and new movement
   (`v5Rules`):
   - Engaged = touching any enemy. Engaged units may only Strike, or Withdraw (Master Tactician, touching just one
-    enemy): one `withdraw` action turns the unit square onto the enemy's edge it touches, then marches it straight
-    back as far as it can (`withdrawPlan`; refused if the turned unit would touch anything but that enemy, overlap
-    that enemy, or not end out of contact). Afterwards it may still pivot as a March allows.
-    `unitOptions(...).withdrawWhy` gives the panel the reason when it can't.
+    enemy). Rulebook (designer, 2026-11-29): one `withdraw` action lines the unit's front edge up flush against the
+    enemy's edge it touches, centred on the midpoint of where the two edges meet, then marches straight back, half
+    Pace, as far as it can. The facing-away option of 2026-11-27 (`facing: 'away'`, march forwards at full Pace) is
+    gone: `withdrawPlan` refuses it. It also refuses if the lined-up unit would touch anything but that enemy, overlap
+    that enemy, or not end out of contact. Afterwards it may still pivot as a March allows. `unitOptions(...)` gives
+    `withdraw` (enemy ids it can withdraw from) and `withdrawWhy` (the reason when it can't); `withdrawAway` is kept,
+    always empty. The panel has one "Withdraw" button.
+  - V5.2 loose formation (designer, 2026-11-29): any move (March, Charge, Withdraw) may pass through a friendly unit
+    when either of the two has a Defence asterisk, but must end clear of it. `moveLimitV5` leaves such friends out of
+    the blockers and returns them as `crossings` (inches where the unit can't stop: from 1 px before it touches to
+    1 px after it clears). The move stops before a crossing it can't finish. `apply` refuses a move that ends in one;
+    `legalActions` skips those distances; the drag in guided play holds the unit short of the friend until it is
+    dragged clear ("Drag farther to clear ..."). A charge's final pose still may not touch any unit but its target.
+    Pivots are unchanged. The AI also tries stopping just past each friend. `createGame({ loosePassage: false })`
+    (state `noLoosePassage`) switches the rule off for balance studies (`study5.js --no-loose-passage`).
+  - V5.2: March, Shoot or both, in either order (`canShootNow`). The activation records `shot` and, when the Shoot
+    came after a March, `marchDone` (no more moves or pivots). Shooting first leaves `action: 'shoot'`; a later move
+    or pivot turns it into a March that can't charge (`moveLimitV5` `canCharge` needs `!act.shot`). No extra pivot
+    once it has shot (`pivotsAllowed`), and a unit that used the extra pivot can't shoot. A Charge or Withdraw can't
+    shoot. The panel needs no new buttons: Shoot shows after a March, Move after a Shoot. Enemy shooters' reach
+    circles are Pace + Range in V5.
   - March = the existing `move`/`pivot` actions: up to Mobility pivots at any point (after one it carries on relative
     to its new facing); one more pivot if it doesn't move (`pivotsAllowed`; using it ends moving, `extraPivotUsed`).
     No contact with anything, so moves stop `STANDOFF` short of units, impassable terrain and the edge
     (`moveLimitV5`). Pivots may not touch anything, so a unit already touching something can't pivot.
   - Charge = a forward `move` whose first contact is an enemy (its target), after any pivots and moves.
-    `chargeEdges` (line from the charger's front-edge centre at `act.startPose` to the target's centre) gives the only
-    edge allowed; the contact point must be on it (`contactPoint`), then the charger hinges about that point until
+    `chargeEdges` (line from the charger's front-edge centre at `act.startPose` to the target's centre, the same
+    `lineThroughFront` test V4 uses) gives `[0]` if it passes through the target's front edge (front corners included),
+    else every edge (designer, 2026-11-28, replacing "only the edge it crosses; either at a corner"). The contact point
+    must be on an allowed edge (`contactPoint`); at a corner the smaller hinge with room wins. Then the charger hinges about that point until
     flush (`hingedTo`) and slides along the edge towards its centre (`slideToCentre`). Room (`roomError`): no touching
-    any unit but the target, impassable terrain or the edge, and no overlapping the target. Free strike only at the
-    target (`act.chargeTarget`).
+    any unit but the target, impassable terrain or the edge, and no overlapping the target. If after the slide its
+    front shares no more than `CORNER_ONLY` (0.5 px) of the target edge (`sharedEdge`), it only touches the corner and
+    the charge is refused (rules doc 2026-11-27). Free strike only at the target (`act.chargeTarget`).
+  - Deployment: a unit may not be deployed touching another unit (`deployError`; older rule sets only forbid
+    overlap).
+  - Army size: 16 units (and 16 terrain cards) is the default since the rules doc of 2026-11-27; 12 is the shorter
+    option. Stored under the localStorage key `seize-the-day-army-size-v2`.
   - No Reform (`reformAction` is false).
   - Flank attack: a strike on the target's flank (`touchesFlank(target, striker)`) rerolls each miss once
     (`attackPreview` `reroll`/`rerollNote`, `strainDist(pool, tn, explode, reroll)`, `rerolls` in the attack event).
-  - Guided play: `drawChargeFaces` draws the start line to each enemy in reach and its allowed edge in gold; the panel
-    offers a Withdraw button.
+  - Guided play: `drawChargeFaces` draws the start line to each enemy in reach, gold with a gold front edge where only
+    the front may be charged, green where any edge may; the AI flags a flank threat when `chargeEdges` has more than
+    one edge, and aims only at allowed edges facing the charger. The panel
+    offers the Withdraw button.
 - Turning during a Move into slowing terrain counts as entering it (all rule sets).
 
 - Concealing terrain blocks any sight line passing through it, so a unit
@@ -159,7 +186,8 @@ Rules interpretations worth checking
   of forest" example is still a TODO).
 - "Loose formation" (Defence asterisk) is used for the shooting target number
   of 6; the older "Mobility 3 or more" wording in the stat list is ignored.
-- Slowing terrain is ignored by units with a Pace asterisk (not in V4).
+- Slowing terrain is ignored by units with a Pace asterisk (not in V4; in V5 again since the designer's ruling of
+  2026-11-28, hills entered included: `ignoresSlowing`).
 - A unit may slide past a touching friend, but cannot pivot while within half a
   pixel of another unit, impassable terrain or the edge.
 - A non-charging move stops 1 px (0.05 inch) short of an enemy.

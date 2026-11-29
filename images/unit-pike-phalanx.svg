@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(256 216) scale(0.738) translate(-256 -256)">
+<g transform="rotate(18 256 300)" stroke="none">
+<rect x="144" y="84" width="12" height="400" rx="5"/>
+<path d="M136,100 Q135,52 150,6 Q165,52 164,100 Z"/>
+<rect x="139" y="96" width="22" height="12" rx="3"/>
+<rect x="197" y="84" width="12" height="400" rx="5"/>
+<path d="M189,100 Q188,52 203,6 Q218,52 217,100 Z"/>
+<rect x="192" y="96" width="22" height="12" rx="3"/>
+<rect x="250" y="84" width="12" height="400" rx="5"/>
+<path d="M242,100 Q241,52 256,6 Q271,52 270,100 Z"/>
+<rect x="245" y="96" width="22" height="12" rx="3"/>
+<rect x="303" y="84" width="12" height="400" rx="5"/>
+<path d="M295,100 Q294,52 309,6 Q324,52 323,100 Z"/>
+<rect x="298" y="96" width="22" height="12" rx="3"/>
+<rect x="356" y="84" width="12" height="400" rx="5"/>
+<path d="M348,100 Q347,52 362,6 Q377,52 376,100 Z"/>
+<rect x="351" y="96" width="22" height="12" rx="3"/>
+</g>
+<path fill-rule="evenodd" stroke="none" d="M10,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z M24,420 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 Z"/>
+<circle cx="70" cy="420" r="16" stroke="none"/>
+<path fill-rule="evenodd" stroke="none" d="M130,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z M144,420 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 Z"/>
+<circle cx="190" cy="420" r="16" stroke="none"/>
+<path fill-rule="evenodd" stroke="none" d="M250,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z M264,420 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 Z"/>
+<circle cx="310" cy="420" r="16" stroke="none"/>
+<path fill-rule="evenodd" stroke="none" d="M370,420 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z M384,420 a46,46 0 1,0 92,0 a46,46 0 1,0 -92,0 Z"/>
+<circle cx="430" cy="420" r="16" stroke="none"/>
+</g>
+</g>
+</svg>

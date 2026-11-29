@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seize the Day — V5.1</title><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Seize the Day — V5.2</title><style>
 body{max-width:760px;margin:24px auto;padding:0 20px;font:16px/1.6 system-ui;background:#faf5e8;color:#252923}
 h1{font-size:26px}
 h2{font-size:21px;margin:36px 0 8px;padding-bottom:4px;border-bottom:1px solid rgba(37,41,35,.2)}
@@ -9,8 +9,8 @@ ul,ol{padding-left:24px}
 li{margin:4px 0}
 .app-note{border-left:3px solid #6b7f5a;padding:2px 10px;background:rgba(107,127,90,.08);font-size:15px}
 </style>
-<h1>Seize the Day — V5.1</h1>
-<p>Rules as enforced by this app, from the V5 rules document (copied 2026-11-26), with the designer’s V5.1 movement rules (2026-11-27). The outlined circular terrain tile is the terrain feature. Boxed notes say how the app reads points the document leaves open.</p>
+<h1>Seize the Day — V5.2</h1>
+<p>Rules as enforced by this app, from the V5 rules document (copied 2026-11-26), with the designer’s V5.1 movement rules (2026-11-27) and V5.2’s March and Shoot (2026-11-28). The outlined circular terrain tile is the terrain feature. Boxed notes say how the app reads points the document leaves open.</p>
 <h2>Overview</h2>
 <p>Seize the Day is a game of battles for two players. Each player commands an army, moving units across a tabletop battlefield and using dice to resolve shooting and close combat.</p>
 <p>You do not need to collect miniatures or prepare an army beforehand. The units are represented by cards, which act as both playing pieces and reference cards. At the start of the game, you take turns choosing these units and placing terrain, creating your armies and battlefield together.</p>
@@ -18,7 +18,7 @@ li{margin:4px 0}
 <p>The game is played over a series of rounds. At the start of each round, both players secretly bid for control of the turn order. A lower bid gives you more control over who acts when, but a higher bid lets you command more units. You must decide which matters more each round.</p>
 <p>You win when your opponent is down to 3 units, or half their starting units if that is fewer. The rules are deliberately simple and abstract, focusing on the key decisions of a tabletop battle rather than detailed simulation.</p>
 <h2>Components</h2>
-<ul><li>24 unit cards</li><li>12 terrain tiles</li><li>24 strain markers</li><li>12 command markers</li><li>1 measuring stick</li><li>10 six-sided dice</li><li>2 overview cards</li></ul>
+<ul><li>24 unit cards</li><li>16 terrain tiles</li><li>24 strain markers</li><li>12 command markers</li><li>1 measuring stick</li><li>10 six-sided dice</li><li>2 overview cards</li></ul>
 <h2>Unit basics</h2>
 <h3>Fronts and flanks</h3>
 <p>A unit’s front is its front edge, including both front corners. Everything else (both side edges, both rear corners and the rear edge) is its flank.</p>
@@ -33,7 +33,7 @@ li{margin:4px 0}
 <li>Defence: the score each attack die needs to give the unit strain.</li>
 </ul>
 <p>There can be asterisks after certain stats; these are explained in Attack rolls, below.</p>
-<p class="app-note">The stats sheet calls these Speed, Drill, Melee, Ranged and Def. An asterisk after Pace has no effect.</p>
+<p class="app-note">The stats sheet calls these Speed, Drill, Melee, Ranged and Def. An asterisk after Pace means the unit ignores slowing terrain (including hills it enters).</p>
 <p>Units are given strain markers when they are hit. Units with 7 or more are routed and removed from play.</p>
 <h2>Setup</h2>
 <h3>Prepare the battlefield</h3>
@@ -45,19 +45,19 @@ li{margin:4px 0}
 <h3>Prepare the draft pool</h3>
 <ol>
 <li>Randomly decide which player uses the dark side of the unit cards. The other player uses the light side. The two sides differ only in appearance.</li>
-<li>Choose 12 unit cards at random. Lay them out in an evenly spaced grid between the deployment zones, 4 cards across and 3 deep. No card may touch a deployment zone.</li>
+<li>Choose 16 unit cards at random (or use 12 for a shorter game). Lay them out in an evenly spaced grid between the deployment zones, 4 cards across and 4 (or 3 with 12) deep. No card may touch a deployment zone.</li>
 <li>Shuffle the terrain tiles so that it’s random which side of each tile is up, then stack them. Players may look at the top tile but not the ones beneath it.</li>
 <li>Randomly choose who picks first.</li>
 </ol>
-<p>If you have miniatures, you can choose the 12 units to suit your collection instead of drawing them at random, and place the miniatures on the cards.</p>
+<p>If you have miniatures, you can choose the units to suit your collection instead of drawing them at random, and place the miniatures on the cards.</p>
 <h3>Draft units and place terrain</h3>
-<p>Players take turns to pick, starting with the first player, until all 12 units are deployed. On your pick:</p>
+<p>Players take turns to pick, starting with the first player, until all the units are deployed. On your pick:</p>
 <ol>
 <li>Choose a unit from the draft pool. Leave it where it is for now.</li>
 <li>Take the top terrain tile without flipping it over.</li>
 <li>Place or discard the tile. If it shows only open ground, or you can’t place it legally, return it to the box. Otherwise, place it so that it:<ul><li>overlaps the unit you chose, and</li><li>doesn’t touch another terrain tile, a deployment zone or the battlefield’s edge.</li></ul></li>
 <li>You may rotate it however you like. If it covers other undrafted units, put them back on top of the tile in the same positions.</li>
-<li>Deploy the unit. Place the unit you chose entirely inside your deployment zone, facing any direction, without overlapping another unit.</li>
+<li>Deploy the unit. Place the unit you chose entirely inside your deployment zone, facing any direction, without touching another unit.</li>
 </ol>
 <p class="app-note">Deployed units may touch each other and the edge. Leave room if you want them to pivot later: a pivot may not touch anything.</p>
 <h2>Winning the game</h2>
@@ -95,18 +95,21 @@ li{margin:4px 0}
 <ol>
 <li>Choose one of your units that doesn’t have a command marker on it.</li>
 <li>Place one of your command markers on it.</li>
-<li>If the unit is not engaged, choose one: March, Charge, or Shoot (only if the unit has a Shoot value).</li>
+<li>If the unit is not engaged, choose one:<ol><li>Charge</li><li>March, Shoot or both, in either order (a unit can only Shoot if it has a Shoot value). A unit that Marches and Shoots in the same activation must finish one completely before starting the other. It doesn’t gain the extra pivot for not moving.</li></ol></li>
 <li>If it is engaged, choose one: Strike, or Withdraw (only if you are the Master Tactician and touching just one enemy).</li>
 </ol>
 <p>Because the marker stays on the unit until clean-up, each unit can be activated only once per round.</p>
 <p class="app-note">The V5.1 text names the engaged option “Reform” in this list; its rules are those of Withdraw, below. In the app you don’t name March or Charge first. Drag the unit, and drag the ↻ handle to pivot: a forward move into an enemy that meets the rules for a charge is a Charge, and any other move is a March.</p>
+<p class="app-note">V5.2 in the app: a unit may Shoot before it moves, or after a March (moves, pivots or both). Shooting after a March ends the March, even with Pace or pivots left. After shooting first, the unit may still March but can’t Charge: a forward move stops just short of any enemy. A unit that has used the extra pivot for not moving can’t Shoot, and a unit that has shot gets no extra pivot. A Charge or a Withdraw can’t be combined with a Shoot.</p>
 <h2>Actions</h2>
 <h3>Movement basics</h3>
 <ul>
 <li>Engaged: a unit touching any enemy is engaged; otherwise it is unengaged.</li>
 <li>Pivoting: to pivot, rotate the unit in place around its centre by up to 90°.</li>
 <li>Obstacles: units may not make contact with other units, impassable terrain or the battlefield edge. Exception: a charging unit can make contact with its declared target.</li>
+<li>Loose formation: units in loose formation (an asterisk after their Defence) can pass through and be passed through by friendly units, as long as there is room to do so fully.</li>
 </ul>
+<p class="app-note">Added by the designer, 2026-11-29. It applies to every move: March, Charge and Withdraw. Either unit being in loose formation is enough; it never applies to enemies. “Room to do so fully” is read as: the move must end clear of the friendly unit, not touching it, so a unit can’t stop partway through. Pivots still may not touch friendly units. When you drag a unit across a friend, it stops short of the friend until you drag it far enough to clear it. A charge can pass through a friend, but its final position, after hinging and sliding, may not touch any unit except the target.</p>
 <p class="app-note">This applies while pivoting too, so a unit already touching something can’t pivot. Moving units stop just short (0.05″) of anything they may not touch.</p>
 <h3>March</h3>
 <p>Move in a straight line forwards up to Pace, or backwards up to half Pace. You may make up to Mobility pivots, each at any point during the March.</p>
@@ -114,13 +117,15 @@ li{margin:4px 0}
 <p class="app-note">After a pivot partway through, the unit carries on forwards (or backwards) relative to its new facing; it can’t switch between forwards and backwards. “This turn” is read as this activation: once a unit has used the extra pivot, it can’t move.</p>
 <h3>Charge</h3>
 <ol>
-<li>Declare a target, then draw a line from the centre of your front edge to the centre of the target. The edge of the target this passes through is the only edge you are allowed to charge. If it passes through a corner, choose either of that corner’s edges.</li>
-<li>Move, as described in March above, into contact with the allowed edge only.<ol>
+<li>Declare a target, then draw a line from the centre of your front edge to the centre of the target. If it passes through the target’s front edge, this is the only edge you are allowed to charge. Otherwise, you may charge any edge you can reach.</li>
+<li>Move, as described in March above, into contact with an allowed edge only.<ol>
 <li>Then hinge flush with the target edge. If an obstacle prevents this, the charge is not allowed, so check before moving.</li>
-<li>If your unit is not touching the centre of that edge, slide sideways (free of charge) till it is as close as possible.</li></ol></li>
+<li>If your unit is not touching the centre of that edge, slide sideways (free of charge) till it is as close as possible.</li>
+<li>If, after trying to slide, there is only room to touch the target’s corner, the charge is not allowed.</li></ol></li>
 <li>Make a free Strike against the target.</li>
 </ol>
-<p class="app-note">A charge moves forwards. The target is the first enemy the move would touch, and the line is drawn where the activation began. The point where the charger first touches it must be on the allowed edge (its end corners count). The charger then turns about that point until its front edge lies flush, and slides along the edge towards its centre. Neither the turn nor the slide may touch any unit except the target, impassable terrain or the edge, nor overlap the target. The slide isn’t movement, so slowing terrain doesn’t limit it. When you select a unit, a dashed line runs from its front to each enemy it could reach, and that enemy’s allowed edge is drawn in gold.</p>
+<p class="app-note">A charge moves forwards. The target is the first enemy the move would touch, and the line is drawn where the activation began. A line that passes through either front corner counts as passing through the front edge. If only the front is allowed, the point where the charger first touches the target must be on the front edge (its corners count). Otherwise the charger lines up against whichever edge it first touches; if that is a corner, it uses whichever of the two edges needs the smaller turn and has room. The charger then turns about that point until its front edge lies flush, and slides along the edge towards its centre. Neither the turn nor the slide may touch any unit except the target, impassable terrain or the edge, nor overlap the target. The slide isn’t movement, so slowing terrain doesn’t limit it. If, once it has slid as far as it can, the charger’s front shares less than a sliver (0.025″) of the target’s edge, it only touches the corner and the charge isn’t offered. When you select a unit, a dashed line runs from its front to each enemy it could reach. Where it crosses that enemy’s front edge, the line is gold and so is the front edge, the only one it may charge; a green line means any edge may be charged.</p>
+<p class="app-note">Changed by the designer, 2026-11-28: this replaces “the edge of the target this passes through is the only edge you are allowed to charge; if it passes through a corner, choose either of that corner’s edges”.</p>
 <h3>Shoot</h3>
 <p>Choose a target that’s unengaged, in range and visible.</p>
 <ul>
@@ -130,8 +135,8 @@ li{margin:4px 0}
 <p>Then make an attack roll (see below) using the shooter’s Shoot value.</p>
 <p class="app-note">The shooter’s own card blocks lines too, so a line can’t go backwards through it. The target doesn’t need to be wholly in front of the shooter.</p>
 <h3>Withdraw</h3>
-<p>Turn in place to face directly towards the enemy’s edge you are touching. If your unit would touch an obstacle in this final position (other than the enemy you are engaged with), you may not choose this action. Then March backwards, as above, as far as you can.</p>
-<p class="app-note">Facing the edge means facing square onto it (at a corner, the edge facing the unit most squarely). The turned unit may not overlap that enemy either. It then marches straight back as far as it can, and must end out of contact: if it can’t, it can’t Withdraw. The Withdraw button does the turn and the march in one go; afterwards the unit may still pivot, as a March allows. If Withdraw isn’t offered, the orders panel says why.</p>
+<p>Align your unit’s front edge flush against the enemy edge you are touching, centred on the midpoint of where the two edges meet. If this position touches any obstacle other than that enemy, you may not withdraw. Then March backwards (up to half Pace), as far as you can.</p>
+<p class="app-note">Updated by the designer, 2026-11-29, following the rulebook: the earlier option (2026-11-27) to face away and march forwards at full Pace is gone. At a corner, the unit lines up on the edge facing it most squarely. The lined-up unit may not overlap that enemy either. It then marches straight back as far as it can, and must end out of contact: if it can’t, it can’t Withdraw. The Withdraw button does the line-up and the march in one go; afterwards the unit may still pivot, as a March allows. If Withdraw isn’t offered, the orders panel says why.</p>
 <h3>Strike</h3>
 <p>A unit is shaken while its flank is touching an enemy’s front, and that enemy is not touching another of your units. Shaken units can’t strike.</p>
 <p>Example: Unit A is shaken as B is flanking it. Then C charges B, so A is no longer shaken.</p>

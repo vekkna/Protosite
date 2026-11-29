@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+<g fill="#fff" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+<g transform="translate(256 216) scale(0.769) translate(-256 -256)">
+<path stroke="none" fill-rule="evenodd" d="M84,262 L392,262 L404,236 L360,226 Q292,120 150,132 Q104,140 96,190 Z M136,236 L334,236 Q276,158 164,164 Q130,172 128,200 Z"/>
+<line x1="380" y1="250" x2="500" y2="198" stroke-width="16"/>
+<path stroke="none" d="M500,198 L482,180 L476,222 Z"/>
+<circle cx="210" cy="370" r="100" fill="none" stroke-width="18"/>
+<line x1="210" y1="370" x2="310.0" y2="370.0" stroke-width="11"/>
+<line x1="210" y1="370" x2="290.9" y2="428.8" stroke-width="11"/>
+<line x1="210" y1="370" x2="240.9" y2="465.1" stroke-width="11"/>
+<line x1="210" y1="370" x2="179.1" y2="465.1" stroke-width="11"/>
+<line x1="210" y1="370" x2="129.1" y2="428.8" stroke-width="11"/>
+<line x1="210" y1="370" x2="110.0" y2="370.0" stroke-width="11"/>
+<line x1="210" y1="370" x2="129.1" y2="311.2" stroke-width="11"/>
+<line x1="210" y1="370" x2="179.1" y2="274.9" stroke-width="11"/>
+<line x1="210" y1="370" x2="240.9" y2="274.9" stroke-width="11"/>
+<line x1="210" y1="370" x2="290.9" y2="311.2" stroke-width="11"/>
+<circle cx="210" cy="370" r="18" stroke="none"/>
+<path stroke="none" d="M228,362 L496,392 L496,404 L228,384 Z"/>
+<path stroke="none" d="M496,392 Q510,398 496,404 Z"/>
+</g>
+</g>
+</svg>

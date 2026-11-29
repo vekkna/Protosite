@@ -1,10 +1,12 @@
 # Unit Card Studio
 
-Double-click `Start Card Maker.bat` in the project folder. The app opens at http://127.0.0.1:8765/card-maker/. Requires Python 3, which is already installed on this computer. No packages or account connection needed. Leave the server running while using the editor.
+Double-click `Start Card Maker.bat` in the Protosite folder (one level above `card-maker`; Explorer may show it as "Start Card Maker", type Windows Batch File). The app opens at http://127.0.0.1:8765/card-maker/. Requires Python 3, which is already installed on this computer. No packages or account connection needed. Leave the server running while using the editor.
+
+The page also works from a plain static server such as VS Code Live Server (serve the project folder): it then reads the public sheet directly in the browser. PDF export needs the Python server; the other exports work either way.
 
 The public sheet is downloaded when the app opens or Refresh sheet is clicked. If it cannot be reached, the last downloaded `unit-cards-source.csv` is used, with a visible status message. No changes are written to Google Sheets.
 
-Select a unit to preview both colours. SN uses the vertical templates; SW uses horizontal. Edit stats, choose or upload artwork, and adjust its size. Changes are kept in this browser; Reset unit restores the source values and initial artwork. Refresh updates source stats but keeps your edits.
+Select a unit to preview both colours. P (portrait) uses the vertical templates; L (landscape) uses horizontal. Edit stats, choose or upload artwork, and adjust its size. Changes are kept in this browser; Reset unit restores the source values and initial artwork. Edited fields are highlighted (hover for the sheet value); typing the sheet value back clears the edit. Refresh keeps your edits unless the sheet has since changed that same stat: then the sheet wins and the status line lists the edits it replaced.
 
 Export all creates a ZIP with one full-resolution PNG per unit per colour. Download this pair exports the selected two cards. Print selected pair prints the selected two cards; set print scaling to 100% and disable browser headers and footers.
 

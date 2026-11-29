@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/1ONrDG-NfkjDlBoJvRlDNbhBSsCUkxlD_tbmZNQom1PU/export?format=csv&gid=663136589';
+const SHEET_CSV = 'https://docs.google.com/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export?format=csv&gid=0';
 const OUT = path.join(__dirname, '..', 'unit-cards-source.csv');
 const NEEDED = ['Unit', 'Speed', 'Drill', 'Melee', 'Ranged', 'Def', 'Footprint', 'Quantity'];
 

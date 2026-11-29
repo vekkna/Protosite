@@ -5,7 +5,7 @@ Read this first if you are picking the project up. `GUIDED-PLAY.md` has the
 architecture and the rules interpretations; this file has the current state,
 how to measure things, what has been tried, and what to do next.
 
-Last updated: 2026-11-27 (V5 replaced by V5.1; see "Rules variant: V5"). Branch `codex/rules-guided-play`. The rules-engine /
+Last updated: 2026-11-28 (V5.1 replaced by V5.2: March and Shoot in one activation; see "Rules variant: V5"). Branch `codex/rules-guided-play`. The rules-engine /
 AI / guided-play work is committed; the card-maker and PDF work is not.
 
 What exists
@@ -25,9 +25,40 @@ What exists
 - Rules source: the Google Doc linked in `rules url.txt`. `game-rules.html` is a
   copy made on 2026-11-16. The doc changes; re-check it before trusting the
   engine.
+  `rules url.txt` now holds only the current (V5) doc. Latest text copy:
+  `docs/rules-doc-2026-11-27.txt`, now implemented in V5.1: Withdraw lines up
+  flush and centred on the contact; deployment may not touch another unit; a
+  charge that can only touch the target's corner (after trying to slide) is not
+  allowed; 16 units is the default game. Designer ruling the same day, not yet
+  in the doc: a Withdraw may face the enemy (march back, half Pace) or face away
+  (march forwards, full Pace, rear exposed). Details in GUIDED-PLAY.md.
+  `RULES_CSV_URL` in `app.js` is an old keyword-tooltip sheet, not the rules
+  doc; it returns HTTP 400.
 - Unit stats source: the Google Sheet linked in `stats sheet url.txt` (tab
-  gid 663136589) is authoritative. The browser game (`SHEET_URL` in `app.js`)
-  and the card maker (`SOURCE` in `card-maker/server.py`) read it live.
+  gid 0; new sheet from 2026-11-27, 20 units) is authoritative. The browser game
+  (`SHEET_URL` in `app.js`), the card maker (`SOURCE` in `card-maker/server.py`)
+  and the Battle Outcomes calculator (`Battle Outcomes Site/sheet-import.js`)
+  read it live. Footprint column: L = landscape card (88x63 mm), P = portrait
+  (63x88); the old codes SW/SN are still accepted as aliases for older saves and
+  card-maker edits. A `*` on Speed means the unit ignores slowing terrain
+  (engine `paceStar`, already implemented).
+  Unit artwork: `unit-artwork.js` maps each unit to a file in `images/`. The
+  seven units added with the new sheet (Pike Phalanx, Longbowmen, Handgunners,
+  Chariots, Bombard, Volley Gun, War Wagon) use hand-drawn white silhouettes
+  `images/unit-*.svg` (placeholders until real art; an `Icon` cell in the sheet
+  overrides them). Regenerate with `python card-maker/make-unit-icons.py images`;
+  its `FIT` scales keep each drawing inside the tapering card shield (checked by
+  rendering both formats and colours: no art pixels on the cream background).
+  Older sheet images that spilled (Infantry, Spears, Crossbows, Halberds,
+  Light Cavalry, Fanatics) get a default card scale from `cardScales` in
+  `unit-artwork.js`, keyed by image file (the image files are untouched, so a
+  re-import keeps the fit). A scale saved in a unit's card-maker edits still
+  wins. Handgunners art is a matchlock arquebus. `card-maker/server.py` sends `Cache-Control: no-cache` so the
+  browser never runs a stale `studio.js` against a changed sheet.
+  Under a static server (VS Code Live Server, any host) there is no
+  `/api/units`, so `studio.js` reads the sheet CSV directly in the browser, then
+  `unit-cards-source.csv`. PDF export still needs `server.py`; ZIP export works
+  anywhere.
   `unit-cards-source.csv` is a snapshot used by the headless tools and tests
   and as the offline fallback for the card maker and the game. Refresh it with
   `node tools/sync-stats.js` after the sheet changes. If the sheet can't be
@@ -38,6 +69,13 @@ What exists
   Designer decision (2026-11-18): a resumed or rejoined game keeps the stats
   it started with (they are stored in the save), so a battle never changes
   mid-game and both online players share the same numbers.
+- Illustrated rulebook (2026-11-29): `rulebook/index.html` + `rulebook/img/*.webp`, the V5.2 Google Doc text
+  word for word with a picture or worked example at each of its "TODO example" spots. Board pictures are real
+  positions staged and resolved by the engine and drawn by the game's board; `tools/rulebook/README.md` says how
+  to regenerate them (headless Edge over DevTools, no Playwright needed). Published as a private claude.ai
+  artifact. Doc mismatches found while writing it, not yet raised in the doc: the draft says "all 12 units" with
+  a 16-card pool; the doc's win rule (half the enemy's starting units routed) differs from `routsToLose`
+  (3 left or half); the sheet says Speed/Drill where the rules say Pace/Mobility.
 
 Modes: shared screen (two humans), online (PeerJS room code), and Play the AI
 (landing page; human is Player 1 at the bottom, AI is Player 2).
@@ -490,8 +528,16 @@ ever (V4 has no round limit and no bonus dice). Two causes, both fixed in `ai.js
 strikes, shots and Shaken units per side (it steps through each decision's actions because
 the engine keeps only the last action's events).
 
-Rules variant: V5 (2026-11-26), now V5.1 (2026-11-27)
------------------------------------------------------
+Rules variant: V5 (2026-11-26), V5.1 (2026-11-27), now V5.2 (2026-11-28)
+-------------------------------------------------------------------------
+
+V5.2 (designer, 2026-11-28; `docs/rules-v5.2-2026-11-28.txt`) is V5.1 plus one change: an unengaged unit chooses
+Charge, or March, Shoot or both in either order, finishing one before starting the other, with no extra pivot for not
+moving. Engine: `canShootNow`, `act.shot`, `act.marchDone` (details in GUIDED-PLAY.md). Shown as V5.2; internal name
+still 'v5', so V5.1 is no longer playable. AI weight `marchShoot` (on): plans March then Shoot (after advances, backs
+and advance+face), Shoot then March (`pending.after`: back off, turn away and march off, or advance; applied by
+`resolvePending`), and `pairGeometry` counts a shooter's threat out to Pace + Range. Tests in `tests/v5-rules.test.js`.
+
 
 `rules: 'v5'`, shown to players as V5.1. Sources: the V5 Google Doc (first line of `rules url.txt`; text copy
 `docs/rules-v5-2026-11-26.txt`) and the V5.1 movement rules the designer pasted in chat (`docs/rules-v5.1-2026-11-27.txt`),
@@ -499,10 +545,10 @@ plus rulings in chat: the charger slides to the centre of the edge, flank strike
 `game-rules-v5.html`; landing-page button "V5.1". The internal name stayed 'v5' so saves still load. Details in
 GUIDED-PLAY.md. In short: V4's shooting, Shaken, dice and terrain (`v4Rules` is true for it; V4-only movement tests
 `v4Only`), hills slow units entering them, and new movement (`v5Rules`): March (Mobility pivots at any point, one more
-if it doesn't move, no contact with anything), Charge (edge picked by the start line, hinge flush, slide to the edge's
+if it doesn't move, no contact with anything), Charge (start line through the target's front: front only; else any edge, since 2026-11-28; hinge flush, slide to the edge's
 centre, free strike at the target, may touch no other unit), no Reform, Withdraw (Master Tactician's unit touching one
 enemy: face its edge, march back as far as it can, out of contact), engaged units otherwise only Strike, and a strike
-on a flank rerolls its misses once. Tests: `tests/v5-rules.test.js`. All unit cards are now wide (SW) on the sheet.
+on a flank rerolls its misses once. Tests: `tests/v5-rules.test.js`. All unit cards were wide (SW, now called L) on the sheet at that time.
 
 Open questions for the designer (sent with the V5 review, 2026-11-26): see the run log entry of that day.
 
@@ -516,6 +562,12 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-11-29: Landing page made plain for pitching to publishers: no hero illustration (`images/campaign-valley.webp`) and
+  no wordmark icon. Done only by `landing-simple.css`, linked last in index.html; field-interface.css and the images are
+  untouched. To bring the art back, delete that `<link>`.
+  Same file hides the tagline, the rules summary (#rules-description) and every rules button but V5.2. index.html marks the
+  rules group `data-only-rules="v5"`, and guided-play.js then sets V5 on load whatever is saved, so new games are V5.2.
+  To offer all rule sets again, remove that attribute and the two matching rules at the end of landing-simple.css.
 - 2026-11-27: End-of-battle popup (`renderEndScreen` in guided-play.js, `.gp-end` styles in guided-play.css): Victory / Defeat
   (or "Player N is victorious" on a shared screen), both sides' routed counts, Main menu (`exitToLanding`) and View battlefield.
   Deployment: the picked unit stays outlined and glows, the rest of the undrafted pool fades (`gp-has-pick`); the playable terrain tile pulses
@@ -839,3 +891,145 @@ The field tools bar has a log button (`#log-toggle`, key L) that hides
 `#battle-log-panel`; `battleLogSpace()` then reads 0, so `fitTableToScreen`
 gives the freed width to the board (at 1024x768 it grows from 484 to 590 px
 tall). The choice is kept in localStorage (`seizeTheDay.battleLogHidden`).
+
+## Bidding study (2026-11-28)
+
+Fixed relative bids played against each other (normal AI, V5.1, 16 units, 60 games per pairing with sides swapped, `tools/match.js` with `normal:bidFixed=-k`; -1 = bid the most allowed, -2 = one under, etc.). Row's win rate, about ±12 points:
+
+| row vs col | max | max-1 | max-2 | max-3 | max-4 |
+|---|---|---|---|---|---|
+| max   | – | 34 | 32 | 53 | 67 |
+| max-1 | 66 | – | 33 | 47 | 64 |
+| max-2 | 68 | 67 | – | 36 | 51 |
+| max-3 | 47 | 53 | 64 | – | 60 |
+| max-4 | 33 | 36 | 49 | 40 | – |
+
+No pure strategy dominates: undercutting by one or two beats bidding the most, max-2 beats max-1, max-3 beats max-2, and max edges max-3 again, a cycle. Undercutting by four loses to everything. The equilibrium of this (noisy) table mixes max, max-1 and mostly max-3. Earlier: always bidding 1 wins 14% against the adaptive bid. So Master Tactician is worth one to three commands, which matches the design intent (low bids pay, but not too low). Raw results: `tmp/ai/rr*.txt`. The adaptive `chooseBid` still values MT with flat multipliers and loses 35% to always-max; a position-aware rebuild is the next AI step.
+
+### Position-aware bidding (`bidSmart`, ai.js `masterWorth`)
+
+`chooseBid` keeps its payoff matrix and mixed strategy, but Master Tactician's worth now comes from the position: a base of `bidMT` (1.6) command markers, plus the first blow when both sides can attack (`bidStrike`), Withdraw for engaged units losing their fight, mine to use and theirs denied (`bidEscape`), and pairs one or two moves from a charge (`bidClose`), capped at `bidCap` (3) commands. Normal AI, 60 games each, ±12: uncapped it won 27% vs always-max (old bidding: 35%); capped it wins **67% vs always-max** and **66% vs the old bidding** (`bidSmart=0`). Results: `tmp/ai/bb*.txt`, `tmp/ai/bc*.txt`. Not yet checked against max-1/max-3 or at hard level.
+
+## AI speed and normal-level tuning (2026-11-28)
+
+**Engine speed-ups (identical play, checked by fingerprinting whole seeded games):** `roomError` skips pieces whose enclosing circles are more than TOUCH apart before the exact test; `satGap`/`gapBelow` use an allocation-free `axisGap`; `rect` builds corners directly; `reach`/`centreGap` use `Math.sqrt` instead of `Math.hypot`. Normal went from ~170 to ~40 ms a decision.
+
+**Normal level (`LEVELS.normal`):**
+- `lookWidth: 0` (no one-activation lookahead; hard keeps 5): 132-125 against lookahead 5 over 260 games, half the time. Normal is now ~15-30 ms a decision; a 60-game `tools/match.js` run takes ~6 min.
+- `weights: { approach: 0.006 }` (levels may now carry weights, applied before the caller's): 163-135 against 0.012 over 298 games.
+- Tried, no gain: temperature 0 (49%) or 0.03 (52%); play-outs on 2-3 options (gain untested, 140-330 ms a decision, too slow); one-at-a-time sweep of threatNow, chanceNow, nextRound, routed, passMargin (none better; threatNow 0.6 clearly worse, 40%); Texel tuning (`tmp/texel/gen.js`, `fit.js`: 600 self-play games, fit sigmoid(K*evaluate) to the winner) gave strain 6.9, routed 0, chanceNow 1.3, winBonus 4.7: 161-138, no better than the approach change alone, and the two don't stack.
+- Overrides for experiments: `temperature`, `levelPlayout`, `lookWidth` weights (e.g. `normal:lookWidth=5` is the old normal, with `approach=0.012`).
+
+### Hard's time limit (2026-11-28)
+
+Designer: normal must be fast (bulk AI v AI); hard is only for playing against and may take about 3 s an activation. `thinkMs` (hard 2500; weight override, 0 = no limit and reproducible): `chooseActivation` plays out the leading option, then passing, then the rest best-first, starting no play-out after `thinkMs`, drops options it didn't reach, and skips `comboChallenger` after 70% of it. Before: mean 0.9-1.8 s, worst 12-13 s (play-outs grow with the commands left; 7-8 commands took 5-9 s, combos up to 4 s). After: mean ~1 s, p90 ~2.6 s, worst ~3-3.7 s. V5.2, 40 games each, 3 at a time: capped vs unlimited 18-20 (47% ±16, less than half the time); hard vs normal 24-16 (60% ±15). Pondering during the human's turn was considered and not done: freehand moves and dice mean the position never matches a prepared one; the worker's caches already persist between calls.
+
+### Cheaper play-outs (2026-11-28)
+
+Play-outs were ~75% of hard's time: each step scores every plan of the side to act, and each score checks every unit pair.
+- **Exact (identical play, fingerprinted with `tmp/prof/fph.js hard:thinkMs=0 5,6 3`):** pair caches use number keys (`pairKey`, ids interned by `idNum`) instead of a new string per lookup; the per-position pair-threat memo is gone (assess asks each pair once); `attackValue` is memoised per weight set on the numbers it depends on (pool, target number, reroll, exploding sixes, target strain, routs and routs needed). About 25% faster. Tried and dropped: carrying `rect`'s cached corners through `clone` (slower: a WeakMap write per unit copy).
+- **`playLite` (hard's default, `weights: { playLite: 1 }`):** inside play-outs `plansFor` considers facings at the two nearest enemies only (and one aim point per chargeable edge, no ±45/90 turns), forward moves of full and half length, and backward full only. Another ~2x faster (3 rounds of seed 5: 32 s → 17 s; seed 6: 95 s → 22 s). Not weaker, capped at 2.5 s, 40 games each: lite vs full 23-17; lite with `probe=12` vs full 21-18. Confirmation on seeds 21-40, lite as the default: 19-21. Together 63-56 (53%): no weaker, and decisions average ~1.2 s instead of ~1.8 s under load. `hard:playLite=0` is the old play-out.
+
+## V5.2 unit balance study (2026-11-28, paused overnight)
+
+Stats synced from the sheet first (`node tools/sync-stats.js`: Lancers Drill 2 -> 1, Fanatics Melee 3* -> 5*).
+`FALLBACK_DEFAULT_UNITS` in app.js NOT yet updated to match (tests/roles-stats.test.js will flag it).
+
+Tools (new): `tools/balance/study5.js` (V5.2, 16-card games, 8 a side; `--mode=random` gives each side a random half of
+the pool, picked in random order, with the AI placing terrain and deploying; `--mode=draft` lets the AI draft; every
+seed is played twice with the armies swapped; `--terrain=normal|open|dense` = ~8 / 3 / 14 tiles; `--set="Unit.Stat=v"`
+overrides), `tools/balance/run5.js` (parallel chunks, skips finished chunks, so a stopped run resumes),
+`tools/balance/analyse5.js runs5 <tag> [--pairs]` (logistic regression of the winner on unit-count difference; "lift" =
+win-rate points for one copy instead of an average card, SE from the contrast, checked by a seed bootstrap; plus rout %,
+activations per round alive, attacks, strain dealt/taken, charges, flank charges, withdraws, counter residuals).
+Raw results in `runs5/` (gitignored). Normal AI: ~9 s a game alone, ~55 s under 18 jobs (14 cores): ~15 games a minute.
+
+Baseline, normal AI, random armies, normal terrain, seeds 1-~985 (2053 games, 5 unfinished, mean 10.4 rounds, p1 50.9%):
+lift (+-se): Bombard +16.5 (1.6; armies with it win 66%), Longbowmen +5.0 (1.6), Mounted Archers +3.9 (1.1), Crossbows,
+Volley Gun, War Wagon ~+2, Cavalry/Lancers/Light Cavalry/Archers/Fanatics ~0, Infantry/Spears/Heavy Infantry/Light
+Infantry -1 to -2, Halberds -3.1, Chariots -3.5, Handgunners -4.5, Heavy Cavalry -4.9 (1.1), Pike Phalanx -5.0 (1.6).
+No single unit pair reached |z| >= 3. Drill 0 melee units are activated only ~50-60% of rounds alive (others ~80%).
+(Correction: they CAN turn: a March that doesn't move gets one extra pivot, in the engine and planned by the AI, ai.js
+`plansFor`; only a unit that also Shoots loses it.) Bombard: 28" range reaches the enemy zone from its own (zones are
+24" apart), deals 11.3 strain and ~1 rout a game, takes 2.5. Seed bootstrap SEs agree (1-2 points).
+
+Designer rulings after the baseline (2026-11-28): a Pace asterisk ignores slowing terrain in V5 (it did nothing, from
+the V4 ruling of 2026-11-21); now `ignoresSlowing` is on for V5, hills entered included; test in v5-rules.test.js; rules
+page note changed. So the baseline under-rates Archers, Light Infantry and Fanatics (the only Pace* units); the rest
+stands. The partial open/dense/draft batches (old Pace rule) were moved to `runs5/old-pace/`.
+`FALLBACK_DEFAULT_UNITS` now matches the sheet (all 260 tests pass).
+
+Intended counters (designer: archers > infantry, cavalry > archers, infantry > cavalry, AP > high Def), tested on the
+baseline with interaction terms I = nA(mine)*nB(theirs) - nA(theirs)*nB(mine) added to the regression (scratch script,
+classes: shooters = Archers, Crossbows, Longbowmen, Mounted Archers, Volley Gun, Bombard, War Wagon; foot = Infantry,
+Spears, Halberds, Heavy Infantry, Pike Phalanx, Fanatics, Light Infantry; cav = Cavalry, Heavy Cavalry, Lancers, Light
+Cavalry, Chariots; AP = Halberds, Lancers, Fanatics, Crossbows, Handgunners, Bombard, War Wagon; high Def = Def 5+):
+each cycle link alone +1.35 points per pair (z 1.9-2.0), but they share the signal (fixed army size); the whole cycle as
+one term: +0.52 per pair (z 2.0), about 2.6 points for a one-sd matchup. So the cycle exists but is weak. AP > high Def
+is the clearest: +2.3 per pair (z 3.7), Halberds > high Def +3.9 (z 3.1). Unit level: Cavalry > Archers +6.4 (z 2.7),
+Infantry > Cavalry +5.3 (z 2.3), Archers > Infantry +0.5 (z 0.2: not working), Light Cavalry > shooters +3.1 (z 2.4),
+Lancers > shooters -3.1 (z -2.4).
+
+
+2026-11-29: designer nerfed Bombard to 2*/24 on the sheet; the sync also brought Cavalry Drill 1 -> 2 (fallback list
+updated). Partial runs before these were moved to `runs5/old-bombard/`. Designer also asked for Handgunners 5*/8 (not yet on
+the sheet): applied as `--set=Handgunners.Ranged=5*/8`. Current baseline tag: base4.
+
+Still to do (finished chunks are skipped, so these resume): the new baseline (~2 h), then the three side batches
+(~1.7 h together):
+    node tools/balance/run5.js base4 1 1000 --jobs=18 "--set=Handgunners.Ranged=5*/8"   (and the same --set on the side batches)
+    node tools/balance/run5.js open 20001 250 --jobs=6 --terrain=open
+    node tools/balance/run5.js dense 30001 250 --jobs=6 --terrain=dense
+    node tools/balance/run5.js draft 40001 250 --jobs=6 --mode=draft
+then a hard-AI check (~40 seeds, `--level=hard`) to see whether Bombard's and the
+Drill 0 units' results are AI artefacts, then one tweak run (e.g. `--set="Bombard.Ranged=3*/20;Pike Phalanx.Drill=1;
+Heavy Cavalry.Drill=1;Handgunners.Ranged=5*/8"`), then the write-up.
+
+### 2026-11-29: results written up
+Full report, with tables, method, caveats and suggested fixes: **docs/balance-study-v5.2-2026-11-29.md**.
+base4 (2000 games) plus open/dense/draft side runs (500 each) are complete; hard-AI run `hard` (seeds 50001-50200) was
+in progress when it was written. Headline: Longbowmen +7.1, Mounted Archers +5.0 (robust in every setting) too strong;
+the four Drill 0 melee units (Chariots -5.0, Pike -4.8, Heavy Cavalry -3.5, Heavy Infantry -2.9) too weak, because they
+rarely get to charge. Suggested first fix run: Drill 0 -> 1 for those four, Longbowmen 4/16, Mounted Archers 3/12
+(command in §8 of the report). Also fixed: AI crash placing terrain when the coarse grid had no legal spot (dense
+terrain); ai.js and engine.js legalActions now fall back to the finer grid (step 1.5) like the engine does.
+Hard-AI run `hard` (400 games) finished and is in §4.4 of the report: gaps roughly double under the hard AI (Longbowmen
++16.9, Pike Phalanx -12.7); Chariots/Heavy Cavalry are about even there, so the suggested first fix run is now
+Longbowmen 4/16, Pike Phalanx Drill 1 + Melee 4, Heavy Infantry Drill 1, Mounted Archers 3/12 (normal AI seeds 1-1000,
+then hard AI seeds 50001-50200). study5.js now records `rejected`/`rejectedWhy` (AI actions the engine refused): 0 so far.
+
+### 2026-11-29 (later): sheet tweaks, same-army test, quick screen
+- Designer sheet tweak 1 (Infantry Drill 2 qty 3, Cavalry Drill 1, Archers 3/14, Crossbows 2*/14, Mounted Archers Drill 2
+  3/10, Handgunners 5*/8, Bombard Speed 2, Longbowmen removed): runs `sheet5` (2000 normal) and `sheet5hard` (400 hard),
+  report section 4.6. Weak with both AIs: Chariots, Pike Phalanx, Heavy Cavalry, Heavy Infantry. Strong with both: War Wagon,
+  Volley Gun, Fanatics. AIs disagree on Bombard, Lancers, Halberds, Handgunners.
+- New same-army test: `study5.js --mode=mirror --test="Unit.Stat=v;..."`, analysed by `tools/balance/mirror5.js runs5 <tag>`
+  (report section 8). Check run `mBombardS0` (Bombard Speed 0 v 2, 300 games): Speed 0 costs -5.2 +-2.8 points.
+  `mNull` (no change) is the null check.
+- Designer sheet tweak 2 (Archers 4/14, Crossbows 3*/14, Heavy Cavalry 12/0/7, Pike Phalanx and Chariots removed; 30-card
+  pool): app.js fallback regenerated, 261 tests pass. Quick screen `sheet6` = 500 normal games, seeds 1-250.
+  Previous CSV saved as runs5/csv-sheet5.csv.
+
+- **How-to guide for the balance tools (for other sessions): `tools/balance/README.md`.** Also added there:
+  `tools/balance/bootstrap5.js` (seed-cluster bootstrap SEs) and `tools/balance/counters5.js` (class counter tests),
+  formerly scratch scripts.
+- `sheet6` quick screen done (report section 4.7): guns and wagons +5 to +6 (Volley Gun, War Wagon, Handgunners, Bombard);
+  Heavy Cavalry still -3.3 despite Speed 12 / Melee 7 (Drill 0: rarely charges), Heavy Infantry -3.8, Spears -4.0.
+- Designer ruling: no Drill 1 for Heavy Cavalry / Heavy Infantry (they would be removed first). Fixes must keep Drill 0.
+
+### 2026-11-29 (evening): loose-formation pass-through, Withdraw faces the enemy only
+- New V5.2 rule (designer): units in loose formation (Def*) can pass through and be passed through by friendly units, as
+  long as there is room to do so fully. Applies to March, Charge and Withdraw. Engine: `moveLimitV5` `crossings`
+  (GUIDED-PLAY.md has the details); tests in tests/v5-rules.test.js; rules page updated. Off switch for studies:
+  `createGame({ loosePassage: false })` / `study5.js --no-loose-passage`. The designer hopes Light Infantry will be used
+  as a missile screen. study5 now counts `passes`, `passedBy` and `screens` (blocking an enemy shooter's sight line
+  to a friend, checked at the start of each round) per unit.
+- Withdraw now follows the rulebook: front edge flush against the enemy, then March backwards at half Pace. The
+  facing-away option is gone (engine refuses `facing: 'away'`; one Withdraw button).
+- Runs `loose1` (rule on) and `noloose1` (rule off), 500 normal games each on seeds 1-250, both with the new Withdraw.
+
+## Range markers (2026-11-29)
+- Double-click anywhere on the battlefield drops a small private range marker (orange crosshair, `#range-markers` in
+  `#ui-layer`); double-clicking within ~14 screen px of one removes it. Local only (not sent to the peer, not saved),
+  cleared by `resetTableTools()`. Rulers snap to a marker before unit edges (`snapRulerPoint`). Code: `toggleRangeMarker`,
+  `nearestRangeMarker`, `clearRangeMarkers` in app.js; styles in field-interface.css; noted in the Controls help.

@@ -30,9 +30,48 @@ function getImage(src) {
  }));
  return imageCache.get(src);
 }
-function unitAt(i) { const base = originals[i]; return {...base, artwork:UnitArtwork.fileFor(base), scale:100, ...edits[base.Unit]}; }
+// Sheet Footprint: L = landscape, P = portrait. SW/SN are the old names (older saved edits).
+const FOOTPRINT_ALIASES = {SW:'L', SN:'P'};
+const footprintCode = value => { const code = String(value||'').trim().toUpperCase(); return FOOTPRINT_ALIASES[code] || code; };
+function unitAt(i) { const base = originals[i], {_source, ...edit} = edits[base.Unit] || {}; const unit = {...base, artwork:UnitArtwork.fileFor(base), ...edit}; if (edit.scale === undefined) unit.scale = UnitArtwork.cardScale(unit.artwork); unit.Footprint = footprintCode(unit.Footprint); return unit; }
 function persist() { try { localStorage.setItem(STORAGE,JSON.stringify(edits)); } catch { $('status').textContent='Browser storage is full. These edits work for this session; export your cards before closing.'; } }
-function saveField(key,value) { const name=originals[selected].Unit; edits[name]={...edits[name],[key]:value}; persist(); preview(); }
+// Card fields that come from the sheet. An edit to one remembers the sheet value it
+// replaced (_source), so a later change in the sheet wins over the old local edit.
+const SHEET_FIELDS=['Unit','Footprint','Speed','Drill','Melee','Ranged','Def'];
+function saveField(key,value) {
+ const base=originals[selected],name=base.Unit,edit={...edits[name],[key]:value};
+ if(SHEET_FIELDS.includes(key)){
+  const source={...edit._source};
+  if(String(value).trim()===String(base[key]??'').trim()){delete edit[key];delete source[key];}else source[key]=base[key]??'';
+  if(Object.keys(source).length)edit._source=source;else delete edit._source;
+ }
+ if(Object.keys(edit).length)edits[name]=edit;else delete edits[name];
+ persist(); markEdited(); preview();
+}
+/** Drop sheet-field edits whose sheet value has changed since (or that predate _source). Returns notes. */
+function reconcileEdits(){
+ const notes=[];
+ for(const base of originals){
+  const edit=edits[base.Unit];if(!edit)continue;const source={...edit._source};
+  for(const key of SHEET_FIELDS){
+   if(!(key in edit))continue;
+   const norm=v=>key==='Footprint'?footprintCode(v):String(v??'').trim();const sheet=norm(base[key]),mine=norm(edit[key]);
+   const stale=!(key in source)||norm(source[key])!==sheet;
+   if(mine===sheet||stale){
+    if(mine!==sheet)notes.push(`${base.Unit} ${key} ${mine} → ${sheet}`);
+    delete edit[key];delete source[key];
+   }
+  }
+  if(Object.keys(source).length)edit._source=source;else delete edit._source;
+  if(!Object.keys(edit).length)delete edits[base.Unit];
+ }
+ if(notes.length)persist();
+ return notes;
+}
+function markEdited(){
+ const base=originals[selected],edit=edits[base?.Unit]||{};
+ for(const label of $('fields').children){const key=label.dataset.key,on=key in edit;label.classList.toggle('edited',on);label.title=on?`Edited here. Sheet value: ${base[key]||'(blank)'}`:'';}
+}
 function roster() {
  $('roster').replaceChildren(); const query=$('search').value.toLowerCase();
  originals.forEach((row,i)=> { const unit=unitAt(i); if(!unit.Unit.toLowerCase().includes(query))return;
@@ -43,15 +82,15 @@ function roster() {
 function select(i) {
  selected=i;roster();const unit=unitAt(i);$('fields').replaceChildren();
  for (const [key,label] of [['Unit','Unit name'],['Footprint','Card format'],['Speed','Speed · wing'],['Drill','Drill · after move'],['Melee','Melee · swords'],['Ranged','Ranged · strength/range'],['Def','Defence · shield']]) {
-  const wrapper=document.createElement('label');wrapper.textContent=label;
+  const wrapper=document.createElement('label');wrapper.textContent=label;wrapper.dataset.key=key;
   const input=document.createElement(key==='Footprint'?'select':'input');
-  if(key==='Footprint')for(const size of ['SN','SW']){const option=document.createElement('option');option.value=size;option.textContent=size==='SN'?'SN · portrait':'SW · landscape';input.append(option);}
+  if(key==='Footprint')for(const size of ['P','L']){const option=document.createElement('option');option.value=size;option.textContent=size==='P'?'P · portrait':'L · landscape';input.append(option);}
   input.value=unit[key];input.oninput=()=>saveField(key,input.value);input.onchange=roster;wrapper.append(input);$('fields').append(wrapper);
  }
  if(unit.artwork&&!unit.artwork.startsWith('data:')&&![...$('artwork').options].some(option=>option.value===unit.artwork)){
   const option=document.createElement('option');option.value=unit.artwork;option.textContent='From sheet: '+unit.artwork;$('artwork').append(option);
  }
- $('artwork').value=unit.artwork.startsWith('data:')?'uploaded':unit.artwork;$('scale').value=unit.scale;$('scale-value').textContent=unit.scale+'%';preview();
+ $('artwork').value=unit.artwork.startsWith('data:')?'uploaded':unit.artwork;$('scale').value=unit.scale;$('scale-value').textContent=unit.scale+'%';markEdited();preview();
 }
 function fitText(ctx,text,x,y,maxWidth,startSize,minSize=20) {
  let size=startSize;ctx.font=`700 ${size}px "Segoe UI", Arial, sans-serif`;
@@ -59,8 +98,8 @@ function fitText(ctx,text,x,y,maxWidth,startSize,minSize=20) {
  ctx.fillText(text,x,y,maxWidth);
 }
 async function renderCard(unit,colour,version) {
- if(!['SN','SW'].includes(unit.Footprint))throw new Error('Unknown footprint for '+unit.Unit+': '+unit.Footprint);
- const portrait=unit.Footprint==='SN';
+ if(!['P','L'].includes(unit.Footprint))throw new Error('Unknown footprint for '+unit.Unit+': '+unit.Footprint);
+ const portrait=unit.Footprint==='P';
  const ink=colour==='blue'?'#073e79':'#d33d00';
  const src=unit.artwork?.startsWith('data:')?unit.artwork:'../images/'+encodeURIComponent(unit.artwork);
  const iconSources=['../images/move-icon.png','../images/strike-icon.png','../icons/shoot.svg','../images/defence-icon.png'];
@@ -143,9 +182,9 @@ function preview() {
 }
 async function drawPreview() {
  previewFrame=null;
- const version=renderVersion,unit=unitAt(selected);$('unit-title').textContent=unit.Unit;$('unit-meta').textContent=`${unit.Footprint} · ${unit.Footprint==='SN'?'63 × 88':'88 × 63'} mm · 508 dpi`;
+ const version=renderVersion,unit=unitAt(selected);$('unit-title').textContent=unit.Unit;$('unit-meta').textContent=`${unit.Footprint} · ${unit.Footprint==='P'?'63 × 88':'88 × 63'} mm · 508 dpi`;
  try { const cards=await Promise.all(['blue','orange'].map(c=>renderCard(unit,c,version)));if(version!==renderVersion)return;
-  cards.forEach((card,i)=>{const colour=i?'orange':'blue',dest=$(colour);dest.width=card.width;dest.height=card.height;dest.classList.toggle('portrait',unit.Footprint==='SN');dest.getContext('2d').drawImage(card,0,0);$(colour+'-size').textContent=`${card.width} × ${card.height}`;});
+  cards.forEach((card,i)=>{const colour=i?'orange':'blue',dest=$(colour);dest.width=card.width;dest.height=card.height;dest.classList.toggle('portrait',unit.Footprint==='P');dest.getContext('2d').drawImage(card,0,0);$(colour+'-size').textContent=`${card.width} × ${card.height}`;});
  }catch(err){if(version===renderVersion)$('status').textContent=err.message;}
 }
 const crcTable=Uint32Array.from({length:256},(_,value)=>{
@@ -192,7 +231,7 @@ async function exportCards(all,format='zip'){
   if(format==='pdf'){
    $('status').textContent='Laying out actual-size cards in a 3 × 3 grid…';
    const response=await fetch('/api/export-pdf',{method:'POST',headers:{'Content-Type':'application/zip'},body:archive});
-   if(!response.ok){const error=await response.json();throw new Error(error.error||'PDF export failed');}
+   if(!response.ok){const error=await response.json().catch(()=>({error:'PDF export needs the local card maker (Start Card Maker.bat). Use Export all · ZIP on the hosted site.'}));throw new Error(error.error||'PDF export failed');}
    download(await response.blob(),'unit-cards-3x3-actual-size.pdf');
    $('status').textContent=`Exported ${files.length} cards to A4 PDF. Print at Actual size / 100%, with automatic page orientation.`;
   }else{
@@ -200,10 +239,35 @@ async function exportCards(all,format='zip'){
   }
  }catch(err){$('status').textContent=err.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
+// The local server (server.py) provides /api/units. A static host has no API, so the
+// browser then reads the public sheet directly, then the snapshot shipped with the site.
+const SHEET_CSV='https://docs.google.com/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export?format=csv&gid=0';
+const SNAPSHOT_CSV='../unit-cards-source.csv';
+const UNIT_COLUMNS=['Unit','Speed','Drill','Melee','Ranged','Def','Footprint'];
+function parseCsv(text){
+ const rows=[];let row=[],field='',quoted=false;
+ text=text.replace(/^﻿/,'');
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(quoted){if(ch==='"'){if(text[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=ch;}
+  else if(ch==='"')quoted=true;else if(ch===',')(row.push(field),field='');
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field='';}
+  else field+=ch;
+ }
+ if(field||row.length){row.push(field);rows.push(row);}
+ const [head=[],...body]=rows;
+ if(!UNIT_COLUMNS.every(c=>head.includes(c)))throw new Error('The sheet did not return the expected unit columns.');
+ return body.map(cells=>Object.fromEntries(head.map((key,i)=>[key,(cells[i]||'').trim()]))).filter(unit=>unit.Unit);
+}
+async function readCsv(url){const response=await fetch(url,{cache:'no-store'});if(!response.ok)throw new Error(`${url} returned ${response.status}`);return parseCsv(await response.text());}
+async function fetchUnits(){
+ try{const response=await fetch('/api/units',{cache:'no-store'});if(response.ok&&/json/.test(response.headers.get('Content-Type')||''))return await response.json();}catch{}
+ try{return {units:await readCsv(SHEET_CSV+'&refresh='+Date.now()),cached:false,warning:''};}
+ catch(err){return {units:await readCsv(SNAPSHOT_CSV),cached:true,warning:'Live sheet unavailable; using the snapshot shipped with this site. '+err.message};}
+}
 async function load(){
  $('refresh').disabled=true;$('status').textContent='Reading the public unit sheet…';
- try{const response=await fetch('/api/units');if(!response.ok)throw new Error('Could not read source sheet');const data=await response.json();if(!data.units.length)throw new Error('No units found in source.');originals=data.units;selected=Math.min(selected,originals.length-1);$('source-state').textContent=data.cached?'Downloaded snapshot':'Public sheet connected';$('source-detail').textContent=`${originals.length} units · ${originals.length*2} cards`; $('status').textContent=data.warning||`Loaded ${originals.length} units. Both army colours are ready.`;select(selected);
- }catch(err){$('status').textContent=err.message;}finally{$('refresh').disabled=false;}
+ try{const data=await fetchUnits();if(!data.units.length)throw new Error('No units found in source.');originals=data.units.map(unit=>({...unit,Footprint:footprintCode(unit.Footprint)}));selected=Math.min(selected,originals.length-1);const replaced=reconcileEdits();$('source-state').textContent=data.cached?'Downloaded snapshot':'Public sheet connected';$('source-detail').textContent=`${originals.length} units · ${originals.length*2} cards`; $('status').textContent=(data.warning||`Loaded ${originals.length} units. Both army colours are ready.`)+(replaced.length?` The sheet has changed, so these local edits were replaced by sheet values: ${replaced.join('; ')}.`:'');select(selected);
+ }catch(err){$('source-state').textContent='Source unavailable';$('status').textContent='Could not load units: '+err.message;}finally{$('refresh').disabled=false;}
 }
 for(const [name,file] of Object.entries(ART)){const option=document.createElement('option');option.value=file;option.textContent=name;$('artwork').append(option);}
 {const option=document.createElement('option');option.value='uploaded';option.textContent='Custom uploaded image';option.disabled=true;$('artwork').append(option);}

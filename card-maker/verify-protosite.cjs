@@ -33,7 +33,7 @@ process.on('exit',()=>server.kill());
   document.getElementById('landing-screen').style.display='none';
   document.getElementById('container').style.display='flex';
   document.querySelector('.battle-extras').open=true;
-  updateStatsPanel({dataset:{name:'Light Cavalry',owner:'p2'},_unitStats:{Unit:'Light Cavalry',Speed:'14',Drill:'3',Melee:'4',Ranged:'-',Def:'3',Footprint:'SN'}});
+  updateStatsPanel({dataset:{name:'Light Cavalry',owner:'p2'},_unitStats:{Unit:'Light Cavalry',Speed:'14',Drill:'3',Melee:'4',Ranged:'-',Def:'3',Footprint:'P'}});
  });
  await page.waitForFunction(()=>{const img=document.querySelector('.stats-unit-artwork');return img&&img.complete&&img.naturalWidth>0;});
  if(await page.locator('.stats-unit-card-image,.stats-view-switch').count())throw Error('Full-card view and selector should be removed');
