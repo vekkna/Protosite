@@ -1,352 +1,397 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Seize the Day Wargame</title>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="battle-console.css">
-    <link rel="stylesheet" href="guided-play.css">
-    <link rel="stylesheet" href="field-interface.css">
-    <link rel="stylesheet" href="landing-simple.css">
-    <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <script defer src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
-    <script defer src="command-tracker.js"></script>
-    <script defer src="unit-artwork.js"></script>
-    <script defer src="engine.js"></script>
-    <script defer src="battle-ux.js"></script>
-    <script defer src="ai.js"></script>
-    <script defer src="guided-play.js"></script>
-    <script defer src="app.js"></script>
-</head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Seize the Day Wargame</title>
+        <link rel="stylesheet" href="styles.css">
+        <link rel="stylesheet" href="battle-console.css">
+        <link rel="stylesheet" href="guided-play.css">
+        <link rel="stylesheet" href="field-interface.css">
+        <link rel="stylesheet" href="landing-simple.css">
+        <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+        <script defer src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+        <script defer src="command-tracker.js"></script>
+        <script defer src="unit-artwork.js"></script>
+        <script defer src="engine.js"></script>
+        <script defer src="battle-ux.js"></script>
+        <script defer src="ai.js"></script>
+        <script defer src="guided-play.js"></script>
+        <script defer src="app.js"></script>
+    </head>
 
-<body>
-    <!-- Landing Screen -->
-    <div id="landing-screen" class="landing-screen">
-        <div class="landing-card">
-            <header class="menu-bar">
-                <span class="menu-wordmark"><img src="images/sheet-unit-icon-aed7b541aa1b7d07.screen.webp" alt="">Seize the Day</span>
-                <nav aria-label="Game reference"><button type="button" onclick="openControlsHelp()">How to play</button><button type="button" onclick="openRulebook()">Rulebook</button></nav>
-            </header>
-            <div class="campaign-hero">
-                <div class="campaign-heading">
-                    <h1>Seize the Day</h1>
-                    <p>Draft your army, bid for initiative, and break the opposing force to win.</p>
+    <body>
+        <!-- Landing Screen -->
+        <div id="landing-screen" class="landing-screen">
+            <div class="landing-card">
+                <header class="menu-bar">
+                    <span class="menu-wordmark"><img src="images/sheet-unit-icon-aed7b541aa1b7d07.screen.webp"
+                            alt="">Seize the Day</span>
+                    <nav aria-label="Game reference"><button type="button" onclick="openControlsHelp()">How to
+                            play</button></nav>
+                </header>
+                <div class="campaign-hero">
+                    <div class="campaign-heading">
+                        <h1>Seize the Day</h1>
+                        <p>Draft your army, bid for initiative, and break the opposing force to win.</p>
+                    </div>
                 </div>
-            </div>
-            <div class="setup-grid">
-                <section class="setup-solo">
-                    <h2>Solo battle</h2>
-                    <form onsubmit="event.preventDefault(); playVsAI(this.elements.difficulty.value)">
-                        <fieldset class="difficulty"><legend>Enemy difficulty</legend>
-                            <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
-                            <label><input type="radio" name="difficulty" value="normal" checked><span>Normal</span></label>
-                            <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
-                        </fieldset>
-                        <button class="start-battle" type="submit">Start solo battle <span aria-hidden="true">→</span></button>
-                    </form>
-                </section>
-                <section class="setup-multi">
-                    <h2>Multiplayer</h2>
-                    <p>Play on one screen or connect with a room code.</p>
-                    <div class="room-actions"><button type="button" onclick="hostGameFromLanding('shared')">Shared screen</button><button type="button" id="landing-host-btn" onclick="hostGameFromLanding()">Host New Game</button>
-                    <form class="join-input-group" onsubmit="event.preventDefault(); joinGameFromLanding()">
-                        <input type="text" id="landing-join-code" maxlength="4" placeholder="Room code" aria-label="Room code" minlength="4" required autocomplete="off" spellcheck="false">
-                        <button id="landing-join-btn" type="submit">Join</button>
-                    </form></div>
-                </section>
-            </div>
-            <div class="setup-rules">
-                <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v5">
-                    <span class="landing-rules-label">New game rules</span>
-                    <button type="button" data-rules-choice="classic" aria-pressed="true" onclick="GuidedPlay.setRules('classic')">Classic</button>
-                    <button type="button" data-rules-choice="reform" aria-pressed="false" onclick="GuidedPlay.setRules('reform')">Reform</button>
-                    <button type="button" data-rules-choice="reform-variant" aria-pressed="false" onclick="GuidedPlay.setRules('reform-variant')">Reform Variant</button>
-                    <button type="button" data-rules-choice="v3" aria-pressed="false" onclick="GuidedPlay.setRules('v3')">V3</button>
-                    <button type="button" data-rules-choice="v4" aria-pressed="false" onclick="GuidedPlay.setRules('v4')">V4</button>
-                    <button type="button" data-rules-choice="v5" aria-pressed="false" onclick="GuidedPlay.setRules('v5')">V5.2</button>
-                    <button type="button" data-rules-choice="v53" aria-pressed="false" onclick="GuidedPlay.setRules('v53')">V5.3</button>
-                    <button type="button" data-rules-choice="v53c" aria-pressed="false" onclick="GuidedPlay.setRules('v53c')">V5.3 Camps</button>
+                <div class="setup-rules">
+                    <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v5 v53">
+                        <span class="landing-rules-label">Rules</span>
+                        <button type="button" data-rules-choice="v5" aria-pressed="true" onclick="GuidedPlay.setRules('v5')">V5.2</button>
+                        <button type="button" data-rules-choice="v53" aria-pressed="false" onclick="GuidedPlay.setRules('v53')">V5.3</button>
+                    </div>
+                    <p><a class="rules-link" href="rulebook/index.html" target="_blank" rel="noopener">V5.2 rulebook</a> · <a class="rules-link" href="rulebook/index-v5.3.html" target="_blank" rel="noopener">V5.3 rulebook</a></p>
                 </div>
-                <div class="landing-rules" role="group" aria-label="Units in new games">
-                    <span class="landing-rules-label">Units</span>
-                    <button type="button" data-army-choice="12" aria-pressed="false" onclick="GuidedPlay.setArmySize(12)">12</button>
-                    <button type="button" data-army-choice="16" aria-pressed="true" onclick="GuidedPlay.setArmySize(16)">16</button>
+                <div class="setup-grid">
+                    <section class="setup-solo">
+                        <h2>Solo battle</h2>
+                        <form onsubmit="event.preventDefault(); playVsAI(this.elements.difficulty.value)">
+                            <fieldset class="difficulty">
+                                <legend>Enemy difficulty</legend>
+                                <label><input type="radio" name="difficulty" value="easy"><span>Easy</span></label>
+                                <label><input type="radio" name="difficulty" value="normal"
+                                        checked><span>Normal</span></label>
+                                <label><input type="radio" name="difficulty" value="hard"><span>Hard</span></label>
+                            </fieldset>
+                            <button class="start-battle" type="submit">Start solo battle <span
+                                    aria-hidden="true">→</span></button>
+                        </form>
+                    </section>
+                    <section class="setup-multi">
+                        <h2>Multiplayer</h2>
+                        <p>Play on one screen or connect with a room code.</p>
+                        <div class="room-actions"><button type="button" onclick="hostGameFromLanding('shared')">Shared
+                                screen</button><button type="button" id="landing-host-btn"
+                                onclick="hostGameFromLanding()">Host New Game</button>
+                            <form class="join-input-group" onsubmit="event.preventDefault(); joinGameFromLanding()">
+                                <input type="text" id="landing-join-code" maxlength="4" placeholder="Room code"
+                                    aria-label="Room code" minlength="4" required autocomplete="off" spellcheck="false">
+                                <button id="landing-join-btn" type="submit">Join</button>
+                            </form>
+                        </div>
+                    </section>
                 </div>
-                <p id="rules-description">Rally to remove strain. Pivot before or after an action.</p>
-            </div>
-            <!-- Active Battles List -->
-            <div id="landing-active-games" class="landing-active-games" style="display: none;">
-                <div class="active-games-header">
-                    <h3>Active Battles</h3>
-                    <span class="active-games-hint">Saved on this device</span>
+                <!-- Active Battles List -->
+                <div id="landing-active-games" class="landing-active-games" style="display: none;">
+                    <div class="active-games-header">
+                        <h3>Active Battles</h3>
+                    </div>
+                    <div class="active-games-list" id="active-games-list"></div>
                 </div>
-                <div class="active-games-list" id="active-games-list"></div>
             </div>
         </div>
-    </div>
-
-    <div id="container" style="display: none;">
-        <div class="sidebar" id="left-sidebar" role="complementary" aria-label="Battle controls">
-            <div class="sidebar-content">
-            <!-- Player Identity & Room Card -->
-            <div id="player-banner" class="player-banner">
-                <div class="player-banner-top" id="player-banner-top">
-                    <button id="toggle-room-code-btn" type="button" class="hosting-toggle" onclick="toggleRoomCodeArea()" aria-controls="room-code-area" aria-expanded="false" aria-label="Show hosting info" title="Show hosting info"><span class="tuck-chevron" aria-hidden="true">▾</span></button>
-                    <div class="player-role-badge badge-p1" id="player-role-badge">Player 1</div>
-                </div>
-                <div id="room-code-area" class="room-code-area">
-                    <div class="room-code-badge" id="room-code-badge">
-                        <span id="room-code-text">Code: ----</span>
-                        <button id="copy-room-link-btn" class="btn-copy-sm" onclick="event.stopPropagation(); copyRoomLink()" title="Copy invite link">Copy Link</button>
+        <div id="container" style="display: none;">
+            <div class="sidebar" id="left-sidebar" role="complementary" aria-label="Battle controls">
+                <div class="sidebar-content">
+                    <!-- Player Identity & Room Card -->
+                    <div id="player-banner" class="player-banner">
+                        <div class="player-banner-top" id="player-banner-top">
+                            <button id="toggle-room-code-btn" type="button" class="hosting-toggle"
+                                onclick="toggleRoomCodeArea()" aria-controls="room-code-area" aria-expanded="false"
+                                aria-label="Show hosting info" title="Show hosting info"><span class="tuck-chevron"
+                                    aria-hidden="true">▾</span></button>
+                            <div class="player-role-badge badge-p1" id="player-role-badge">Player 1</div>
+                        </div>
+                        <div id="room-code-area" class="room-code-area">
+                            <div class="room-code-badge" id="room-code-badge">
+                                <span id="room-code-text">Code: ----</span>
+                                <button id="copy-room-link-btn" class="btn-copy-sm"
+                                    onclick="event.stopPropagation(); copyRoomLink()" title="Copy invite link">Copy
+                                    Link</button>
+                            </div>
+                            <div id="network-status" class="network-status">Waiting for opponent...</div>
+                        </div>
                     </div>
-                    <div id="network-status" class="network-status">Waiting for opponent...</div>
-                </div>
-
-            </div>
-
-            <div class="battle-console-grid">
-            <div class="battle-command-column">
-            <div class="field-prompt">
-                <span id="field-phase">Deployment</span>
-                <h2 id="field-turn" aria-live="polite">Preparing battlefield</h2>
-                <div id="field-objective"></div>
-                <div id="ai-current-action" role="status" hidden></div>
-            </div>
-            <section id="guided-play" aria-label="Battle orders"></section>
-
-            <section id="terrain-section" aria-label="Terrain deployment">
-                <h3>Next terrain tile</h3>
-                <div id="terrain-card" class="palette-item terrain-deck-card is-empty"
-                    onpointerdown="playTerrainCard(event)" oncontextmenu="event.preventDefault()" role="button" aria-disabled="true"
-                    aria-label="Terrain deck empty. Start a new battle to create a terrain deck.">
-                    <span id="terrain-card-title" class="palette-title">Deck Empty</span>
-                </div>
-                <p id="deployment-terrain-notice" role="status"></p>
-                <p id="terrain-draw-status" class="terrain-deck-info" role="status" aria-live="polite"></p>
-            </section>
-
-            <!-- Draft Pick Notice -->
-            <div id="draft-notice-banner" class="draft-notice-banner">
-                <span class="draft-notice-kicker">Deployment Draft</span>
-                <p id="draft-notice-text">Preparing draft...</p>
-            </div>
-
-
-
-            <!-- Top Left Bids & Turn Section -->
-            <section id="bidding-turn-panel" class="bidding-turn-panel" aria-label="Bidding and Turn Management">
-                <div id="bidding-zone" class="bidding-zone">
-                    <p id="round-status" class="round-status" aria-live="polite">Round 1 · Initiative</p>
-                    <h3 id="bidding-header-kicker">Initiative bid</h3>
-                    <div class="bid-cards-row">
-                        <div class="bid-card my-bid-card">
-                            <label class="bid-card-label" for="my-bid-input">Your bid</label>
-                            <form id="bid-input-wrap" class="bid-input-wrap" onsubmit="event.preventDefault(); lockLocalBid()">
-                                <div class="bid-number-field">
-                                    <input type="number" id="my-bid-input" min="1" max="6" step="1" value="1" aria-label="Your initiative bid">
-                                    <div class="bid-step-buttons">
-                                        <button type="button" class="btn-grey" onclick="adjustLocalBid(1)" aria-label="Increase initiative bid">▲</button>
-                                        <button type="button" class="btn-grey" onclick="adjustLocalBid(-1)" aria-label="Decrease initiative bid">▼</button>
+                    <div class="battle-console-grid">
+                        <div class="battle-command-column">
+                            <div class="field-prompt">
+                                <span id="field-phase">Deployment</span>
+                                <h2 id="field-turn" aria-live="polite">Preparing battlefield</h2>
+                                <div id="field-objective"></div>
+                                <div id="ai-current-action" role="status" hidden></div>
+                            </div>
+                            <section id="guided-play" aria-label="Battle orders"></section>
+                            <section id="terrain-section" aria-label="Terrain deployment">
+                                <h3>Next terrain tile</h3>
+                                <div id="terrain-card" class="palette-item terrain-deck-card is-empty"
+                                    onpointerdown="playTerrainCard(event)" oncontextmenu="event.preventDefault()"
+                                    role="button" aria-disabled="true"
+                                    aria-label="Terrain deck empty. Start a new battle to create a terrain deck.">
+                                    <span id="terrain-card-title" class="palette-title">Deck Empty</span>
+                                </div>
+                                <p id="deployment-terrain-notice" role="status"></p>
+                                <p id="terrain-draw-status" class="terrain-deck-info" role="status" aria-live="polite">
+                                </p>
+                            </section>
+                            <!-- Draft Pick Notice -->
+                            <div id="draft-notice-banner" class="draft-notice-banner">
+                                <span class="draft-notice-kicker">Deployment Draft</span>
+                                <p id="draft-notice-text">Preparing draft...</p>
+                            </div>
+                            <!-- Top Left Bids & Turn Section -->
+                            <section id="bidding-turn-panel" class="bidding-turn-panel"
+                                aria-label="Bidding and Turn Management">
+                                <div id="bidding-zone" class="bidding-zone">
+                                    <p id="round-status" class="round-status" aria-live="polite">Round 1 · Initiative
+                                    </p>
+                                    <h3 id="bidding-header-kicker">Initiative bid</h3>
+                                    <div class="bid-cards-row">
+                                        <div class="bid-card my-bid-card">
+                                            <label class="bid-card-label" for="my-bid-input">Your bid</label>
+                                            <form id="bid-input-wrap" class="bid-input-wrap"
+                                                onsubmit="event.preventDefault(); lockLocalBid()">
+                                                <div class="bid-number-field">
+                                                    <input type="number" id="my-bid-input" min="1" max="6" step="1"
+                                                        value="1" aria-label="Your initiative bid">
+                                                    <div class="bid-step-buttons">
+                                                        <button type="button" class="btn-grey"
+                                                            onclick="adjustLocalBid(1)"
+                                                            aria-label="Increase initiative bid">▲</button>
+                                                        <button type="button" class="btn-grey"
+                                                            onclick="adjustLocalBid(-1)"
+                                                            aria-label="Decrease initiative bid">▼</button>
+                                                    </div>
+                                                </div>
+                                                <button id="lock-bid-btn" type="submit" class="btn-blue btn-sm">Set
+                                                    bid</button>
+                                            </form>
+                                            <div id="bid-locked-wrap" class="bid-locked-wrap" style="display: none;">
+                                                <span id="my-locked-bid-val" class="locked-val">1</span>
+                                                <button class="btn-grey btn-xs" onclick="unlockLocalBid()">Edit</button>
+                                            </div>
+                                        </div>
+                                        <div class="bid-card opponent-bid-card">
+                                            <span class="bid-card-label">Opponent</span>
+                                            <div id="opponent-bid-status" class="opponent-bid-status">
+                                                <span id="opponent-status-dot" class="status-dot"></span>
+                                                <span id="opponent-bid-text">Waiting...</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="bid-action-row">
+                                        <p id="bidding-help" class="field-help" aria-live="polite">Set your bid, then
+                                            reveal when both players are ready.</p>
+                                        <button id="reveal-bids-btn" class="btn-gold" onclick="triggerRevealBids()"
+                                            disabled>Reveal Bids</button>
                                     </div>
                                 </div>
-                                <button id="lock-bid-btn" type="submit" class="btn-blue btn-sm">Set bid</button>
-                            </form>
-                            <div id="bid-locked-wrap" class="bid-locked-wrap" style="display: none;">
-                                <span id="my-locked-bid-val" class="locked-val">1</span>
-                                <button class="btn-grey btn-xs" onclick="unlockLocalBid()">Edit</button>
-                            </div>
+                                <!-- Turn Sequence Zone (shown once revealed) -->
+                                <div id="turn-zone" class="turn-zone" style="display: none;">
+                                    <div id="master-tactician-banner" class="master-tactician-banner">
+                                        <span class="mt-crown">👑</span>
+                                        <div class="mt-details">
+                                            <strong id="mt-player-label">P1 is Master Tactician</strong>
+                                            <span id="mt-bids-summary" class="mt-bids-summary">P1: 2 · P2: 4</span>
+                                        </div>
+                                    </div>
+                                    <div class="turn-status-card">
+                                        <span id="turn-phase-label" class="turn-phase-kicker">First command
+                                            window</span>
+                                        <h4 id="current-turn-title">Master Tactician's 1st Turn</h4>
+                                        <p id="turn-help" class="field-help" aria-live="polite"></p>
+                                        <button id="pass-turn-btn" class="btn-blue pass-btn"
+                                            onclick="handlePassTurn()">Pass</button>
+                                    </div>
+                                </div>
+                            </section>
                         </div>
-
-                        <div class="bid-card opponent-bid-card">
-                            <span class="bid-card-label">Opponent</span>
-                            <div id="opponent-bid-status" class="opponent-bid-status">
-                                <span id="opponent-status-dot" class="status-dot"></span>
-                                <span id="opponent-bid-text">Waiting...</span>
-                            </div>
+                        <div class="battle-reference-column">
+                            <details class="battle-extras" id="unit-profile-details" open>
+                                <summary>Unit profile</summary>
+                                <div id="stats-panel">
+                                    <div id="stats-content">
+                                        <span class="stats-empty">Hover over or select a unit to inspect its
+                                            profile.</span>
+                                    </div>
+                                </div>
+                            </details>
+                            <!-- Command Staging Zone (to the left of the battlefield) -->
+                            <section id="command-staging-panel" class="command-staging-panel">
+                                <span class="sidebar-kicker">Command Markers</span>
+                                <p class="staging-hint">Drag onto your units</p>
+                                <div class="command-group" id="your-commands-group">
+                                    <div class="command-group-header">
+                                        <span class="command-group-title">Your commands</span>
+                                    </div>
+                                    <div id="your-command-tray" class="command-tray">
+                                        <span class="tray-placeholder">Reveal bids to show commands.</span>
+                                    </div>
+                                </div>
+                                <div class="command-group" id="opp-commands-group">
+                                    <div class="command-group-header">
+                                        <span class="command-group-title">Opponent's commands</span>
+                                    </div>
+                                    <div id="opp-command-tray" class="command-tray">
+                                        <span class="tray-placeholder">Reveal bids to show commands.</span>
+                                    </div>
+                                </div>
+                                <div id="command-tray" style="display: none;"></div>
+                            </section>
                         </div>
                     </div>
-                    <div class="bid-action-row">
-                    <p id="bidding-help" class="field-help" aria-live="polite">Set your bid, then reveal when both players are ready.</p>
-                    <button id="reveal-bids-btn" class="btn-gold" onclick="triggerRevealBids()" disabled>Reveal Bids</button>
-                    </div>
                 </div>
-
-                <!-- Turn Sequence Zone (shown once revealed) -->
-                <div id="turn-zone" class="turn-zone" style="display: none;">
-                    <div id="master-tactician-banner" class="master-tactician-banner">
-                        <span class="mt-crown">👑</span>
-                        <div class="mt-details">
-                            <strong id="mt-player-label">P1 is Master Tactician</strong>
-                            <span id="mt-bids-summary" class="mt-bids-summary">P1: 2 · P2: 4</span>
-                        </div>
-                    </div>
-
-                    <div class="turn-status-card">
-                        <span id="turn-phase-label" class="turn-phase-kicker">First command window</span>
-                        <h4 id="current-turn-title">Master Tactician's 1st Turn</h4>
-                        <p id="turn-help" class="field-help" aria-live="polite"></p>
-                        <button id="pass-turn-btn" class="btn-blue pass-btn" onclick="handlePassTurn()">Pass</button>
-                    </div>
-                </div>
-            </section>
-
-
-
-
-            </div>
-            <div class="battle-reference-column">
-            <details class="battle-extras" id="unit-profile-details" open>
-                <summary>Unit profile</summary>
-                <div id="stats-panel">
-                    <div id="stats-content">
-                        <span class="stats-empty">Hover over or select a unit to inspect its profile.</span>
-                    </div>
-                </div>
-
-            </details>
-            <!-- Command Staging Zone (to the left of the battlefield) -->
-            <section id="command-staging-panel" class="command-staging-panel">
-                <span class="sidebar-kicker">Command Markers</span>
-                <p class="staging-hint">Drag onto your units</p>
-
-                <div class="command-group" id="your-commands-group">
-                    <div class="command-group-header">
-                        <span class="command-group-title">Your commands</span>
-                    </div>
-                    <div id="your-command-tray" class="command-tray">
-                        <span class="tray-placeholder">Reveal bids to show commands.</span>
-                    </div>
-                </div>
-
-                <div class="command-group" id="opp-commands-group">
-                    <div class="command-group-header">
-                        <span class="command-group-title">Opponent's commands</span>
-                    </div>
-                    <div id="opp-command-tray" class="command-tray">
-                        <span class="tray-placeholder">Reveal bids to show commands.</span>
-                    </div>
-                </div>
-
-                <div id="command-tray" style="display: none;"></div>
-            </section>
-
-
-
-
-            </div>
-            </div>
-            </div>
                 <nav class="field-tools" aria-label="Battle view">
-                    <button type="button" id="ruler-toggle" aria-label="Ruler" title="Ruler (or right-drag / middle-drag)" aria-pressed="false" aria-controls="ruler-controls" onclick="toggleRulerMode()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 13-13 5 5L8 21zM7 12l2 2m1-5 2 2m1-5 2 2"/></svg></button>
-                    <button type="button" id="ping-toggle" aria-label="Ping the battlefield" title="Ping the battlefield (P)" aria-pressed="false" aria-keyshortcuts="P" onclick="togglePingMode()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg></button>
-                    <button type="button" id="log-toggle" aria-label="Hide battle log" title="Hide battle log (L)" aria-pressed="true" aria-controls="battle-log-panel" aria-keyshortcuts="L" onclick="toggleBattleLog()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM15 4v16M17.5 8h0M17.5 12h0M17.5 16h0"/></svg></button>
-                    <button type="button" id="controls-help-btn" aria-label="Controls and rules" title="Controls and rules" aria-haspopup="dialog" aria-controls="controls-modal" onclick="openControlsHelp()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-1.2.8-1.5 1.3-1.5 2.8m0 2.8v.2"/></svg></button>
-                    <button type="button" id="exit-game-btn" aria-label="Main menu" title="Save and return to main menu" onclick="exitToLanding()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10"/></svg></button>
-                    <button type="button" id="fullscreen-btn" aria-label="Enter full screen" title="Enter full screen (F)" onclick="toggleFullscreen()"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand-icon" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><path class="shrink-icon" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/></svg></button>
+                    <button type="button" id="ruler-toggle" aria-label="Ruler"
+                        title="Ruler (or right-drag / middle-drag)" aria-pressed="false" aria-controls="ruler-controls"
+                        onclick="toggleRulerMode()"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="m3 16 13-13 5 5L8 21zM7 12l2 2m1-5 2 2m1-5 2 2" />
+                        </svg></button>
+                    <button type="button" id="ping-toggle" aria-label="Ping the battlefield"
+                        title="Ping the battlefield (P)" aria-pressed="false" aria-keyshortcuts="P"
+                        onclick="togglePingMode()"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="6" />
+                            <circle cx="12" cy="12" r="1" />
+                            <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                        </svg></button>
+                    <button type="button" id="log-toggle" aria-label="Hide battle log" title="Hide battle log (L)"
+                        aria-pressed="true" aria-controls="battle-log-panel" aria-keyshortcuts="L"
+                        onclick="toggleBattleLog()"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M4 4h16v16H4zM15 4v16M17.5 8h0M17.5 12h0M17.5 16h0" />
+                        </svg></button>
+                    <button type="button" id="controls-help-btn" aria-label="Controls and rules"
+                        title="Controls and rules" aria-haspopup="dialog" aria-controls="controls-modal"
+                        onclick="openControlsHelp()"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-1.2.8-1.5 1.3-1.5 2.8m0 2.8v.2" />
+                        </svg></button>
+                    <button type="button" id="exit-game-btn" aria-label="Main menu" title="Save and return to main menu"
+                        onclick="exitToLanding()"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 11 12 3l9 8M5 10v11h5v-7h4v7h5V10" />
+                        </svg></button>
+                    <button type="button" id="fullscreen-btn" aria-label="Enter full screen"
+                        title="Enter full screen (F)" onclick="toggleFullscreen()"><svg viewBox="0 0 24 24"
+                            aria-hidden="true">
+                            <path class="expand-icon" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+                            <path class="shrink-icon" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3" />
+                        </svg></button>
                 </nav>
-        </div>
-        <div id="sidebar-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize battle controls" aria-valuemin="208" aria-valuemax="720" aria-valuenow="420" tabindex="0" title="Drag to resize. Use arrow keys to adjust. Double-click to restore automatic width."><span></span></div>
-        <main class="field-workspace">
-        <div id="table-container">
-            <div id="game-table" role="region" aria-label="Battlefield" tabindex="0">
-                <div id="deployment-zone-top" class="deployment-zone deployment-zone-top" aria-hidden="true"></div>
-                <div id="deployment-zone-bottom" class="deployment-zone deployment-zone-bottom" aria-hidden="true"></div>
-                <div id="terrain-tooltip" role="tooltip" aria-hidden="true"></div>
-                <div id="angle-indicator" aria-hidden="true"></div>
-                <div id="remote-angle-indicator" class="angle-indicator remote" aria-hidden="true"></div>
-                <div id="deployment-terrain-grip" title="Drag to reposition terrain" aria-hidden="true" hidden>✥</div>
-                <div id="piece-controls" role="toolbar" aria-label="Selected piece controls" aria-hidden="true">
-                    <div class="piece-control-row">
-                        <button type="button" class="btn-grey" data-rotate-step="-5"
-                            aria-label="Rotate left 5 degrees">-5</button>
-                        <span id="piece-angle">0 deg</span>
-                        <button type="button" class="btn-grey" data-rotate-step="5"
-                            aria-label="Rotate right 5 degrees">+5</button>
+            </div>
+            <div id="sidebar-resize-handle" role="separator" aria-orientation="vertical"
+                aria-label="Resize battle controls" aria-valuemin="208" aria-valuemax="720" aria-valuenow="420"
+                tabindex="0" title="Drag to resize. Use arrow keys to adjust. Double-click to restore automatic width.">
+                <span></span></div>
+            <main class="field-workspace">
+                <div id="table-container">
+                    <div id="game-table" role="region" aria-label="Battlefield" tabindex="0">
+                        <div id="deployment-zone-top" class="deployment-zone deployment-zone-top" aria-hidden="true">
+                        </div>
+                        <div id="deployment-zone-bottom" class="deployment-zone deployment-zone-bottom"
+                            aria-hidden="true"></div>
+                        <div id="terrain-tooltip" role="tooltip" aria-hidden="true"></div>
+                        <div id="angle-indicator" aria-hidden="true"></div>
+                        <div id="remote-angle-indicator" class="angle-indicator remote" aria-hidden="true"></div>
+                        <div id="deployment-terrain-grip" title="Drag to reposition terrain" aria-hidden="true" hidden>✥
+                        </div>
+                        <div id="piece-controls" role="toolbar" aria-label="Selected piece controls" aria-hidden="true">
+                            <div class="piece-control-row">
+                                <button type="button" class="btn-grey" data-rotate-step="-5"
+                                    aria-label="Rotate left 5 degrees">-5</button>
+                                <span id="piece-angle">0 deg</span>
+                                <button type="button" class="btn-grey" data-rotate-step="5"
+                                    aria-label="Rotate right 5 degrees">+5</button>
+                            </div>
+                        </div>
+                        <svg id="ui-layer">
+                            <line id="measure-line" x1="0" y1="0" x2="0" y2="0" />
+                            <text id="measure-text" x="0" y="0">0"</text>
+                            <line id="remote-measure-line" x1="0" y1="0" x2="0" y2="0" />
+                            <text id="remote-measure-text" x="0" y="0">0"</text>
+                            <g id="range-markers" aria-hidden="true"></g>
+                            <g id="pinned-rulers" aria-hidden="true"></g>
+                            <g id="ruler-draft" aria-hidden="true"></g>
+                            <g id="board-pings" aria-hidden="true"></g>
+                        </svg>
+                    </div>
+                    <button type="button" id="board-undo" title="Undo the last reversible step (Z)"
+                        aria-keyshortcuts="Z" hidden>Undo</button>
+                    <div id="ruler-controls" role="group" aria-label="Measurements" hidden>
+                        <button type="button" id="pin-ruler" onclick="pinRuler()" disabled>Pin ruler</button>
+                        <button type="button" id="pin-ruler-follow" onclick="pinRuler(true)" disabled>Pin to
+                            units</button>
+                        <button type="button" id="clear-rulers" onclick="clearRulers()" disabled>Clear rulers</button>
                     </div>
                 </div>
-                <svg id="ui-layer">
-                    <line id="measure-line" x1="0" y1="0" x2="0" y2="0" />
-                    <text id="measure-text" x="0" y="0">0"</text>
-                    <line id="remote-measure-line" x1="0" y1="0" x2="0" y2="0" />
-                    <text id="remote-measure-text" x="0" y="0">0"</text>
-                    <g id="range-markers" aria-hidden="true"></g>
-                    <g id="pinned-rulers" aria-hidden="true"></g>
-                    <g id="ruler-draft" aria-hidden="true"></g>
-                    <g id="board-pings" aria-hidden="true"></g>
-                </svg>
-            </div>
-            <button type="button" id="board-undo" title="Undo the last reversible step (Z)" aria-keyshortcuts="Z" hidden>Undo</button>
-            <div id="ruler-controls" role="group" aria-label="Measurements" hidden>
-                <button type="button" id="pin-ruler" onclick="pinRuler()" disabled>Pin ruler</button>
-                <button type="button" id="pin-ruler-follow" onclick="pinRuler(true)" disabled>Pin to units</button>
-                <button type="button" id="clear-rulers" onclick="clearRulers()" disabled>Clear rulers</button>
-            </div>
+                <aside id="battle-log-panel" aria-label="Battle log">
+                    <h3>Battle log</h3>
+                    <div id="battle-log-entries" tabindex="0"></div>
+                </aside>
+            </main>
         </div>
-            <aside id="battle-log-panel" aria-label="Battle log">
-                <h3>Battle log</h3>
-                <div id="battle-log-entries" tabindex="0"></div>
-            </aside>
-        </main>
-    </div>
-    <div id="controls-modal" class="modal-overlay" onclick="closeControlsHelp()" aria-hidden="true">
-        <div class="modal-content controls-modal-content" role="dialog" aria-modal="true"
-            aria-labelledby="controls-modal-title" onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <h2 id="controls-modal-title">Field Controls</h2>
-                <button type="button" class="btn-grey" onclick="openRulebook()">Rulebook</button>
-                <button class="btn-grey" onclick="closeControlsHelp()" aria-label="Close field controls">X</button>
-            </div>
-            <div class="modal-body controls-modal-body">
-                <section class="display-options" aria-label="Battlefield display">
-                    <div id="landscape-notice">
-                        <strong>Landscape view</strong>
-                        <p id="landscape-help" role="status">Rotate your device sideways. If it stays upright, enable auto-rotate or turn off orientation lock.</p>
-                        <button id="landscape-btn" type="button" class="btn-grey" onclick="requestLandscape()" hidden>Landscape + Full Screen</button>
-                    </div>
-                    <p id="display-help" role="status"></p>
-                </section>
-                <div id="controls-hint">
-                    <div class="controls-group">
-                        <span class="controls-group-label">Playing a battle</span>
-                        <ul class="controls-help-list">
-                            <li>Tap an available unit on the battlefield. If there’s a terrain tile, drag it onto the unit and adjust it there. Drag the unit into your deployment zone to lock the terrain. Tap or drag the unit’s ↻ handle to rotate. Undo any adjustment before choosing Confirm Unit Deployment.</li>
-                            <li>Choose a command bid and lock it when ready. Both bids are revealed together. The lower bidder acts first and last.</li>
-                            <li>Your highlighted units can be commanded. A unit's first order spends a command.</li>
-                            <li>Drag along a unit’s movement outline to preview its destination. Release to move. A red outline marks a charge.</li>
-                            <li>Select a unit and drag the ↻ handle behind it to pivot; drag the unit itself to move. Choose Reform first to spend the action on a turn of any size allowed by the surrounding space.</li>
-                            <li>While dragging a ranged unit, its firing arc follows the preview. Gold outlines show clear sightlines. Dashed outlines show blocked targets. Click a blocked target to see the reason.</li>
-                            <li>Select an outlined enemy to see the odds. Select it again to shoot or strike.</li>
-                            <li>With the battlefield focused, use Up/Down to move and Left/Right to turn. Hold Shift for smaller steps. Use Enter or Space on a focused enemy to target it.</li>
-                            <li>Enter ends the activation. Escape clears a selected order or target.</li>
-                            <li>Right-drag or middle-drag anywhere to measure. On touch, tap Ruler then drag. Keep dragging past an edge to release the snap, or hold Alt for free placement.</li>
-                            <li>Double-click anywhere on the battlefield to drop a range marker; double-click it again to remove it. Only you see them, and rulers snap to them.</li>
-                            <li>Pin up to two rulers. Use Pin to units to keep snapped endpoints attached as units move. If a unit routs, its endpoint stays at the last position. Shift-click units to compare ranges.</li>
-                            <li>Click Ping or press P, then tap a spot on the battlefield to mark it for both players.</li>
-                            <li>Press Z to undo steps until a roll, reveal or phase change. Online, undo is available during your command window. Press F for full screen.</li>
-                        </ul>
+        <div id="controls-modal" class="modal-overlay" onclick="closeControlsHelp()" aria-hidden="true">
+            <div class="modal-content controls-modal-content" role="dialog" aria-modal="true"
+                aria-labelledby="controls-modal-title" onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <h2 id="controls-modal-title">Field Controls</h2>
+                    <button class="btn-grey" onclick="closeControlsHelp()" aria-label="Close field controls">X</button>
+                </div>
+                <div class="modal-body controls-modal-body">
+                    <section class="display-options" aria-label="Battlefield display">
+                        <div id="landscape-notice">
+                            <strong>Landscape view</strong>
+                            <p id="landscape-help" role="status">Rotate your device sideways. If it stays upright,
+                                enable auto-rotate or turn off orientation lock.</p>
+                            <button id="landscape-btn" type="button" class="btn-grey" onclick="requestLandscape()"
+                                hidden>Landscape + Full Screen</button>
+                        </div>
+                        <p id="display-help" role="status"></p>
+                    </section>
+                    <div id="controls-hint">
+                        <div class="controls-group">
+                            <span class="controls-group-label">Playing a battle</span>
+                            <ul class="controls-help-list">
+                                <li>Tap an available unit on the battlefield. If there’s a terrain tile, drag it onto
+                                    the unit and adjust it there. Drag the unit into your deployment zone to lock the
+                                    terrain. Tap or drag the unit’s ↻ handle to rotate. Undo any adjustment before
+                                    choosing Confirm Unit Deployment.</li>
+                                <li>Choose a command bid and lock it when ready. Both bids are revealed together. The
+                                    lower bidder acts first and last.</li>
+                                <li>Your highlighted units can be commanded. A unit's first order spends a command.</li>
+                                <li>Drag along a unit’s movement outline to preview its destination. Release to move. A
+                                    red outline marks a charge.</li>
+                                <li>Select a unit and drag the ↻ handle behind it to pivot; drag the unit itself to
+                                    move. Choose Reform first to spend the action on a turn of any size allowed by the
+                                    surrounding space.</li>
+                                <li>While dragging a ranged unit, its firing arc follows the preview. Gold outlines show
+                                    clear sightlines. Dashed outlines show blocked targets. Click a blocked target to
+                                    see the reason.</li>
+                                <li>Select an outlined enemy to see the odds. Select it again to shoot or strike.</li>
+                                <li>With the battlefield focused, use Up/Down to move and Left/Right to turn. Hold Shift
+                                    for smaller steps. Use Enter or Space on a focused enemy to target it.</li>
+                                <li>Enter ends the activation. Escape clears a selected order or target.</li>
+                                <li>Right-drag or middle-drag anywhere to measure. On touch, tap Ruler then drag. Keep
+                                    dragging past an edge to release the snap, or hold Alt for free placement.</li>
+                                <li>Double-click anywhere on the battlefield to drop a range marker; double-click it
+                                    again to remove it. Only you see them, and rulers snap to them.</li>
+                                <li>Pin up to two rulers. Use Pin to units to keep snapped endpoints attached as units
+                                    move. If a unit routs, its endpoint stays at the last position. Shift-click units to
+                                    compare ranges.</li>
+                                <li>Click Ping or press P, then tap a spot on the battlefield to mark it for both
+                                    players.</li>
+                                <li>Press Z to undo steps until a roll, reveal or phase change. Online, undo is
+                                    available during your command window. Press F for full screen.</li>
+                            </ul>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
-    <div id="rulebook-modal" class="modal-overlay" onclick="closeRulebook()" aria-hidden="true">
-        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rulebook-modal-title"
-            onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <h2 id="rulebook-modal-title" style="margin:0; color:#fff;">Rulebook</h2>
-                <button class="btn-grey" onclick="closeRulebook()" style="padding: 5px 10px;"
-                    aria-label="Close rulebook">X</button>
-            </div>
-            <div class="modal-body">
-                <iframe id="rulebook-frame"
-                    src="game-rules.html"
-                    style="width:100%; height:100%; border:none;">
-                </iframe>
+        <div id="rulebook-modal" class="modal-overlay" onclick="closeRulebook()" aria-hidden="true">
+            <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rulebook-modal-title"
+                onclick="event.stopPropagation()">
+                <div class="modal-header">
+                    <h2 id="rulebook-modal-title" style="margin:0; color:#fff;">Rulebook</h2>
+                    <button class="btn-grey" onclick="closeRulebook()" style="padding: 5px 10px;"
+                        aria-label="Close rulebook">X</button>
+                </div>
+                <div class="modal-body">
+                    <iframe id="rulebook-frame" src="game-rules.html" style="width:100%; height:100%; border:none;">
+                    </iframe>
+                </div>
             </div>
         </div>
-    </div>
-</body>
+    </body>
 
 </html>

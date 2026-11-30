@@ -438,6 +438,11 @@
         font-size: 15px
       }
 
+      .bids .dice svg {
+        width: 48px;
+        height: 48px
+      }
+
       .rolls {
         display: grid;
         gap: 10px
@@ -652,6 +657,7 @@
         .cards {
           --h: 116px
         }
+
         #strike figure img {
           max-height: 72mm;
           width: auto
@@ -670,7 +676,6 @@
       <div class="wrap hero">
         <div>
           <h1>Seize the Day</h1>
-          <p class="lede">A game of battles for two players. Rules V5.3 (experimental).</p>
         </div>
       </div>
     </header>
@@ -694,12 +699,12 @@
               battlefield on the fly.</p>
           </div>
           <div class="text">
-            <p>The game is played over a series of rounds. At the start of each round, you and your opponent secretly
-              bid for control of the turn order. A lower bid gives you more control over who acts when, but a higher bid
-              lets you command more units. You must decide which matters more each round.</p>
+            <p>The game is played over a series of rounds. At the start of each round, you and your opponent bid for
+              control of the turn order. A lower bid gives you more control over who acts when, but a higher bid lets
+              you command more units.</p>
             <h3>Components</h3>
             <p>30 unit cards · 16 terrain tiles · 30 strain markers · 16 command markers · 1 measuring stick · 10
-              six-sided dice · 2 overview cards</p>
+              six-sided dice · 2 eight-sided dice · 2 overview cards</p>
           </div>
         </div>
       </section>
@@ -774,7 +779,7 @@
             <h3>Prepare the draft pool</h3>
             <ol>
               <li>Randomly decide which player uses the dark side of the unit cards. The other player uses the light
-                side. The two sides differ only in appearance, to distinguish the armies.</li>
+                side. The two sides differ only in colour, to distinguish the armies.</li>
               <li>Choose 16 unit cards at random (or use 12 for a shorter game). Lay them out in an evenly spaced grid
                 between the deployment zones, 4 cards across and 4 (or 3 with 12) deep. No card may touch a deployment
                 zone.</li>
@@ -823,7 +828,7 @@
         <div class="row one">
           <div class="text">
             <h3>Winning the game</h3>
-            <p>You win when you destroy the enemy camp.</p>
+            <p>You win when your opponent has three units left.</p>
           </div>
         </div>
       </section>
@@ -847,8 +852,8 @@
           </div>
           <div>
             <div class="ex"><strong>Example</strong>
-              <p>Lev secretly sets a die to 4, Matilda secretly sets one to 2. They reveal them at the same time. Lev
-                gets 4 command markers, Matilda 2. Matilda becomes the Master Tactician.</p>
+              <p>Lev secretly sets an eight-sided die to 4, Matilda secretly sets one to 2. They reveal them at the same
+                time. Lev gets 4 command markers, Matilda 2. Matilda becomes the Master Tactician.</p>
               <div class="bids" id="bids"></div>
             </div>
           </div>
@@ -898,9 +903,6 @@
             <ul>
               <li>I will move my archers here, where they’ll have a clear shot at your spearmen and remain outside your
                 cavalry’s charge range.</li>
-              <li>I will pivot my infantry to protect their flank from your cavalry.</li>
-              <li>I will leave my fanatics 6 inches from your Heavy Infantry, so I can charge next round but you can’t
-                charge me.</li>
             </ul>
             <p>If you can’t resolve a dispute, roll a die to determine who’s right. You can use your overview cards as
               hypothetical units to work out hypothetical moves before making them.</p>
@@ -938,9 +940,8 @@
             <ul>
               <li><b>Engaged:</b> A unit touching any enemy is engaged; otherwise it is unengaged.</li>
               <li><b>Pivoting:</b> To pivot, rotate the unit in place around its centre by up to 90°.</li>
-              <li><b>Obstacles:</b> Units may not make contact with other units, impassable terrain, camps or the
-                battlefield edge. Exception: a charging unit can make contact with its declared target (enemy unit or
-                camp).</li>
+              <li><b>Obstacles:</b> Units may not make contact with other units, impassable terrain or the battlefield
+                edge. Exception: a charging unit can make contact with its declared target.</li>
             </ul>
             <div class="legend" aria-label="Key to the board pictures">
               <span><i style="--c:#c9a400"></i>Path, legal line</span>
@@ -954,9 +955,9 @@
         <h2>March</h2>
         <div class="row">
           <div class="text">
-            <p>The unit moves in a straight line forwards up to Pace, or backwards up to half Pace. It may make up to
-              Mobility pivots, each may be at any point during the March. After a pivot, it carries on relative to its
-              new facing.</p>
+            <p>The unit moves in a straight line forwards up to Pace, or backwards up to half Pace (no switching between
+              the two). It may make up to Mobility pivots, each may be at any point during the March. After a pivot, it
+              carries on relative to its new facing.</p>
             <p>If the unit neither moves nor shoots, add 1 to its Mobility for this activation.</p>
             <div class="ex"><strong>Example</strong>
               <p>Infantry has Pace 6 and Mobility 2. It marches 2½″, pivots 60° to the right, then carries on 3½″ in its
@@ -993,10 +994,10 @@
         <div class="row">
           <div class="text">
             <ol>
-              <li>Declare a target, then draw a line from the centre of your front edge to the centre of the target. If
-                it passes through the target’s front edge, this is the only edge you are allowed to charge. Otherwise,
-                you may charge any edge you can reach.</li>
-              <li>Move forwards, as described in March above, into contact with the allowed edge only. You must make
+              <li>Declare an enemy unit as your target, then draw a line from the centre of your front edge to the
+                centre of the target. If it passes through the target’s front edge, this is the only edge you are
+                allowed to charge. Otherwise, you may charge any edge you can reach.</li>
+              <li>Move forwards, as described in March above, into contact with an allowed edge only. You must make
                 contact while moving forwards - you can't pivot into contact. The charge ends where your unit first
                 touches the target: it does not line up, slide or pivot, and may be touching at an angle or with just a
                 corner.</li>
@@ -1007,9 +1008,8 @@
             <img src="img/charge-lines.webp"
               alt="Two Cavalry units and one enemy Infantry. The line from the lower Cavalry's front to the Infantry's centre crosses the Infantry's front edge (gold), so it may charge only the front. The line from the left Cavalry crosses a side edge (green), so it may charge any edge it can reach."
               width="1171" height="891" loading="lazy">
-            <figcaption>Which edges may be charged. Draw the line from the centre of the charger’s front edge to the
-              centre of the target. The lower Cavalry’s line crosses the target’s front edge (gold), so the front is the
-              only edge it may charge. The left Cavalry’s line crosses a flank, so it may charge any edge it can reach.
+            <figcaption>The lower Cavalry’s line crosses the target’s front edge (gold), so the front is the only edge
+              it may charge. The left Cavalry’s line crosses a flank, so it may charge any edge it can reach.
             </figcaption>
           </figure>
         </div>
@@ -1032,22 +1032,23 @@
         <h2>Withdraw</h2>
         <div class="row wide">
           <div class="text">
-            <p>Only the Master Tactician’s units may Withdraw, however many enemies they are touching.</p>
-            <p>March out of contact, any way you like, following the usual March rules: forwards up to Pace or backwards
-              up to half Pace, with up to Mobility pivots at any point. While still touching an enemy, the unit may
-              pivot away from it but not into it. It must end its activation touching no enemy; if it can’t, it may not
-              withdraw. A unit that withdraws may not Shoot or Charge in the same activation.</p>
+            <p>Only the Master Tactician’s units may Withdraw.</p>
+            <p>March out of contact with the enemy, following the usual March rules. It must end its activation touching
+              no enemy; if it can’t, it may not withdraw. A unit that withdraws may not Shoot or Charge in the same
+              activation.</p>
             <div class="ex"><strong>Example</strong>
-              <p>Enemy Spears charged the Infantry’s right flank. In the Master Tactician’s second turn, the Infantry
-                withdraws: it marches 4″ forwards, clear of the Spears, then uses a pivot to turn right.</p>
+              <p>Enemy Spears charged the Infantry’s right flank. In the Master Tactician’s turn, the Infantry
+                withdraws: it marches 4″ forwards, clear of the Spears, then uses both pivots of its Drill 2 to turn and
+                face them, so its flank is no longer open to them.</p>
             </div>
           </div>
           <div class="pair stacked">
             <figure><img src="img/v53-withdraw.webp" alt="Infantry engaged by Spears touching its right flank."
                 width="1120" height="738" loading="lazy"><span>Before: engaged.</span></figure>
             <figure><img src="img/v53-withdraw-after.webp"
-                alt="Infantry has marched four inches forwards, clear of the Spears, then pivoted 90 degrees to face right."
-                width="1120" height="738" loading="lazy"><span>After: 4″ forwards, then a pivot.</span></figure>
+                alt="Infantry has marched four inches forwards, clear of the Spears, then pivoted 90 degrees and 45 degrees more, so it faces down towards the Spears."
+                width="1120" height="738" loading="lazy"><span>After: 4″ forwards, then two pivots to face the
+                Spears.</span></figure>
           </div>
         </div>
       </section>
@@ -1084,8 +1085,8 @@
             <img src="img/flank-cancel.webp"
               alt="Infantry fighting Halberds to its front. Enemy Cavalry has a front corner against the Infantry's left flank, but friendly Spears have charged into the Cavalry's flank, so the Infantry is not shaken."
               width="616" height="692" loading="lazy">
-            <figcaption>The cavalry's front is on the infantry's flank, but the spears have charged the cavalry, so the
-              infantry are not shaken and can strike.</figcaption>
+            <figcaption>The cavalry are flanking the infantry, who therefore can't even strike the halberds. But the
+              spears charge to the rescue - now the infantry can strike again.</figcaption>
           </figure>
         </div>
       </section>
@@ -1266,8 +1267,10 @@
           const dot = state === 'hit' ? '#16201f' : state === 'gone' ? 'var(--rule)' : 'currentColor';
           return `<svg viewBox="0 0 100 100" role="img" aria-label="${n}${state === 'hit' ? ', hit' : state === 'gone' ? ', rerolled' : ', miss'}"><rect x="5" y="5" width="90" height="90" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="6"/>${pip[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${dot}"/>`).join('')}</svg>`;
         };
+        // Bids are set on eight-sided dice: a d8 seen face-on, the number on its front triangle.
+        const d8 = n => `<svg viewBox="0 0 100 100" role="img" aria-label="Eight-sided die showing ${n}"><g fill="var(--bg)" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><polygon points="50,5 92,70 50,96 8,70"/><polygon points="50,5 92,70 8,70"/></g><text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="currentColor" font-family="'Source Sans 3', sans-serif">${n}</text></svg>`;
         document.getElementById('bids').innerHTML = [['Lev', 4, 'Bids 4: 4 command markers'], ['Matilda', 2, 'Bids 2: 2 markers, Master Tactician']]
-          .map(([who, n, t]) => `<figure><div class="dice" style="justify-content:center">${die(n, 'plain')}</div><b>${who}</b><br>${t}</figure>`).join('');
+          .map(([who, n, t]) => `<figure><div class="dice" style="justify-content:center">${d8(n)}</div><b>${who}</b><br>${t}</figure>`).join('');
         const rolls = [
           { head: 'Archers shoot Infantry', need: 'Shoot 4 against Defence 5: 5s and 6s hit', dice: [[6, 'hit'], [5, 'hit'], [3], [2]], res: '2 strain' },
           { head: 'Crossbows shoot Heavy Infantry', need: 'Shoot 3* against Defence 5: armour-piercing, so 3s are enough', dice: [[3, 'hit'], [4, 'hit'], [1]], res: '2 strain' },

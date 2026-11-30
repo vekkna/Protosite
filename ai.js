@@ -52,6 +52,8 @@ const SeizeAI = (() => {
         bidCap: 3,          // bidSmart: Master Tactician is never worth more than this many command markers (uncapped, it bid 1-3 too often and lost 27% to always-max)
         bidFixed: 0,        // experiments only: 0 = bid from the payoff matrix; -1 = always bid the most allowed, -2 one less, -3 two less; n > 0 = always bid n (or the most allowed)
         v5Aim: 1,           // V5: also aim charges at points along the one edge each enemy may be charged on, and plan Withdraws; 0 = as v12
+        v53Escape: 0,       // V5.3: also plan Withdraws turned away from what it touches, forwards or back, as far as it can or just clear
+        v53Aim: 0,          // V5.3: more charge aims along each edge (a charge ends at the angle it arrives at), also for mid-March charges
         v5Threat: 1,        // V5: rough threat knows a flank strike rerolls misses and which edge a charge may meet; 0 = as v12
         pivotMove: 1,       // V4: after an opening pivot, go on to move or charge (v11 and earlier only did so where Reform existed); 0 = as v11
         fixedShots: 1,      // V4: a shooter can't pivot and shoot in one activation, so threat counts only shots from its current facing; 0 = as v11
@@ -382,7 +384,7 @@ const SeizeAI = (() => {
                 if (dist(cu, centre(e)) > u.pace * PX + G.reach(u) + G.reach(e)) continue;
                 const t = G.rect(e), ce = centre(e);
                 const facing = i => ((t[i].x + t[(i + 1) % 4].x) / 2 - ce.x) * (cu.x - ce.x) + ((t[i].y + t[(i + 1) % 4].y) / 2 - ce.y) * (cu.y - ce.y) > 0;
-                for (const i of E.chargeEdges(u, e).filter(facing)) for (const k of lite ? [0.5] : [0.2, 0.5, 0.8]) consider(bearing(cu, { x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k }));
+                for (const i of E.chargeEdges(u, e).filter(facing)) for (const k of lite ? [0.5] : planW.v53Aim && E.v53Rules(start) ? [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94] : [0.2, 0.5, 0.8]) consider(bearing(cu, { x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k }));
             }
             if (byRange.length) consider(bearing(centre(byRange[0]), cu));
             if (!lite) for (const d of [-90, -45, 45, 90]) consider(u.angle + d);
@@ -454,6 +456,7 @@ const SeizeAI = (() => {
                 }
             }
         }
+        if (planW.v53Escape && here.withdrawFree && !attacksOnly && E.enemiesTouching(start, u).length) escapes53(start, u, first, add, enemies);
         // V5.1 Withdraw: the Master Tactician's unit touching one enemy lines up against it, facing it or facing away, and
         // marches off as far as it can (one action); it may then pivot, as a March allows, e.g. to face the nearest enemy.
         const withdrawals = [...(here.withdraw || []).map(id => ({ id, facing: 'towards' })), ...(here.withdrawAway || []).map(id => ({ id, facing: 'away' }))];
@@ -518,6 +521,11 @@ const SeizeAI = (() => {
             const right = { x: Math.cos(e.angle * Math.PI / 180), y: Math.sin(e.angle * Math.PI / 180) }, f = G.forwardOf(e);
             const aims = [ce, { x: ce.x - f.x * e.h * 0.5, y: ce.y - f.y * e.h * 0.5 }];
             for (const sign of [-1, 1]) aims.push({ x: ce.x + right.x * sign * e.w * 0.5, y: ce.y + right.y * sign * e.w * 0.5 });
+            // V5.3: the charge ends at whatever angle it arrives, so also aim along each edge it may meet (ends and middle).
+            if (planW.v53Aim && E.v53Rules(st)) {
+                const t = G.rect(e), from = st.activation.startPose ? { ...u, ...st.activation.startPose } : u;
+                for (const i of E.chargeEdges(from, e)) for (const k of [0.15, 0.85]) aims.push({ x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k });
+            }
             for (const aim of aims) {
                 const d = norm180(bearing(cu, aim) - u.angle);
                 if (Math.abs(d) < 4 || Math.abs(d) > 90 || tried.some(t => Math.abs(t - d) < 5)) continue;
@@ -529,6 +537,57 @@ const SeizeAI = (() => {
                 const go = { type: 'move', inches: lim.max, backwards: false }, charged = tryApply(turned, go);
                 if (!charged || !charged.activation || !charged.activation.freeStrike) continue;
                 for (const t of E.unitOptions(charged, id).strike) add('charge', [...acts, step, go], charged, { type: 'strike', targetId: t.id, dist: t.preview.dist, flank: flankOf(t) });
+            }
+        }
+    }
+
+    /**
+     * V5.3 Withdraw: an engaged unit of the Master Tactician just Marches out of contact, any way it likes. Besides the
+     * ordinary facings and moves, try: turned away from each enemy it touches (and from all of them at once), or about
+     * face where its pivots allow; then forwards or backwards, either as far as it can or just clear (so it stays close
+     * enough to come back); then, with any pivot left, face the nearest enemy.
+     */
+    function escapes53(start, u, first, add, enemies) {
+        const touch = E.enemiesTouching(start, u), cu = centre(u), turns = [0];
+        const pivots = Math.max(0, u.mobility + 1);   // V5.1: one more pivot for not moving (only if it doesn't move: the engine says)
+        const consider = d => { d = norm180(d); if (Math.abs(d) <= 90 * pivots + 1e-6 && !turns.some(t => Math.abs(t - d) < 6)) turns.push(d); };
+        let ax = 0, ay = 0;
+        for (const t of touch) { const ct = centre(t); consider(bearing(ct, cu) - u.angle); ax += cu.x - ct.x; ay += cu.y - ct.y; }
+        if (touch.length > 1) consider(bearing({ x: 0, y: 0 }, { x: ax, y: ay }) - u.angle);
+        if (pivots >= 2) consider(180);
+        const clearAt = (st, back, max) => {
+            // Shortest straight move (in 0.25" steps) after which the unit touches no enemy.
+            const me = st.units.find(x => x.id === u.id), f = G.forwardOf(me), sign = back ? -1 : 1, foes = st.units.filter(o => o.owner && o.owner !== me.owner);
+            for (let d = 0.25; d < max - 0.2; d += 0.25) {
+                const at = { ...me, x: me.x + f.x * sign * d * PX, y: me.y + f.y * sign * d * PX };
+                if (!foes.some(o => G.touching(at, o))) return Math.min(max, d + 0.25);
+            }
+            return null;
+        };
+        for (const turn of turns) {
+            let st = start, acts = first.slice(), ok = true;
+            for (const step of pivotChunks(turn)) { const next = tryApply(st, { type: 'pivot', degrees: step }); if (!next) { ok = false; break; } st = next; acts.push({ type: 'pivot', degrees: step }); }
+            if (!ok || !st.activation) continue;
+            const o = E.unitOptions(st, u.id);
+            for (const [lim, back] of [[o.forward, false], [o.backward, true]]) {
+                if (!lim || lim.max <= 0.2) continue;
+                const near = clearAt(st, back, lim.max), lens = [lim.max];
+                if (near !== null) lens.push(near);
+                for (const inches of lens) {
+                    const action = { type: 'move', inches, backwards: back }, moved = tryApply(st, action);
+                    if (!moved || E.withdrawUnfinished(moved)) continue;
+                    const acts2 = [...acts, action];
+                    add('escape', acts2, moved);
+                    if (!moved.activation || !enemies.length) continue;
+                    const me2 = moved.units.find(x => x.id === u.id), c = centre(me2);
+                    let best = null, bd = Infinity;
+                    for (const e of moved.units) if (e.owner && e.owner !== u.owner) { const d = dist(c, centre(e)); if (d < bd) { bd = d; best = e; } }
+                    const d = best ? norm180(bearing(c, centre(best)) - me2.angle) : 0;
+                    if (Math.abs(d) > 12) {
+                        const step = { type: 'pivot', degrees: Math.max(-90, Math.min(90, d)) }, turned = tryApply(moved, step);
+                        if (turned && !E.withdrawUnfinished(turned)) add('escape+face', [...acts2, step], turned);
+                    }
+                }
             }
         }
     }

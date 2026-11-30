@@ -30,6 +30,16 @@
       ],
       "port": 8176,
       "autoPort": false
+    },
+    {
+      "name": "protosite-4",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8177"
+      ],
+      "port": 8177,
+      "autoPort": false
     }
   ]
 }

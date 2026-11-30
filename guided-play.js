@@ -1410,7 +1410,9 @@ function playVsAI(level) {
 if (typeof document !== 'undefined') {
     // A rules group with data-only-rules offers just that rule set, so new games always use it.
     // It may list several (space-separated): the remembered choice is kept if it is one of them, else the first.
-    const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g ? g.dataset.onlyRules.split(/\s+/).filter(Boolean) : null; };
-    const syncRules = () => { const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(GuidedPlay.armySize()); };
+    // With no rules group on the page (the public version), new games always use V5.2; with no unit-count
+    // buttons, always 16 units.
+    const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g ? g.dataset.onlyRules.split(/\s+/).filter(Boolean) : document.querySelector('[data-rules-choice]') ? null : ['v5']; };
+    const syncRules = () => { const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(document.querySelector('[data-army-choice]') ? GuidedPlay.armySize() : 16); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncRules); else syncRules();
 }

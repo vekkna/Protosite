@@ -41,7 +41,7 @@ function play(seed, specs, roster) {
         if (before.phase !== 'command') continue;
         const newLines = s.log.slice(0, Math.max(0, s.log.indexOf(before.log[0])));
         st[p].reforms += newLines.filter(l => l.includes(' reforms, ')).length;
-        st[p].withdraws += newLines.filter(l => l.includes(' withdraws from ')).length;
+        st[p].withdraws += newLines.filter(l => l.includes(' withdraws from ')).length + new Set(newLines.filter(l => l.includes(' withdraws, marching')).map(l => l.split(' withdraws')[0])).size;   // V5.3: a Withdraw is a March (one line per move)
         for (const e of events) {
             if (e.type === 'charge') {
                 const me = st[p]; me.charges += 1;

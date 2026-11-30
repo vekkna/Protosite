@@ -5,7 +5,7 @@ Read this first if you are picking the project up. `GUIDED-PLAY.md` has the
 architecture and the rules interpretations; this file has the current state,
 how to measure things, what has been tried, and what to do next.
 
-Last updated: 2026-11-30 (V5.2 is the only playable rule set; V5.3 and V5.3 Camps kept in code, hidden. See the run log). Branch `codex/rules-guided-play`. The rules-engine /
+Last updated: 2026-11-30 (V5.2 and V5.3 are playable on game.html; V5.3 Camps kept in code, hidden. See the run log). Branch `codex/rules-guided-play`. The rules-engine /
 AI / guided-play work is committed; the card-maker and PDF work is not.
 
 What exists
@@ -564,6 +564,24 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-11-30 (V5.3 back on the site): designer asked for V5.3 to be playable again, no camps, with unit interpenetration
+  (V5.3 already has V5.2's Loose Formation pass-through; nothing changed there). game.html has a "Rules" row again
+  (`setup-rules`, `data-only-rules="v5 v53"`, buttons V5.2 and V5.3, links to both illustrated rulebooks);
+  landing-simple.css now shows the v5 and v53 buttons. V5.3 Camps stays hidden. `.claude/launch.json` gained
+  `protosite-4` (port 8177). `tools/v4-probe.js` now counts V5.3 Withdraws (log line "withdraws, marching").
+  AI for V5.3, normal v normal, 320 games each (`tools/selfplay.js`, 16 parallel jobs, offsets 3000+ / 5000+):
+    v53Escape=1 (new escape plans)            164-156  (51.2% +-5.5)
+    v53Aim=1 (more charge aims, mid-March too) 155-165  (48.4%)
+    both                                       164-156  (51.2%)
+    bidEscape 1 / bidMT 2.2 / nextRound 0.5 / threatNow 0.7:  160-160 / 162-158 / 164-156 / 163-157
+  Nothing measurable, so both new switches are off and no weight changed. Probe, 40 games: V5.3 has more charges
+  (132 v 112), more flank charges (42 v 24) and Withdraws (25 v 17) than V5.2. Level gaps carry over: normal v easy
+  V5.3 117-43 (V5.2 112-47), hard v normal V5.3 53-43 (V5.2 48-48), offset 7000. The AI's skill transfers: its plans
+  are engine-checked, so V5.3 charge poses and free withdraws come through without V5.3-specific code.
+- 2026-11-30 (public site): the game moved to `game.html`; `index.html` is a landing page (pitch, rulebook, game) for GitHub
+  Pages. On the game page the rules and unit-count buttons, the Rulebook buttons and "Saved on this device" are gone; only
+  difficulty is chosen. With no rules group on the page guided-play.js forces V5.2, and with no unit buttons 16 units
+  (remembered choices are overwritten). The engine still has every rule set; restore the `setup-rules` block to offer them.
 - 2026-11-30 (later): Designer: "forget camps for now"; V5.2 is the only playable rule set again. index.html marks the
   rules group `data-only-rules="v5"` and landing-simple.css hides every rules button but V5.2, so new games are V5.2
   whatever was remembered. V5.3 and V5.3 Camps stay in the engine, AI and tests (their buttons are still in index.html,
@@ -610,7 +628,7 @@ Run log
   second session's preview.
   Rulebook for it: `rulebook/index-v5.3.html` (copy of the V5.2 rulebook; Activating, Charge and Withdraw rewritten;
   hinge/slide pictures replaced by `img/v53-charge-angle.webp` (a whole charge: march, pivot round a swamp, stop on corner contact), Withdraw pictures by
-  `img/v53-withdraw*.webp`, all from `tools/rulebook/scenes6.js`). Published as a private artifact (https://claude.ai/artifact/7wvJFgw7fZjd3AGQR5eVKD, separate from the V5.2 one); no PDF made.
+  `img/v53-withdraw*.webp`, all from `tools/rulebook/scenes6.js`). Published as a private artifact (https://claude.ai/artifact/7wvJFgw7fZjd3AGQR5eVKD, separate from the V5.2 one). PDF: `rulebook/Seize-the-Day-Rulebook-V5.3.pdf` (10 pages, ~3.8 MB; `node tools/rulebook/print-pdf.mjs <url of index-v5.3.html> <out>`, then the pypdf JPEG step).
 - 2026-11-29: Landing page made plain for pitching to publishers: no hero illustration (`images/campaign-valley.webp`) and
   no wordmark icon. Done only by `landing-simple.css`, linked last in index.html; field-interface.css and the images are
   untouched. To bring the art back, delete that `<link>`.

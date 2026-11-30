@@ -47,13 +47,13 @@ Object.assign(window.SCENES, {
         }
     },
     'v53-withdraw-after': {
-        ...WD, actions: [...WD.pre, { type: 'move', inches: 4 }, { type: 'pivot', degrees: 90 }],
+        ...WD, actions: [...WD.pre, { type: 'move', inches: 4 }, { type: 'pivot', degrees: 90 }, { type: 'pivot', degrees: 45 }],
         annot: (g, h) => {
             const c = h.c('i');
             return [ghostAt('Infantry', 20, 20, 0),
                 h.arrow({ x: 20, y: 18.4 }, { x: 20, y: c.y + 1.6 }, 'line'),
                 h.badge({ x: 17.6, y: 18.2 }, 1), h.text({ x: 16.9, y: 18.0 }, 'March 4″ forwards,', 'small', 'end'), h.text({ x: 16.9, y: 18.7 }, 'out of contact', 'small', 'end'),
-                h.badge(h.off(c, 0, -2.6), 2), h.text(h.off(c, 0.7, -2.4), 'Then pivot, as in any March', 'call', 'start')].join('');
+                h.badge(h.off(c, 0.4, -3.5), 2), h.text(h.off(c, 1.1, -3.3), 'Pivot 90°, then 45° more:', 'call', 'start'), h.text(h.off(c, 1.1, -2.55), 'both pivots of its Drill 2', 'small', 'start')].join('');
         }
     }
 });

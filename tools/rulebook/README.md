@@ -20,7 +20,7 @@ To regenerate:
 V5.3 (experimental): `rulebook/index-v5.3.html` is a copy of the rulebook with the V5.3 Charge and Withdraw. Its three
 new pictures come from `scenes6.js` (scenes take `rules: 'v53'`; `scene-lib.js` passes `spec.rules`, default 'v5'):
 `./capture.sh v53-charge-angle v53-withdraw v53-withdraw-after`, saved as `rulebook/img/v53-*.webp`.
-The rest of its pictures are shared with V5.2, so a change to those sections needs making in both files.
+Its PDF is `rulebook/Seize-the-Day-Rulebook-V5.3.pdf`: `node tools/rulebook/print-pdf.mjs http://127.0.0.1:8174/rulebook/index-v5.3.html <out.pdf>`, then the JPEG step below. The rest of its pictures are shared with V5.2, so a change to those sections needs making in both files.
 
 The unit card picture is the card maker's blue canvas for Light Infantry (`card-maker/index.html`).
 `cdp.mjs` needs Node 22+ (built-in WebSocket). Screenshots must not use captureBeyondViewport: it resizes the

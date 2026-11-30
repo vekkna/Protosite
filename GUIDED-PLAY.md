@@ -193,8 +193,12 @@ Rules interpretations worth checking
     Undo backs out). No minimum per move: a later pivot may be what frees it. Any number of touching enemies
     (designer confirmed 2026-11-29). No Strike, Shoot or Charge once it has started (confirmed).
   - Panel: a note "Strike, or Withdraw: drag or pivot the unit to March out of contact" replaces the Withdraw button.
-  - AI: not updated for V5.3 (designer, 2026-11-29: wait until it has been tried). It plays (V5.2 ideas through
-    `v5Rules`), never plans a withdraw, and may waste charges aimed by V5.2's hinge geometry.
+  - AI (checked 2026-11-30): plays V5.3 through the V5.2 ideas (`v5Rules`); every plan is checked and scored by the
+    engine, so angled and corner charges and their Shaken/flank effects are valued correctly, and the ordinary facing
+    and move plans already include Withdraws (an engaged MT unit's plans that end touching are dropped). Two V5.3-only
+    plan sets exist behind weights, both off because they measured no gain: `v53Escape` (turn away from each touching
+    enemy / about face, then forwards or back, full or just clear, then face the nearest) and `v53Aim` (more charge aims
+    along each edge, also mid-March). See the HANDOVER run log, 2026-11-30 (V5.3 back on the site).
 - Rules variant `rules: 'v53c'`, shown as V5.3 Camps (experimental; rulebook `rulebook/index-v5.3.html` as revised by
   the designer 2026-11-30, plus chat: the camp is a card like a unit's, landscape, 6" back from the deployment line;
   Defence 4*). V5.3 where you win by destroying the enemy camp; `v53Rules(s)` is true for it, `campRules(s)` marks it.
