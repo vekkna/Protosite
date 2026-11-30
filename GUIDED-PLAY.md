@@ -179,6 +179,44 @@ Rules interpretations worth checking
     the front may be charged, green where any edge may; the AI flags a flank threat when `chargeEdges` has more than
     one edge, and aims only at allowed edges facing the charger. The panel
     offers the Withdraw button.
+- Rules variant `rules: 'v53'`, shown as V5.3 (experimental, designer in chat 2026-11-29; no rules doc yet; the rules
+  page link still opens `game-rules-v5.html`). V5.2 with two changes; `v5Rules(s)` is true for it (`isV5`), and
+  `v53Rules(s)` marks the differences:
+  - Charge: no hinge, no slide, no pivot afterwards. `chargeAt` returns the pose where the charger first touches,
+    at its own angle (corner contact allowed; the corner-only refusal is V5.2's). The contact must still be on an edge
+    `chargeEdges` allows, and the pose may touch no other unit (`roomError`). Pivots before contact are a March's.
+  - Withdraw: no Withdraw order (`withdrawPlan` refuses; `unitOptions` gives `withdraw: []` and `withdrawFree`). An
+    engaged unit of the Master Tactician that hasn't done anything else may March as usual (`freeWithdraw` opens
+    `moveLimitV5` and `pivotScan` to it): Pace forwards / half back, Mobility pivots, can't switch direction, can't
+    touch anything new. Its pivots may turn away from (not into) the enemies it touches (same test as V4's). Its first
+    move or pivot sets `act.withdraw`; the activation can't end until it touches no enemy (`withdrawUnfinished`;
+    Undo backs out). No minimum per move: a later pivot may be what frees it. Any number of touching enemies
+    (designer confirmed 2026-11-29). No Strike, Shoot or Charge once it has started (confirmed).
+  - Panel: a note "Strike, or Withdraw: drag or pivot the unit to March out of contact" replaces the Withdraw button.
+  - AI: not updated for V5.3 (designer, 2026-11-29: wait until it has been tried). It plays (V5.2 ideas through
+    `v5Rules`), never plans a withdraw, and may waste charges aimed by V5.2's hinge geometry.
+- Rules variant `rules: 'v53c'`, shown as V5.3 Camps (experimental; rulebook `rulebook/index-v5.3.html` as revised by
+  the designer 2026-11-30, plus chat: the camp is a card like a unit's, landscape, 6" back from the deployment line;
+  Defence 4*). V5.3 where you win by destroying the enemy camp; `v53Rules(s)` is true for it, `campRules(s)` marks it.
+  - Camps are made by `createGame` (before drafting): `makeCamp`, a landscape card (88 x 63 mm, `CAMP_W`/`CAMP_H`)
+    centred against the back edge of each zone, facing the enemy, `camp: true`, Defence 4* (`CAMP_DEFENCE`), Pace,
+    Mobility, Melee and Shoot 0. `campOf(s, p)` finds one.
+  - A camp lives in `s.units`, so every unit rule applies to it unchanged: it blocks moves and pivots, may only be
+    touched by a charge that targets it, can be charged (front-edge rule included: its front faces the enemy), shot
+    (Loose Formation: 6s needed; not while engaged) and struck (4+; flank strikes reroll), makes a touching enemy
+    engaged, blocks sight like a unit, and friendly units may march through it (Loose Formation, `loosePassage`).
+  - It is not part of the army: engine `army()` leaves camps out (bids, commands, `starting`, `routsToLose`), it can't
+    be activated, and it doesn't count as "another of your units" for Shaken or outflanked.
+  - At 7 strain it is destroyed and its side loses at once (`applyStrain`, `winBy: 'camp'`). App's reading: routs don't
+    end the battle, except that a side with no units left loses (`routsToLose` = whole army, `winBy: 'rout'`).
+  - Client: `syncCamps` draws both camps (under the units, with their strain); a click on a camp reaches
+    `positionForDeployment`, which passes it to `targetTap` (the same choose-then-attack flow as clicking a unit).
+    Camps take the target / charge-target outlines in `drawOverlay`. Client `army()` leaves camps out too (bid buttons).
+  - AI: `army()` leaves camps out and `campOf` / `withCamp` add them back as targets wherever attacks are valued
+    (`assess` threats, bid gains, `plansFor` aims, so charges are aimed at the enemy camp's edges). `lossFrom` values a
+    camp's strain by `campScore` (weight `campStrain`) plus `campWin` for the destroying blow; `side()` counts camp
+    strain; `campValue` adds a race to the camps, a march on the enemy camp and a guard term. See the run log for the
+    measurements.
 - Turning during a Move into slowing terrain counts as entering it (all rule sets).
 
 - Concealing terrain blocks any sight line passing through it, so a unit

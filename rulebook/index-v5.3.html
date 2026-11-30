@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Seize the Day Rulebook V5.3</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #0f1a1c);
+        --ink: light-dark(#16201f, #e6ece8);
+        --soft: light-dark(#4a5856, #a9b7b3);
+        --rule: light-dark(#dfe5e2, #26383b);
+        --band: #12262a;
+        --bandink: #eef3ef;
+        --gold: #f2b705;
+        --goldink: light-dark(#7a5a00, #f5c53a);
+        --blue: light-dark(#0b3d7d, #8fb6ef);
+        --panel: light-dark(#f3f6f4, #152427);
+        --ex: light-dark(#eef3fb, #14223a)
+      }
+
+      :root[data-theme=light] {
+        color-scheme: light
+      }
+
+      :root[data-theme=dark] {
+        color-scheme: dark
+      }
+
+      * {
+        box-sizing: border-box;
+        min-width: 0
+      }
+
+      html {
+        scroll-padding-top: 64px
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 17px/1.6 'Source Sans 3', system-ui, sans-serif;
+        overflow-x: clip
+      }
+
+      h1,
+      h2,
+      h3 {
+        font-family: Cinzel, Georgia, serif;
+        letter-spacing: -.01em;
+        line-height: 1.1;
+        text-wrap: balance;
+        margin: 0
+      }
+
+      h1 {
+        font-size: clamp(34px, 5.2vw, 54px)
+      }
+
+      h2 {
+        font-size: clamp(26px, 3vw, 34px);
+        margin-bottom: 6px
+      }
+
+      h3 {
+        font-size: 20px;
+        margin: 26px 0 6px
+      }
+
+      p {
+        margin: 0 0 12px
+      }
+
+      img {
+        max-width: 100%;
+        height: auto;
+        display: block
+      }
+
+      main {
+        counter-reset: fig
+      }
+
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 0 max(4vw, 16px)
+      }
+
+      header {
+        background: var(--band);
+        color: var(--bandink);
+        padding: clamp(28px, 4vw, 52px) 0 clamp(24px, 3vw, 40px)
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: clamp(20px, 3vw, 44px);
+        align-items: center
+      }
+
+      .hero p {
+        color: #c9d6d1;
+        max-width: 46ch
+      }
+
+      .hero .lede {
+        font-size: 19px;
+        color: var(--bandink)
+      }
+
+      .hero figure {
+        margin: 0
+      }
+
+      .hero img {
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px #2c4448
+      }
+
+      .hero figcaption {
+        font-size: 14px;
+        color: #a9bbb5;
+        margin-top: 8px
+      }
+
+      .meta {
+        font-size: 14px;
+        color: #9fb3ad;
+        margin-top: 18px
+      }
+
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: color-mix(in srgb, var(--bg) 94%, transparent);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--rule)
+      }
+
+      nav .wrap {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none
+      }
+
+      nav a {
+        flex: none;
+        color: var(--ink);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 12px 10px;
+        border-bottom: 3px solid transparent
+      }
+
+      nav a:hover,
+      nav a:focus-visible {
+        border-bottom-color: var(--gold);
+        outline: none
+      }
+
+      section {
+        padding: clamp(30px, 4vw, 56px) 0;
+        border-bottom: 1px solid var(--rule)
+      }
+
+      .intro {
+        color: var(--soft);
+        max-width: 68ch;
+        margin-bottom: 8px
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+        gap: clamp(18px, 3vw, 40px);
+        align-items: start;
+        margin-top: 22px
+      }
+
+      .row.wide {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr)
+      }
+
+      .row.one {
+        grid-template-columns: minmax(0, 1fr)
+      }
+
+      .text {
+        max-width: 68ch
+      }
+
+      .text ul,
+      .text ol {
+        margin: 0 0 12px;
+        padding-left: 1.3em
+      }
+
+      .text li {
+        margin-bottom: 4px
+      }
+
+      b,
+      strong {
+        font-weight: 700
+      }
+
+      .term {
+        font-weight: 700;
+        color: var(--blue)
+      }
+
+      figure.fig {
+        margin: 0;
+        counter-increment: fig
+      }
+
+      figure.fig img {
+        border-radius: 10px;
+        box-shadow: 0 1px 0 var(--rule), 0 0 0 1px var(--rule);
+        width: 100%
+      }
+
+      figure.fig figcaption {
+        font-size: 15px;
+        color: var(--soft);
+        margin-top: 8px;
+        line-height: 1.45
+      }
+
+      figure.fig figcaption::before {
+        content: 'Figure ' counter(fig) '. ';
+        font-weight: 700;
+        color: var(--ink)
+      }
+
+      .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px
+      }
+
+      .pair.stacked {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px
+      }
+
+      .pair figure {
+        margin: 0
+      }
+
+      .pair img {
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px var(--rule)
+      }
+
+      .pair span {
+        display: block;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 4px
+      }
+
+      .ex {
+        background: var(--ex);
+        border-radius: 10px;
+        padding: 14px 16px 4px;
+        margin: 4px 0 14px
+      }
+
+      .ex>strong:first-child {
+        display: block;
+        font-family: Cinzel, Georgia, serif;
+        color: var(--blue);
+        margin-bottom: 4px
+      }
+
+      .card {
+        position: relative
+      }
+
+      .card img {
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px var(--rule)
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 14px;
+        line-height: 1.3;
+        text-align: center
+      }
+
+      .stats div {
+        background: var(--panel);
+        border-radius: 8px;
+        padding: 8px 4px
+      }
+
+      .stats b {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 16px;
+        color: var(--blue)
+      }
+
+      .si {
+        display: inline-block;
+        flex: none;
+        width: 26px;
+        height: 26px;
+        background: var(--blue);
+        -webkit-mask: var(--m) center / contain no-repeat;
+        mask: var(--m) center / contain no-repeat
+      }
+
+      .stats .si {
+        width: 20px;
+        height: 20px
+      }
+
+      .si-move {
+        --m: url(img/icon-move.png)
+      }
+
+      .si-strike {
+        --m: url(img/icon-strike.png)
+      }
+
+      .si-shoot {
+        --m: url(img/icon-shoot.svg)
+      }
+
+      .si-defence {
+        --m: url(img/icon-defence.png)
+      }
+
+      .statlist {
+        list-style: none;
+        padding-left: 0
+      }
+
+      .statlist li {
+        display: grid;
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+        margin-bottom: 8px
+      }
+
+      .statlist .si {
+        margin-top: 1px
+      }
+
+      .timeline {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none
+      }
+
+      .timeline li {
+        background: var(--panel);
+        border-radius: 10px;
+        padding: 12px 14px;
+        border-top: 5px solid var(--who)
+      }
+
+      .timeline .n {
+        font-family: Cinzel, Georgia, serif;
+        font-weight: 700;
+        font-size: 15px
+      }
+
+      .timeline .who {
+        font-weight: 700
+      }
+
+      .timeline p {
+        font-size: 15px;
+        margin: 6px 0 0
+      }
+
+      .mk {
+        display: inline-flex;
+        gap: 3px;
+        margin-top: 6px
+      }
+
+      .mk i {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--who);
+        box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .25)
+      }
+
+      .mk i.spent {
+        background: transparent;
+        box-shadow: inset 0 0 0 2px var(--who)
+      }
+
+      .irina {
+        --who: #c0392b
+      }
+
+      .brian {
+        --who: #1f6fb2
+      }
+
+      .bids {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        align-items: center
+      }
+
+      .bids figure {
+        margin: 0;
+        text-align: center;
+        font-size: 15px
+      }
+
+      .rolls {
+        display: grid;
+        gap: 10px
+      }
+
+      .roll {
+        background: var(--panel);
+        border-radius: 10px;
+        padding: 12px 14px
+      }
+
+      .roll .head {
+        font-weight: 700
+      }
+
+      .roll .need {
+        color: var(--soft);
+        font-size: 15px
+      }
+
+      .dice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0 2px;
+        align-items: center
+      }
+
+      .dice svg {
+        width: 34px;
+        height: 34px;
+        flex: none
+      }
+
+      .dice .arrow {
+        color: var(--soft);
+        font-size: 15px;
+        padding: 0 4px
+      }
+
+      .roll .res {
+        font-weight: 700;
+        color: var(--goldink)
+      }
+
+      .cards {
+        --h: 136px;
+        --g: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: var(--g);
+        margin: 16px auto 0
+      }
+
+      .cards figure {
+        margin: 0
+      }
+
+      .cards .l {
+        width: calc(var(--h) * 1.397);
+        height: var(--h)
+      }
+
+      .cards .p {
+        width: var(--h);
+        height: calc(var(--h) * 1.397)
+      }
+
+      .cards img {
+        width: 100%;
+        height: 100%;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px var(--rule)
+      }
+
+      .wide-cards {
+        max-width: calc(var(--h) * 1.397 * 5 + var(--g) * 4 + 1px)
+      }
+
+      .tall-cards {
+        max-width: calc(var(--h) * 4 + var(--g) * 3 + 1px)
+      }
+
+      @media(max-width:560px) {
+        .cards {
+          --h: 96px;
+          --g: 8px
+        }
+      }
+
+      .terrain {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 16px;
+        margin-top: 6px
+      }
+
+      .terrain th,
+      .terrain td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top
+      }
+
+      .terrain th {
+        font-family: Cinzel, Georgia, serif
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 10px
+      }
+
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px
+      }
+
+      .legend i {
+        width: 22px;
+        height: 0;
+        border-top: 3px solid var(--c)
+      }
+
+      .legend i.d {
+        border-top-style: dashed
+      }
+
+      footer {
+        padding: 28px 0 40px;
+        color: var(--soft);
+        font-size: 15px
+      }
+
+      @media(max-width:860px) {
+
+        .hero,
+        .row,
+        .row.wide {
+          grid-template-columns: minmax(0, 1fr)
+        }
+
+        .hero figure {
+          order: -1
+        }
+      }
+
+      @media(max-width:560px) {
+        .timeline {
+          grid-template-columns: minmax(0, 1fr)
+        }
+
+        .stats {
+          grid-template-columns: repeat(2, minmax(0, 1fr))
+        }
+
+        .pair {
+          grid-template-columns: minmax(0, 1fr)
+        }
+
+        body {
+          font-size: 16px
+        }
+      }
+
+      @page {
+        size: A4;
+        margin: 12mm 12mm 16mm
+      }
+
+      @media print {
+        :root {
+          color-scheme: light
+        }
+
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact
+        }
+
+        nav {
+          display: none
+        }
+
+        section {
+          padding: 22px 0
+        }
+
+        h2,
+        h3 {
+          break-after: avoid
+        }
+
+        figure,
+        .ex,
+        .roll,
+        .timeline li,
+        .stats,
+        table,
+        .bids,
+        .text li {
+          break-inside: avoid
+        }
+
+        .cards {
+          --h: 116px
+        }
+        #strike figure img {
+          max-height: 72mm;
+          width: auto
+        }
+
+        figure.fig img,
+        .pair img {
+          box-shadow: 0 0 0 1px #dfe5e2
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <div class="wrap hero">
+        <div>
+          <h1>Seize the Day</h1>
+          <p class="lede">A game of battles for two players. Rules V5.3 (experimental).</p>
+        </div>
+      </div>
+    </header>
+    <nav aria-label="Sections">
+      <div class="wrap">
+        <a href="#overview">Overview</a><a href="#units">Unit basics</a><a href="#setup">Setup</a><a href="#round">Round
+          sequence</a><a href="#activating">Activating</a><a href="#march">March</a><a href="#charge">Charge</a><a
+          href="#withdraw">Withdraw</a><a href="#shoot">Shoot</a><a href="#strike">Strike</a><a href="#attack">Attack
+          rolls</a><a href="#terrain">Terrain</a><a href="#cards">Unit cards</a>
+      </div>
+    </nav>
+    <main class="wrap">
+      <section id="overview">
+        <h2>Overview</h2>
+        <div class="row">
+          <div class="text">
+            <p>Seize the Day is a game of battles for two players. Each player commands an army, moving units across a
+              tabletop battlefield and using dice to resolve shooting and close combat.</p>
+            <p>You do not need to collect miniatures or prepare an army beforehand. The units are represented by cards.
+              At the start of the game, you take turns picking these units and placing terrain, creating your armies and
+              battlefield on the fly.</p>
+          </div>
+          <div class="text">
+            <p>The game is played over a series of rounds. At the start of each round, you and your opponent secretly
+              bid for control of the turn order. A lower bid gives you more control over who acts when, but a higher bid
+              lets you command more units. You must decide which matters more each round.</p>
+            <h3>Components</h3>
+            <p>30 unit cards · 16 terrain tiles · 30 strain markers · 16 command markers · 1 measuring stick · 10
+              six-sided dice · 2 overview cards</p>
+          </div>
+        </div>
+      </section>
+      <section id="units">
+        <h2>Unit basics</h2>
+        <div class="row">
+          <div class="text">
+            <h3>Fronts and flanks</h3>
+            <p>A unit’s <span class="term">front</span> is its front edge, including both front corners. Everything else
+              is its <span class="term">flank</span>.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/fronts-flanks.webp"
+              alt="An Infantry card with its front edge and two front corners marked in gold and its sides, rear corners and rear edge marked in red."
+              width="611" height="433" loading="lazy">
+            <figcaption>A unit’s front (gold) and flank (red).</figcaption>
+          </figure>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>Stats</h3>
+            <p>A units capabilities are shown by its stats:</p>
+            <ul class="statlist">
+              <li><i class="si si-move" aria-hidden="true"></i><span><b>Pace:</b> (first number) how far the unit can
+                  move forwards, in inches.</span></li>
+              <li><i class="si si-move" aria-hidden="true"></i><span><b>Mobility:</b> (second number) how many pivots
+                  the unit can make when moving.</span></li>
+              <li><i class="si si-strike" aria-hidden="true"></i><span><b>Melee:</b> how many dice the unit rolls when
+                  it strikes.</span></li>
+              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Shoot:</b> (first number) how many dice the
+                  unit rolls when it shoots. A unit with no Shoot value can’t shoot.</span></li>
+              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Range:</b> (second number) how far the unit can
+                  shoot, in inches.</span></li>
+              <li><i class="si si-defence" aria-hidden="true"></i><span><b>Defence:</b> the score each enemy attack die
+                  needs to give the unit strain.</span></li>
+            </ul>
+            <p>There can be asterisks after certain stats; these are explained below.</p>
+          </div>
+          <figure class="fig card">
+            <img src="img/card-light-infantry.webp"
+              alt="The Light Infantry unit card. Its stat bar reads 7*/4, 1, 2/6 and 4*." width="1600" height="1145"
+              loading="lazy">
+            <div class="stats" aria-label="How to read the stat bar">
+              <div><b><i class="si si-move" aria-hidden="true"></i>7*/4</b>Pace 7* · Mobility 4</div>
+              <div><b><i class="si si-strike" aria-hidden="true"></i>1</b>Melee 1</div>
+              <div><b><i class="si si-shoot" aria-hidden="true"></i>2/6</b>Shoot 2 · Range 6″</div>
+              <div><b><i class="si si-defence" aria-hidden="true"></i>4*</b>Defence 4*</div>
+            </div>
+          </figure>
+        </div>
+      </section>
+      <section id="setup">
+        <h2>Setup</h2>
+        <div class="row">
+          <div class="text">
+            <h3>Prepare the battlefield</h3>
+            <p>Play on an area 4 feet wide and 3 feet deep, with the players sitting opposite each other at the long
+              edges.</p>
+            <p>Each player’s deployment zone is the strip along their edge, 6 inches deep. This leaves 24 inches between
+              the zones. On a different-sized table, make both zones the same depth and keep the gap between them as
+              close to 24 inches as you can.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/battlefield.webp"
+              alt="The 48 by 36 inch battlefield with a 6 inch deployment zone along each long edge and 24 inches between them."
+              width="1600" height="1200" loading="lazy">
+            <figcaption>The battlefield: 48″ × 36″, with two 6″ deployment zones 24″ apart.</figcaption>
+          </figure>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>Prepare the draft pool</h3>
+            <ol>
+              <li>Randomly decide which player uses the dark side of the unit cards. The other player uses the light
+                side. The two sides differ only in appearance, to distinguish the armies.</li>
+              <li>Choose 16 unit cards at random (or use 12 for a shorter game). Lay them out in an evenly spaced grid
+                between the deployment zones, 4 cards across and 4 (or 3 with 12) deep. No card may touch a deployment
+                zone.</li>
+              <li>Shuffle the terrain tiles so that it’s random which side of each tile is up, then stack them. Players
+                may look at the top tile but not at the ones beneath it.</li>
+              <li>Randomly choose who picks first.</li>
+            </ol>
+            <p>If you have miniatures, you can choose the units to suit your collection instead of drawing them at
+              random, and place the miniatures on the cards with the stats visable.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/draft-pool.webp"
+              alt="Sixteen unit cards laid out four across and four deep in the middle of the battlefield, clear of both deployment zones."
+              width="1600" height="1200" loading="lazy">
+            <figcaption>The board ready for the draft: 16 cards in an even 4 × 4 grid, none touching a deployment zone.
+            </figcaption>
+          </figure>
+        </div>
+        <div class="row wide">
+          <div class="text">
+            <h3>Draft units and place terrain</h3>
+            <p>Players take turns to pick, starting with the first player, until all units are deployed. On your pick:
+            </p>
+            <ol>
+              <li>Choose a unit from the draft pool. Leave it where it is for now.</li>
+              <li>Take the top terrain tile without flipping it over.</li>
+              <li>If it shows only open ground, or you can’t place it legally, return it to the box. Otherwise, place it
+                so that it overlaps the unit you chose, and doesn’t touch another terrain tile, a deployment zone or the
+                battlefield’s edge.</li>
+              <li>Place the unit you chose entirely inside your deployment zone, facing any direction, without touching
+                anything else.</li>
+            </ol>
+            <div class="ex"><strong>Example</strong>
+              <p>Lev picks the Lancers. The top tile is a forest, so he places it overlapping the Lancers card, clear of
+                every other tile and both zones. Then he moves the Lancers into his deployment zone, facing the enemy.
+                The next terrain tile is now visible, and it's Matilda's pick.</p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/draft-pick.webp"
+              alt="Player 1 picks the Lancers from the pool, places a forest tile over the spot where the Lancers were, and deploys the Lancers in the bottom deployment zone."
+              width="1600" height="1150" loading="lazy">
+            <figcaption>Pick a unit, place the tile over it, deploy the unit.</figcaption>
+          </figure>
+        </div>
+        <div class="row one">
+          <div class="text">
+            <h3>Winning the game</h3>
+            <p>You win when you destroy the enemy camp.</p>
+          </div>
+        </div>
+      </section>
+      <section id="round">
+        <h2>Round sequence</h2>
+        <p class="intro">Play rounds until someone wins. Each round has three steps: bid for Master Tactician, command
+          units, clean up.</p>
+        <div class="row">
+          <div class="text">
+            <h3>Bid for Master Tactician</h3>
+            <p>The Master Tactician controls the timing of the round, but usually commands fewer units.</p>
+            <ol>
+              <li>Each player secretly chooses a bid, from 1 up to the number of units he or she has on the battlefield.
+                Set a die to your bid and keep it covered with your hand.</li>
+              <li>Reveal both bids at the same time.</li>
+              <li>Each player takes as many command markers as he or she bid.</li>
+              <li>The player with the lower bid is the Master Tactician for this round. If the bids are equal, last
+                round’s Master Tactician keeps the title. In round 1, the player who picked second in the draft wins a
+                tie.</li>
+            </ol>
+          </div>
+          <div>
+            <div class="ex"><strong>Example</strong>
+              <p>Lev secretly sets a die to 4, Matilda secretly sets one to 2. They reveal them at the same time. Lev
+                gets 4 command markers, Matilda 2. Matilda becomes the Master Tactician.</p>
+              <div class="bids" id="bids"></div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>Command units</h3>
+            <p>The command phase has up to three turns:</p>
+            <ol>
+              <li><b>The Master Tactician’s first turn.</b> The Master Tactician activates units one at a time. After
+                each activation, he or she chooses whether to activate another unit or pass. He or she may pass without
+                activating any units.</li>
+              <li><b>The other player’s turn.</b> The other player activates units in the same way until he or she
+                passs. This is his or her only turn this round.</li>
+              <li><b>The Master Tactician’s second turn.</b> The Master Tactician may spend any command markers he or
+                she has left in the same way, then passes.</li>
+            </ol>
+            <p>A player with no command markers left must pass. Any command markers not spent by the end of the phase
+              are lost.</p>
+          </div>
+          <div>
+            <div class="ex"><strong>Example</strong>
+              <p>Continuing the bid above, Matilda is Master Tactician with 2 markers and Lev has 4.</p>
+            </div>
+            <ol class="timeline" aria-label="The three turns of the command phase">
+              <li class="irina"><span class="n">Turn 1</span><br><span class="who">Matilda</span>
+                <p>Activates her Archers to shoot, then passes, keeping one marker back.</p><span class="mk"><i
+                    class="spent"></i><i></i></span>
+              </li>
+              <li class="brian"><span class="n">Turn 2</span><br><span class="who">Lev</span>
+                <p>Activates four units one after another; with no markers left he must pass.</p><span class="mk"><i
+                    class="spent"></i><i class="spent"></i><i class="spent"></i><i class="spent"></i></span>
+              </li>
+              <li class="irina"><span class="n">Turn 3</span><br><span class="who">Matilda</span>
+                <p>Spends her last marker after seeing all of Lev moves, perhaps to charge a unit he left exposed. </p>
+                <span class="mk"><i class="spent"></i><i class="spent"></i></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>Measuring, stating intentions and resolving disputes</h3>
+            <p>You may measure distances and check lines of sight at any time. When you move a unit, state your intended
+              result so that disagreements can be resolved before the position becomes difficult to reconstruct. For
+              example:</p>
+            <ul>
+              <li>I will move my archers here, where they’ll have a clear shot at your spearmen and remain outside your
+                cavalry’s charge range.</li>
+              <li>I will pivot my infantry to protect their flank from your cavalry.</li>
+              <li>I will leave my fanatics 6 inches from your Heavy Infantry, so I can charge next round but you can’t
+                charge me.</li>
+            </ul>
+            <p>If you can’t resolve a dispute, roll a die to determine who’s right. You can use your overview cards as
+              hypothetical units to work out hypothetical moves before making them.</p>
+          </div>
+          <div class="text">
+            <h3>Clean up and end of round</h3>
+            <p>Remove all command markers from units, then start the next round’s bidding.</p>
+          </div>
+        </div>
+      </section>
+      <section id="activating">
+        <h2>Activating units</h2>
+        <div class="row">
+          <div class="text">
+            <p>When it's your turn to activate a unit, follow these steps:</p>
+            <ol>
+              <li>Choose one of your units that doesn’t have a command marker on it and place one of your command
+                markers on it.</li>
+              <li>If the unit is <strong>not engaged</strong>, choose one: <ul>
+                  <li>Charge</li>
+                  <li>March, Shoot, or both, in either order (a unit can only Shoot if it has a Shoot value). A unit
+                    that Marches and Shoots in the same activation must finish one completely before starting the other.
+                  </li>
+                </ul>
+              </li>
+              <li>If it <strong>is engaged</strong>, choose one: <ul>
+                  <li>Strike</li>
+                  <li>Withdraw (only if you are the Master Tactician)</li>
+                </ul>
+              </li>
+            </ol>
+          </div>
+          <div class="text">
+            <h3>Movement basics</h3>
+            <ul>
+              <li><b>Engaged:</b> A unit touching any enemy is engaged; otherwise it is unengaged.</li>
+              <li><b>Pivoting:</b> To pivot, rotate the unit in place around its centre by up to 90°.</li>
+              <li><b>Obstacles:</b> Units may not make contact with other units, impassable terrain, camps or the
+                battlefield edge. Exception: a charging unit can make contact with its declared target (enemy unit or
+                camp).</li>
+            </ul>
+            <div class="legend" aria-label="Key to the board pictures">
+              <span><i style="--c:#c9a400"></i>Path, legal line</span>
+              <span><i class="d" style="--c:#e0483f"></i>Blocked line</span>
+              <span><i class="d" style="--c:#9aa"></i>Where a unit started</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="march">
+        <h2>March</h2>
+        <div class="row">
+          <div class="text">
+            <p>The unit moves in a straight line forwards up to Pace, or backwards up to half Pace. It may make up to
+              Mobility pivots, each may be at any point during the March. After a pivot, it carries on relative to its
+              new facing.</p>
+            <p>If the unit neither moves nor shoots, add 1 to its Mobility for this activation.</p>
+            <div class="ex"><strong>Example</strong>
+              <p>Infantry has Pace 6 and Mobility 2. It marches 2½″, pivots 60° to the right, then carries on 3½″ in its
+                new facing: 6″ in all, with one pivot to spare.</p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/march.webp"
+              alt="Infantry marches two and a half inches, pivots 60 degrees, then marches three and a half inches more."
+              width="1018" height="738" loading="lazy">
+            <figcaption>A March with a pivot part-way through.</figcaption>
+          </figure>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>Loose Formation</h3>
+            <p>Units with an asterisk after their Defence are in Loose Formation. They can march through and be marched
+              through by friendly units, as long as they don’t end their activation touching.</p>
+            <div class="ex"><strong>Example</strong>
+              <p>Light Infantry (Defence 4*) marches its full 7″ straight through a friendly Spears unit and stops clear
+                of it on the far side.</p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/loose.webp"
+              alt="Light Infantry marches seven inches through a friendly Spears card and ends just beyond it."
+              width="967" height="713" loading="lazy">
+            <figcaption>Loose Formation lets friends pass through each other.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="charge">
+        <h2>Charge</h2>
+        <div class="row">
+          <div class="text">
+            <ol>
+              <li>Declare a target, then draw a line from the centre of your front edge to the centre of the target. If
+                it passes through the target’s front edge, this is the only edge you are allowed to charge. Otherwise,
+                you may charge any edge you can reach.</li>
+              <li>Move forwards, as described in March above, into contact with the allowed edge only. You must make
+                contact while moving forwards - you can't pivot into contact. The charge ends where your unit first
+                touches the target: it does not line up, slide or pivot, and may be touching at an angle or with just a
+                corner.</li>
+              <li>Make a free Strike against the target.</li>
+            </ol>
+          </div>
+          <figure class="fig">
+            <img src="img/charge-lines.webp"
+              alt="Two Cavalry units and one enemy Infantry. The line from the lower Cavalry's front to the Infantry's centre crosses the Infantry's front edge (gold), so it may charge only the front. The line from the left Cavalry crosses a side edge (green), so it may charge any edge it can reach."
+              width="1171" height="891" loading="lazy">
+            <figcaption>Which edges may be charged. Draw the line from the centre of the charger’s front edge to the
+              centre of the target. The lower Cavalry’s line crosses the target’s front edge (gold), so the front is the
+              only edge it may charge. The left Cavalry’s line crosses a flank, so it may charge any edge it can reach.
+            </figcaption>
+          </figure>
+        </div>
+        <div class="row">
+          <div class="text">
+            <h3>A charge from start to finish</h3>
+            <p>A charge is a March that ends in contact while moving forwards, so the charger may move and pivot on the
+              way in, as in any March. Once it touches the target it stops, at whatever angle it arrived.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/v53-charge-angle.webp"
+              alt="Cavalry marches 3 inches, pivots 45 degrees to clear a swamp in its path, then charges 8 inches more and stops as soon as its front corner touches the enemy Infantry's front edge, still at its 45 degree angle."
+              width="1171" height="937" loading="lazy">
+            <figcaption>The Cavalry marches 3″, pivots 45°, then charges on. It stops the moment its corner touches the
+              Infantry.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="withdraw">
+        <h2>Withdraw</h2>
+        <div class="row wide">
+          <div class="text">
+            <p>Only the Master Tactician’s units may Withdraw, however many enemies they are touching.</p>
+            <p>March out of contact, any way you like, following the usual March rules: forwards up to Pace or backwards
+              up to half Pace, with up to Mobility pivots at any point. While still touching an enemy, the unit may
+              pivot away from it but not into it. It must end its activation touching no enemy; if it can’t, it may not
+              withdraw. A unit that withdraws may not Shoot or Charge in the same activation.</p>
+            <div class="ex"><strong>Example</strong>
+              <p>Enemy Spears charged the Infantry’s right flank. In the Master Tactician’s second turn, the Infantry
+                withdraws: it marches 4″ forwards, clear of the Spears, then uses a pivot to turn right.</p>
+            </div>
+          </div>
+          <div class="pair stacked">
+            <figure><img src="img/v53-withdraw.webp" alt="Infantry engaged by Spears touching its right flank."
+                width="1120" height="738" loading="lazy"><span>Before: engaged.</span></figure>
+            <figure><img src="img/v53-withdraw-after.webp"
+                alt="Infantry has marched four inches forwards, clear of the Spears, then pivoted 90 degrees to face right."
+                width="1120" height="738" loading="lazy"><span>After: 4″ forwards, then a pivot.</span></figure>
+          </div>
+        </div>
+      </section>
+      <section id="shoot">
+        <h2>Shoot</h2>
+        <div class="row wide">
+          <div class="text">
+            <p>Choose a target that’s unengaged, in range and visible.</p>
+            <ul>
+              <li><b>Visible:</b> a straight line can be drawn from the centre of the shooter’s front edge to the centre
+                of any of the target’s edges without first hitting concealing terrain or unit (including shooter or
+                target).</li>
+              <li><b>Range:</b> that line is no longer than the shooter’s Range.</li>
+            </ul>
+            <p>Then make an attack roll (see below) using the shooter’s Shoot value.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/shoot.webp"
+              alt="Archers with lines to four enemy units: one clear line to Infantry, and blocked or too-long lines to Crossbows behind a forest, Light Cavalry behind friendly Infantry, and distant Spears."
+              width="1600" height="1150" loading="lazy">
+            <figcaption>One valid target out of four.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="strike">
+        <h2>Strike</h2>
+        <div class="row">
+          <div class="text">
+            <p>Your unit is <span class="term">shaken</span> while its flank is touching an enemy’s front, and that
+              enemy is not touching another of your units. Shaken units can’t strike.</p>
+            <p>Make an attack roll against one enemy the unit is touching, using its Melee value.</p>
+          </div>
+          <figure class="fig">
+            <img src="img/flank-cancel.webp"
+              alt="Infantry fighting Halberds to its front. Enemy Cavalry has a front corner against the Infantry's left flank, but friendly Spears have charged into the Cavalry's flank, so the Infantry is not shaken."
+              width="616" height="692" loading="lazy">
+            <figcaption>The cavalry's front is on the infantry's flank, but the spears have charged the cavalry, so the
+              infantry are not shaken and can strike.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="attack">
+        <h2>Attack rolls</h2>
+        <div class="row">
+          <div class="text">
+            <p>Roll dice equal to the attacker’s Shoot value (when shooting) or Melee value (when striking).</p>
+            <p>Each result that equals or beats the target’s Defence deals one strain.</p>
+            <ul>
+              <li><b>Armour-piercing:</b> If the attack value you are using has an asterisk, you need 3s or the target’s
+                Defence, whichever is lower.</li>
+              <li><b>Loose formation:</b> When shooting at a unit with an asterisk after its Defence, you always need
+                6s. This overrides Armour-piercing.</li>
+              <li><b>Flank attack:</b> If you are striking the target’s flank, reroll any misses. The second results
+                stand.</li>
+            </ul>
+            <p>Add a strain marker to the target for each strain dealt. If it now has 7 or more strain, it routs: remove
+              the unit from the battlefield.</p>
+          </div>
+          <div class="rolls" id="rolls"></div>
+        </div>
+      </section>
+      <section id="terrain">
+        <h2>Terrain</h2>
+        <div class="row">
+          <div class="text">
+            <p>A unit is in a terrain feature if any part of its card overlaps the tiles printed feature. The rest of
+              each tile is open ground and has no effect.</p>
+            <h3>Terrain traits</h3>
+            <ul>
+              <li><b>Impassable:</b> Units can’t enter impassable terrain.</li>
+              <li><b>Concealing:</b> Concealing terrain blocks line of sight.</li>
+              <li><b>Slowing:</b> If a unit is in slowing terrain at any point during its activation, including at the
+                start, it can’t move more than 4 inches. So, a unit that has already moved more than 4 inches can’t
+                enter slowing terrain. Units with an asterisk after their Pace stat are skirmishers ignore this effect.
+              </li>
+              <li><b>Elevated:</b> Concealing between units that are both outside it. A shooter in elevated terrain can
+                see over other units, but not over concealing terrain. Elevated terrain counts as slowing to units
+                entering it.</li>
+            </ul>
+          </div>
+          <div class="text">
+            <h3>Sample terrain</h3>
+            <table class="terrain">
+              <thead>
+                <tr>
+                  <th>Tile</th>
+                  <th>Traits</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Hill</td>
+                  <td>Elevated</td>
+                </tr>
+                <tr>
+                  <td>Forest</td>
+                  <td>Concealing; Slowing</td>
+                </tr>
+                <tr>
+                  <td>Mountain</td>
+                  <td>Concealing; Impassable</td>
+                </tr>
+                <tr>
+                  <td>Swamp</td>
+                  <td>Impassable</td>
+                </tr>
+                <tr>
+                  <td>Field</td>
+                  <td>Slowing</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="row wide">
+          <div class="text">
+            <h3>Slowing</h3>
+            <div class="ex"><strong>Example</strong>
+              <p>Two units march at fields 2½″ ahead. The Infantry (Pace 6) enters the field, so it can go no more than
+                4″ this activation. The Light Infantry has Pace 7*, ignores slowing terrain and marches its full 7″
+                across.</p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/slowing.webp"
+              alt="Infantry stops after 4 inches in a field; a red outline shows where its full 6 inch Pace would have taken it. Light Infantry crosses the other field for its full 7 inches."
+              width="1477" height="764" loading="lazy">
+            <figcaption>Slowing terrain caps a move at 4″, unless the unit’s Pace has an asterisk.</figcaption>
+          </figure>
+        </div>
+        <div class="row wide">
+          <div class="text">
+            <h3>Shooting from a forest</h3>
+            <div class="ex"><strong>Example</strong>
+              <p>Sight lines start at the centre of the shooter’s front edge. The Archers on the left stand at the
+                forest’s edge with their front edge clear of the trees, so their line reaches the Infantry. The Archers
+                on the right are deep in the forest: their line starts among the trees, which conceal it, so they can’t
+                shoot.</p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/forest-shoot.webp"
+              alt="Left: Archers at the edge of a forest with a clear line to enemy Infantry. Right: Archers inside a forest whose line is blocked."
+              width="1324" height="1044" loading="lazy">
+            <figcaption>Concealing terrain: where the sight line starts matters.</figcaption>
+          </figure>
+        </div>
+        <div class="row wide">
+          <div class="text">
+            <h3>Hills</h3>
+            <div class="ex"><strong>Example</strong>
+              <p>On the left, Archers stand on a hill, so they see over their own Infantry to the Spears beyond. On the
+                right, the Crossbows and the Halberds are both off the hill, so the hill between them blocks the line.
+              </p>
+            </div>
+          </div>
+          <figure class="fig">
+            <img src="img/hills.webp"
+              alt="Left: Archers on a hill shoot over friendly Infantry at Spears. Right: a hill between Crossbows and Halberds blocks the line."
+              width="1528" height="1069" loading="lazy">
+            <figcaption>Elevated terrain: seeing over units, and hiding units behind it.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section id="cards">
+        <h2>Units</h2>
+        <div class="cards wide-cards">
+          <figure class="l"><img src="img/cards/infantry.webp" alt="Infantry unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/spears.webp" alt="Spears unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/archers.webp" alt="Archers unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/crossbows.webp" alt="Crossbows unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/light-infantry.webp" alt="Light Infantry unit card" width="640"
+              height="458" loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/halberds.webp" alt="Halberds unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/heavy-infantry.webp" alt="Heavy Infantry unit card" width="640"
+              height="458" loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/handgunners.webp" alt="Handgunners unit card" width="640" height="458"
+              loading="lazy"></figure>
+          <figure class="l"><img src="img/cards/fanatics.webp" alt="Fanatics unit card" width="640" height="458"
+              loading="lazy"></figure>
+        </div>
+        <div class="cards tall-cards">
+          <figure class="p"><img src="img/cards/cavalry.webp" alt="Cavalry unit card" width="458" height="640"
+              loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/heavy-cavalry.webp" alt="Heavy Cavalry unit card" width="458"
+              height="640" loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/lancers.webp" alt="Lancers unit card" width="458" height="640"
+              loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/light-cavalry.webp" alt="Light Cavalry unit card" width="458"
+              height="640" loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/mounted-archers.webp" alt="Mounted Archers unit card" width="458"
+              height="640" loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/bombard.webp" alt="Bombard unit card" width="458" height="640"
+              loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/volley-gun.webp" alt="Volley Gun unit card" width="458" height="640"
+              loading="lazy"></figure>
+          <figure class="p"><img src="img/cards/war-wagon.webp" alt="War Wagon unit card" width="458" height="640"
+              loading="lazy"></figure>
+        </div>
+      </section>
+    </main>
+    <script>
+      {
+        const pip = {
+          1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]], 4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+          5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+        };
+        const die = (n, state) => {
+          const fill = state === 'hit' ? '#f2b705' : state === 'gone' ? 'transparent' : 'var(--bg)';
+          const stroke = state === 'gone' ? 'var(--rule)' : 'currentColor';
+          const dot = state === 'hit' ? '#16201f' : state === 'gone' ? 'var(--rule)' : 'currentColor';
+          return `<svg viewBox="0 0 100 100" role="img" aria-label="${n}${state === 'hit' ? ', hit' : state === 'gone' ? ', rerolled' : ', miss'}"><rect x="5" y="5" width="90" height="90" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="6"/>${pip[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${dot}"/>`).join('')}</svg>`;
+        };
+        document.getElementById('bids').innerHTML = [['Lev', 4, 'Bids 4: 4 command markers'], ['Matilda', 2, 'Bids 2: 2 markers, Master Tactician']]
+          .map(([who, n, t]) => `<figure><div class="dice" style="justify-content:center">${die(n, 'plain')}</div><b>${who}</b><br>${t}</figure>`).join('');
+        const rolls = [
+          { head: 'Archers shoot Infantry', need: 'Shoot 4 against Defence 5: 5s and 6s hit', dice: [[6, 'hit'], [5, 'hit'], [3], [2]], res: '2 strain' },
+          { head: 'Crossbows shoot Heavy Infantry', need: 'Shoot 3* against Defence 5: armour-piercing, so 3s are enough', dice: [[3, 'hit'], [4, 'hit'], [1]], res: '2 strain' },
+          { head: 'Crossbows shoot Light Cavalry', need: 'Shoot 3* against Defence 3*: Loose Formation, so only 6s hit', dice: [[5], [3], [6, 'hit']], res: '1 strain' },
+          { head: 'Cavalry strikes Infantry in the flank', need: 'Melee 3 against Defence 5, misses rerolled once', dice: [[6, 'hit'], [2, 'gone'], [4, 'gone']], then: [[5, 'hit'], [1]], res: '2 strain' }
+        ];
+        document.getElementById('rolls').innerHTML = rolls.map(r => `<div class="roll"><div class="head">${r.head}</div><div class="need">${r.need}</div>
+    <div class="dice">${r.dice.map(([n, s]) => die(n, s || 'miss')).join('')}${r.then ? `<span class="arrow">reroll →</span>${r.then.map(([n, s]) => die(n, s || 'miss')).join('')}` : ''}</div>
+    <div class="res">${r.res}</div></div>`).join('');
+      }
+    </script>
+  </body>
+
+</html>

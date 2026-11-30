@@ -61,7 +61,15 @@ const SeizeAI = (() => {
         stuckDraft: 0,      // V4 draft: appeal lost by a unit that can never turn (Drill 0, no Reform). 0.5 measured no gain (2026-11-21), so off
         urgency: 0,         // V4: how far a side that is level or behind on routs discounts its own losses late in a battle. 0.5 measured no gain once closeCharge/midCharge were in (2026-11-21), so off
         urgencyFrom: 6,     // round from which urgency starts to build
-        urgencyRamp: 6      // rounds over which it reaches full strength
+        urgencyRamp: 6,     // rounds over which it reaches full strength
+        // V5.3 Camps (2026-11-30): the battle is won by destroying the enemy camp (a Defence 4* card; 7 strain destroys it).
+        // Tuned at normal level against the same AI treating camps as ordinary targets (2026-11-30, see HANDOVER run log):
+        // valuing camp strain much higher (20 / 60) or marching on the camp (campPull, campRace 0.3) loses units and games.
+        campStrain: 12,     // value of a camp's strain, curved like a unit's: 7 strain is campStrain, but that ends the game (campWin)
+        campWin: 40,        // extra value of the strain that destroys a camp (in threat estimates; a finished battle scores 1000)
+        campRace: 0.05,     // per inch the enemy's nearest unit is further from my camp than my nearest unit is from theirs
+        campPull: 0,        // per inch each of my units is from the enemy camp (a march on it; 0.02-0.05 measured worse)
+        campGuard: 0.5      // per inch inside its reach (Pace + 2") that an enemy unit stands from my camp, when none of mine is nearer the camp
     };
     const LEVELS = { easy: { temperature: 0.35, depth: 1, probe: false, beam: 1, turnDepth: 1 }, normal: { temperature: 0.08, depth: 2, probe: true, beam: 3, turnDepth: 2, lookWidth: 0,
             weights: { approach: 0.006 } },   // approach 0.006 (2026-11-28): 163-135 against 0.012 over 298 games; Texel-fitted weights did no better (161-138)   // lookWidth 0 (2026-11-28): 132-125 against 5 over 260 games, at half the time
@@ -73,7 +81,10 @@ const SeizeAI = (() => {
     const norm180 = a => { a %= 360; if (a > 180) a -= 360; if (a <= -180) a += 360; return a; };
     const bearing = (from, to) => Math.atan2(to.x - from.x, -(to.y - from.y)) * 180 / Math.PI;   // engine angle: 0 = up
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-    const army = (s, p) => s.units.filter(u => u.owner === p);
+    // V5.3 Camps: a camp is a card in s.units but not part of the army; campOf finds it.
+    const army = (s, p) => s.units.filter(u => u.owner === p && !u.camp);
+    const campOf = (s, p) => s.units.find(u => u.camp && u.owner === p) || null;
+    const withCamp = (s, p, units) => { const c = campOf(s, p); return c ? [...units, c] : units; };
     function segmentHitsCircle(a, b, c, r) {
         const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
         const t = l2 ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / l2)) : 0;
@@ -91,7 +102,9 @@ const SeizeAI = (() => {
     const strainScore = (st, W) => W.strain * Math.pow(Math.min(st, ROUT) / ROUT, 1.5);
     const routProgress = (k, need, W) => W.victory * Math.pow(Math.min(k, need) / need, 1.5);
     /** What the side that owns `u` loses if `u` takes `extra` strain now. */
+    const campScore = (st, W) => W.campStrain * Math.pow(Math.min(st, ROUT) / ROUT, 1.5);
     function lossFrom(s, u, extra, W) {
+        if (u.camp) return campScore(u.strain + extra, W) - campScore(u.strain, W) + (u.strain + extra >= ROUT ? W.campWin : 0);
         if (u.strain + extra < ROUT) return strainScore(u.strain + extra, W) - strainScore(u.strain, W);
         const need = E.routsToLose(s, u.owner), k = s.routed[u.owner];
         return W.strain + W.routed - strainScore(u.strain, W) + routProgress(k + 1, need, W) - routProgress(k, need, W) + (k + 1 >= need ? W.winBonus : 0);
@@ -101,7 +114,7 @@ const SeizeAI = (() => {
     function attackValue(s, target, pool, tn, W, reroll = false) {
         pool = Math.max(1, pool);
         const explode = E.explodingSixes(s), k = s.routed[target.owner], need = E.routsToLose(s, target.owner);
-        const key = ((((pool * 8 + tn) * 2 + (explode ? 1 : 0)) * 2 + (reroll ? 1 : 0)) * 64 + target.strain) * 4096 + k * 64 + need;
+        const key = (((((pool * 8 + tn) * 2 + (explode ? 1 : 0)) * 2 + (reroll ? 1 : 0)) * 64 + target.strain) * 4096 + k * 64 + need) * 2 + (target.camp ? 1 : 0);
         let memo = attackMemo.get(W);
         if (!memo) attackMemo.set(W, memo = new Map());
         const seen = memo.get(key);
@@ -258,7 +271,10 @@ const SeizeAI = (() => {
     function assess(s, me, W) {
         if (s.phase === 'finished') return { total: s.winner === me ? 1000 : -1000, theirs: 0 };
         const en = other(me), mine = army(s, me), theirs = army(s, en), cache = makeCache(s);
-        const side = p => army(s, p).reduce((n, u) => n + strainScore(u.strain, W), 0) + s.routed[p] * (W.strain + W.routed) + routProgress(s.routed[p], E.routsToLose(s, p), W);
+        const side = p => army(s, p).reduce((n, u) => n + strainScore(u.strain, W), 0) + s.routed[p] * (W.strain + W.routed) + routProgress(s.routed[p], E.routsToLose(s, p), W)
+            + (campOf(s, p) ? campScore(campOf(s, p).strain, W) : 0);
+        // V5.3 Camps: each side's camp is one more thing the other can attack.
+        const mineT = withCamp(s, me, mine), theirsT = withCamp(s, en, theirs);
         const keep = 1 - (urgency[me] || 0);
         let v = side(en) - keep * side(me), theirNow = 0, myNow = 0;
         // Attacks that can still be made this round.
@@ -268,21 +284,38 @@ const SeizeAI = (() => {
                 const stillToAct = p === acting || (p === s.master ? s.turnStep < 2 : s.turnStep < 1);
                 left[p] = stillToAct ? s.commands[p] : 0;
             }
-            theirNow = W.threatNow * threatTotal(s, theirs.filter(u => !u.activated), mine, left[en], W, false, cache);
-            myNow = W.chanceNow * threatTotal(s, mine.filter(u => !u.activated), theirs, left[me], W, false, cache);
+            theirNow = W.threatNow * threatTotal(s, theirs.filter(u => !u.activated), mineT, left[en], W, false, cache);
+            myNow = W.chanceNow * threatTotal(s, mine.filter(u => !u.activated), theirsT, left[me], W, false, cache);
         }
         // An attack that could happen this round or next is counted once, and always for less than
         // actually making it, so the AI prefers a blow struck to a blow threatened.
         const guess = p => Math.min(3, army(s, p).length);
-        v += Math.max(myNow, W.nextRound * threatTotal(s, mine, theirs, guess(me), W, true, cache));
-        const theirThreat = Math.max(theirNow, W.nextRound * threatTotal(s, theirs, mine, guess(en), W, true, cache));
+        v += Math.max(myNow, W.nextRound * threatTotal(s, mine, theirsT, guess(me), W, true, cache));
+        const theirThreat = Math.max(theirNow, W.nextRound * threatTotal(s, theirs, mineT, guess(en), W, true, cache));
         v -= keep * theirThreat;
         // Mild pull towards the enemy so that armies close instead of waiting for each other.
         if (theirs.length) {
             const pull = W.approach * (1 + Math.max(0, s.round - 1) / 5);
             for (const u of mine) { let near = Infinity; const c = centre(u); for (const o of theirs) near = Math.min(near, dist(c, centre(o))); v -= pull * near / PX; }
         }
+        if (campOf(s, me) && campOf(s, en)) v += campValue(s, me, mine, theirs, W);
         return { total: v, theirs: keep * theirThreat };
+    }
+
+    /**
+     * V5.3 Camps: the long game around the camps, beyond the attacks counted as threats. A race (whose nearest unit is
+     * closer to the other's camp), a mild march of every unit on the enemy camp, and a cost for each enemy within
+     * striking reach of my camp (its Pace + 2") that none of my units stands nearer the camp than.
+     */
+    const campGap = (u, c) => G.polyDist(G.rect(u), G.rect(c)) / PX;
+    function campValue(s, me, mine, theirs, W) {
+        const myCamp = campOf(s, me), theirCamp = campOf(s, other(me));
+        const nearest = (units, c) => units.reduce((n, u) => Math.min(n, campGap(u, c)), 40);
+        let v = W.campRace * (nearest(theirs, myCamp) - nearest(mine, theirCamp));
+        for (const u of mine) v -= W.campPull * Math.min(40, campGap(u, theirCamp));
+        const guard = nearest(mine, myCamp);
+        for (const o of theirs) { const d = campGap(o, myCamp), r = o.pace + 2; if (d < r && d < guard) v -= W.campGuard * (r - d); }
+        return v;
     }
 
     // ---------- plans ----------
@@ -313,9 +346,10 @@ const SeizeAI = (() => {
         const plans = [], start = tryApply(s, { type: 'activate', unitId: u.id });
         if (!start) return plans;
         const first = [{ type: 'activate', unitId: u.id }];
-        // A plan can't stop partway through a run of pivots that overlaps something (V3).
-        const add = (name, actions, state, pending = null) => { if (state.activation?.overlap) return; if (pending || !attacksOnly) plans.push({ name, unitId: u.id, actions, state, pending }); };
-        const enemies = army(s, other(me)), cu = centre(u);
+        // A plan can't stop partway through a run of pivots that overlaps something (V3), nor (V5.3) in a Withdraw that
+        // still touches an enemy: the activation can't end there (found in V5.3 Camps self-play, 2026-11-30).
+        const add = (name, actions, state, pending = null) => { if (state.activation?.overlap || E.withdrawUnfinished(state)) return; if (pending || !attacksOnly) plans.push({ name, unitId: u.id, actions, state, pending }); };
+        const enemies = army(s, other(me)), cu = centre(u), aims = withCamp(s, other(me), enemies);   // V5.3 Camps: the enemy camp is a target too
         const ms = planW.marchShoot && E.v5Rules(s) && u.shoot > 0;   // V5.2: March and Shoot in one activation
         add('hold', first, start);
 
@@ -334,7 +368,7 @@ const SeizeAI = (() => {
         const reformOK = Boolean(here.reform && here.reform.remaining > 0), maxTurn = reformOK ? 180 : 90 * pivots;
         const consider = angle => { const d = norm180(angle - u.angle); if (Math.abs(d) > 2 && Math.abs(d) <= maxTurn && !turns.some(t => Math.abs(t - d) < 6)) turns.push(d); };
         if (pivotOK || reformOK) {
-            const byRange = enemies.slice().sort((a, b) => dist(cu, centre(a)) - dist(cu, centre(b)));
+            const byRange = aims.slice().sort((a, b) => dist(cu, centre(a)) - dist(cu, centre(b)));
             for (const e of byRange.slice(0, lite ? 2 : 5)) {
                 if (lite) { consider(bearing(cu, centre(e))); continue; }
                 const ce = centre(e), right = { x: Math.cos(e.angle * Math.PI / 180), y: Math.sin(e.angle * Math.PI / 180) }, f = G.forwardOf(e);
@@ -352,6 +386,8 @@ const SeizeAI = (() => {
             }
             if (byRange.length) consider(bearing(centre(byRange[0]), cu));
             if (!lite) for (const d of [-90, -45, 45, 90]) consider(u.angle + d);
+            // V5.3 Camps: head for the enemy camp however far it is, or back towards our own.
+            for (const p of [other(me), me]) { const c = campOf(start, p); if (c) consider(bearing(cu, centre(c))); }
         }
         const nearestBearing = st => {
             const me2 = st.units.find(x => x.id === u.id); if (!me2 || !enemies.length) return null;
@@ -922,7 +958,7 @@ const SeizeAI = (() => {
         const en = other(me), mine = army(s, me), theirs = army(s, en), cache = makeCache(s);
         if (W.bidFixed) { const value = W.bidFixed < 0 ? Math.max(1, mine.length + 1 + W.bidFixed) : Math.min(W.bidFixed, mine.length); return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} (fixed)` }; }
         const gains = (from, to) => from.map(a => Math.max(0, ...to.map(d => pairThreat(s, a, d, W, true, cache)))).sort((x, y) => y - x);
-        const mineG = gains(mine, theirs), theirG = gains(theirs, mine);
+        const mineG = gains(mine, withCamp(s, en, theirs)), theirG = gains(theirs, withCamp(s, me, mine));   // V5.3 Camps: a camp is a target too
         const take = (list, k) => { let t = 0; for (let i = 0; i < k; i++) t += (list[i] || 0) * Math.pow(0.85, i) + W.maneuver; return t; };
         const holder = s.master || other(s.firstPick);
         const mtWorth = W.bidSmart ? masterWorth(s, me, mine, theirs, mineG, theirG, take, W, cache) : 0;

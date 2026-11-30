@@ -590,7 +590,7 @@ test('the orders panel shows all windows and the effect of passing the current o
     const h = client(battle([U('A', 'p1', 400, 400), U('B', 'p2', 750, 40)]));
     h.context.selectedPiece = null;
     h.gp.render();
-    const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+    const html = fs.readFileSync(require.resolve('../game.html'), 'utf8');
     assert.doesNotMatch(html, /id="battle-roster"/);
     assert.ok(!h.get('guided-play').querySelectorAll('p').some(p => p.textContent.includes('Choose a fresh unit')));
     const orders = () => h.get('guided-play').querySelector('.gp-order-windows').children;

@@ -26,12 +26,13 @@ function loadRoster() {
     }
     return roster;
 }
+const CAMP_DEF = Number((process.argv.find(x => x.startsWith('--camp-def=')) || '').split('=')[1]) || undefined;   // V5.3 Camps: camp Defence for experiments
 function newGame(seed, roster, rules = 'classic', army = 12) {
     const rnd = rng(seed * 7919 + 1), pool = roster.slice().sort(() => rnd() - 0.5).slice(0, army);
     const units = pool.map((u, i) => ({ id: 'u' + i, name: u.name, stats: u.stats, w: SIZE[u.footprint][0], h: SIZE[u.footprint][1],
         x: 70 + (i % 4) * 250, y: (army > 12 ? 150 : 190) + Math.floor(i / 4) * (army > 12 ? 110 : 140) }));
     const deck = [...['forest', 'hills', 'field', 'swamp', 'mountain'].flatMap(t => [t, t]), ...Array(10).fill('x')].sort(() => rnd() - 0.5).slice(0, army);
-    return E.createGame({ units, terrainDeck: deck, seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.L[0], rules });
+    return E.createGame({ units, terrainDeck: deck, seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.L[0], rules, campDefence: CAMP_DEF });
 }
 
 /** Baseline bots. Each returns a new state after one decision. */
@@ -59,17 +60,17 @@ const bots = {
     }
 };
 function makePlayer(spec, seed) {
-    const [name, ...mods] = spec.split(':'), rnd = rng(seed), weights = {};
+    const [nameAt, ...mods] = spec.split(':'), [name, atLevel] = nameAt.split('@'), rnd = rng(seed), weights = {};   // name@level: e.g. v14@normal
     for (const m of mods.join(':').split(',').filter(Boolean)) { const [k, v] = m.split('='); weights[k] = Number(v); }
     if (bots[name]) return (s, me) => bots[name](s, me, rnd);
     // "v1" (or any file in tools/baselines/ai-<name>.js) plays an earlier frozen version of the AI at hard level.
     const frozen = fs.existsSync(path.join(__dirname, 'baselines', `ai-${name}.js`)) ? require(`./baselines/ai-${name}.js`) : null;
-    const brain = frozen || AI, level = frozen ? 'hard' : name;
+    const brain = frozen || AI, level = atLevel || (frozen ? 'hard' : name);
     return (s, me) => {
         const choice = brain.choose(s, me, { level, random: rnd, weights });
         if (process.env.VERBOSE) console.log(`  [${me} ${spec}] ${choice.note}`);
         const next = AI.carryOut(s, choice.actions);
-        if (next === s) throw new Error(`${spec} made no progress in ${s.phase}: ${choice.note} ${JSON.stringify(choice.actions)}`);
+        if (next === s) { if (process.env.DUMP) require("fs").writeFileSync(process.env.DUMP, JSON.stringify(s)); throw new Error(`${spec} made no progress in ${s.phase}: ${choice.note} ${JSON.stringify(choice.actions)}`); }
         return next;
     };
 }
@@ -103,7 +104,7 @@ function main() {
         if (!r.winner) tally.draw += 1; else tally[r.winner === aIs ? 'A' : 'B'] += 1;
         rounds.push(r.rounds);
         ms.A.push(r.time[aIs] / Math.max(1, r.count[aIs])); ms.B.push(r.time[E.other(aIs)] / Math.max(1, r.count[E.other(aIs)]));
-        if (process.env.VERBOSE) console.log(`game ${g + 1}: ${r.winner ? (r.winner === aIs ? A : B) : 'no result'} after ${r.rounds} rounds`);
+        if (process.env.VERBOSE) console.log(`game ${g + 1}: ${r.winner ? (r.winner === aIs ? A : B) : 'no result'} after ${r.rounds} rounds${r.state.winBy ? ` (${r.state.winBy})` : ""}`);
     }
     const avg = list => (list.reduce((a, b) => a + b, 0) / list.length).toFixed(1);
     const decided = tally.A + tally.B, p = decided ? tally.A / decided : 0.5, se = decided ? Math.sqrt(p * (1 - p) / decided) : 0;

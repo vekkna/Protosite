@@ -5,7 +5,7 @@ change the text, save, then refresh Firefox with Ctrl+F5.
 
 | File | Text to edit | Example search |
 | --- | --- | --- |
-| `index.html` | Main menu, permanent sidebar labels, controls help | `Play the AI`, `Field headquarters`, `Field Controls` |
+| `game.html` | Main menu, permanent sidebar labels, controls help | `Play the AI`, `Field headquarters`, `Field Controls` |
 | `guided-play.js` | Draft instructions, turn guidance and order buttons | `Tap an available unit`, `Confirm Unit Deployment`, `Drag the unit to move` |
 | `app.js` | Unit and terrain popups, connection status, other interface messages | `Slowing:`, `Playing against the AI`, `Speed / Drill` |
 | `battle-ux.js` | Narration of the AI's current order | `AI commands`, `withdraws` |

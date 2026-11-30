@@ -225,3 +225,18 @@
 /* Deployment: once a unit is picked, fade the rest of the pool so the pick stands out */
 .guided-board.gp-has-pick .unit[data-army-skin="undrafted"]:not(.guided-picked):not(.ghost) { opacity: .3; filter: grayscale(.7); transition: opacity .25s, filter .25s; }
 .guided-board.is-deploying .unit.guided-picked:not(.ghost) { outline-color: #fff3b0; box-shadow: 0 0 16px 4px rgba(255, 224, 146, .75); z-index: 5; }
+
+/* V5.3 Camps: each side's camp card, under the units; clicks pass through to the table (guided-play.js handles them). */
+.gp-camp { position: absolute; z-index: 6; pointer-events: none; box-sizing: border-box; border: 2px solid; border-radius: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-weight: 700; font-size: 10px;
+    letter-spacing: .04em; text-transform: uppercase; }
+.gp-camp[data-army-skin="dark"] { background: #304448; border-color: #8ebdc7; color: #e8f4f6; }
+.gp-camp[data-army-skin="light"] { background: #d7c5a4; border-color: #fff0ca; color: #292c29; }
+.gp-camp-icon { font-size: 20px; line-height: 1; }
+.gp-camp-strain { font-size: 9px; opacity: .8; }
+.gp-camp-hurt .gp-camp-strain { color: #e2504a; opacity: 1; }
+.gp-camp.reverse-label > span { transform: rotate(180deg); }
+.guided-board .gp-camp.gp-target { outline: 3px dashed #ff6a4d; outline-offset: 3px; }
+.guided-board .gp-camp.gp-target-chosen { outline-style: solid; outline-width: 4px; }
+.guided-board .gp-camp.gp-charge-target { box-shadow: 0 0 0 3px #ef8b6a, 0 0 13px #ef8b6a66; }
+.gp-camp.gp-struck { animation: gp-struck 1.4s ease-out; }

@@ -178,7 +178,7 @@ test('E2E UI Simulation: board controls, commands, deployment and challenger per
     }));
     assert.equal(tableEl.children.length, countBeforeTyping, 'Typing in an input does not run the board undo shortcut');
 
-    const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+    const html = fs.readFileSync(require.resolve('../game.html'), 'utf8');
     assert.match(html, /id="unit-profile-details"/);
     assert.doesNotMatch(html, /id="unit-tooltip"/);
 

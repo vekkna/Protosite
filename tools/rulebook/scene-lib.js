@@ -45,9 +45,9 @@
                     w: size.width, h: size.height, angle: u.angle ?? (u.owner === 'p2' ? 180 : 0), strain: u.strain || 0, stats };
             });
             const terrain = (spec.terrain || []).map((t, i) => ({ id: 't' + (i + 1), type: t.type, x: t.cx * PX - T / 2, y: t.cy * PX - T / 2, w: T }));
-            let g = E.createGame({ units, terrain, rules: 'v5', width: tableWidthPx, height: tableHeightPx, tileSize: T, seed: spec.seed || 11,
+            let g = E.createGame({ units, terrain, rules: spec.rules || 'v5', width: tableWidthPx, height: tableHeightPx, tileSize: T, seed: spec.seed || 11,
                 firstPick: spec.firstPick || 'p1', terrainDeck: spec.deck || [] });
-            const g0 = g;
+            const g0 = g; window.__sceneG0 = g0;
             for (let a of spec.actions || []) {
                 if (a.type === 'move' && typeof a.inches === 'string') {
                     const o = E.unitOptions(g, g.activation.unitId), lim = a.backwards ? o.backward : o.forward;

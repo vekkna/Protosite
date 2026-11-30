@@ -5,13 +5,14 @@ Read this first if you are picking the project up. `GUIDED-PLAY.md` has the
 architecture and the rules interpretations; this file has the current state,
 how to measure things, what has been tried, and what to do next.
 
-Last updated: 2026-11-28 (V5.1 replaced by V5.2: March and Shoot in one activation; see "Rules variant: V5"). Branch `codex/rules-guided-play`. The rules-engine /
+Last updated: 2026-11-30 (V5.2 is the only playable rule set; V5.3 and V5.3 Camps kept in code, hidden. See the run log). Branch `codex/rules-guided-play`. The rules-engine /
 AI / guided-play work is committed; the card-maker and PDF work is not.
 
 What exists
 -----------
 
-- A rules-enforced browser game (open `index.html` through a static server:
+- A rules-enforced browser game (open `game.html` through a static server; `index.html` is now a small landing page
+  linking the pitch sheet `pitch/index.html`, the rulebook `rulebook/index.html` and the game, for GitHub Pages:
   `Start Seize the Day.bat` runs `tools/serve.py 8173 --open`, and `.claude/launch.json`
   runs it on 8174). `tools/serve.py` sends `Cache-Control: no-cache`: with plain
   `python -m http.server` a browser kept a stale `unit-artwork.js` next to a new
@@ -117,6 +118,7 @@ change can be measured against it:
     tools/baselines/ai-v10.js  v9 + closeCharge + midCharge (V4 tuning, 2026-11-21)
     tools/baselines/ai-v11.js  v10 + V4 extra-pivot turns in plansFor (2026-11-25); the AI before pivotMove/fixedShots
     tools/baselines/ai-v12.js  v11 + pivotMove + fixedShots (2026-11-25 work, frozen 2026-11-26); the AI before V5 support
+    tools/baselines/ai-v14.js  the AI as of 2026-11-30 (V5.2 tuning, draftMix, bidSmart...); the AI before V5.3 Camps support
 
 Rules:
 
@@ -562,6 +564,53 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-11-30 (later): Designer: "forget camps for now"; V5.2 is the only playable rule set again. index.html marks the
+  rules group `data-only-rules="v5"` and landing-simple.css hides every rules button but V5.2, so new games are V5.2
+  whatever was remembered. V5.3 and V5.3 Camps stay in the engine, AI and tests (their buttons are still in index.html,
+  hidden); to offer them again, add them back to `data-only-rules` and to that CSS rule. The in-game Rulebook button
+  still opens `game-rules-v5.html`, not the illustrated `rulebook/index.html`.
+- 2026-11-30: Experimental V5.3 Camps (`rules: 'v53c'`, landing button "V5.3 Camps"; `data-only-rules="v5 v53 v53c"`
+  and landing-simple.css shows it). First version (camp placed after deployment, won by holding it at the end of a
+  round) was replaced the same day by the designer's rulebook revision (`rulebook/index-v5.3.html`) plus chat: win by
+  destroying the enemy camp, a Defence 4* landscape card centred against the back edge of each deployment zone,
+  attacked like a unit. Details in GUIDED-PLAY.md. Tests: `tests/v53c-camps.test.js`; all 280 pass.
+  App's reading, accepted by the designer in chat: a side with no units left loses ("you can destroy the defenceless
+  camp at your leisure"); the designer hopes wiping out the enemy isn't the dominant strategy.
+  AI: froze the AI before camp support as `ai-v14.js` (v13 no longer matched `ai.js`); v14 can't play v53c (it counts
+  the camp in its army and over-bids). Baseline for tuning: the current AI with its camp weights flattened, so the camp
+  is an ordinary target (`normal:campStrain=2,campWin=5,campRace=0,campPull=0,campGuard=0`, "blind"). Normal level,
+  new v blind:
+    campStrain 20, campWin 60, campRace 0.15, campPull 0.02 (first cut)   18-19 (3 unfinished), offset 200
+    same, campPull 0                                                       14-21 (5), offset 200
+    campPull 0.05, campRace 0.3                                            10-26 (4), offset 600
+    campStrain 8                                                           19-16 (5), offset 600
+    campStrain 12, campWin 40                                              21-15 (4), offset 600
+    campStrain 12, campWin 40, campPull 0                                  26-26 (8), offset 800
+    same, campRace 0.05  (kept as default)                                 28-24 (8), offset 800
+    same, campRace 0, campGuard 0                                          26-28 (6), offset 800
+  Reading: valuing the camp much above an ordinary target, or marching on it, gets units caught (a unit touching the
+  camp is engaged) and the army wiped out; the blind AI wins mostly by routing everything (17-20 of its wins per 60),
+  the camp AI mostly by burning the camp. Nothing measured clearly beats fighting well and taking the camp when it's
+  open; the kept weights are level with that and different in style. Ending balance in these games: about 55% camp,
+  45% wipe-out, 13% unfinished at 30 rounds, so wipe-out is a real strategy but not dominant.
+  Hard level, new v blind, 24 games (offsets 1000-1009): 12-9 (3 unfinished); new won 8 by camp, 4 by wipe-out.
+  Camp toughness (designer asked, 2026-11-30): normal v normal, 40 games each, offset 1200, `--camp-def=N`
+  (createGame option `campDefence`, experiments only): Def 4* 32 camp / 8 wipe-out, avg 16.2 rounds; Def 2* 36 camp /
+  4 wipe-out, avg 13.7 rounds (camp wins 12.6). Plain V5.3 normal v normal: avg 8.2 rounds (10 games, offset 50).
+  Fixes found on the way: a V5.3 AI hang (a plan could end in a Withdraw still touching an enemy, which the engine won't
+  let end; `plansFor`'s `add` now drops those; affects plain V5.3 too). Bid gains now count attacks on camps.
+  `tools/selfplay.js`: --verbose prints how each game was won; `name@level` plays a frozen AI at another level
+  (`v14@normal`); DUMP=<file> saves the state when a player makes no progress. `.claude/launch.json` gained
+  `protosite-3` (port 8176). No rulebook pictures for camps yet.
+- 2026-11-29: Experimental V5.3 (`rules: 'v53'`, landing button "V5.3" next to V5.2; index.html now marks the group
+  `data-only-rules="v5 v53"` and guided-play.js keeps the remembered choice if it is listed). Designer, in chat: a Charge
+  just ends its move on contact (no align, slide or pivot); a Withdraw is a plain March out of contact, any way the
+  unit likes, Master Tactician only. Details in GUIDED-PLAY.md. AI deliberately not updated until the designer has
+  tried it. Tests: `tests/v53-rules.test.js`; all 271 pass. Designer confirmed: Withdraw allowed when touching several enemies; a withdrawing unit may not Shoot or Charge. `.claude/launch.json` gained `protosite-2` (port 8175) for a
+  second session's preview.
+  Rulebook for it: `rulebook/index-v5.3.html` (copy of the V5.2 rulebook; Activating, Charge and Withdraw rewritten;
+  hinge/slide pictures replaced by `img/v53-charge-angle.webp` (a whole charge: march, pivot round a swamp, stop on corner contact), Withdraw pictures by
+  `img/v53-withdraw*.webp`, all from `tools/rulebook/scenes6.js`). Published as a private artifact (https://claude.ai/artifact/7wvJFgw7fZjd3AGQR5eVKD, separate from the V5.2 one); no PDF made.
 - 2026-11-29: Landing page made plain for pitching to publishers: no hero illustration (`images/campaign-valley.webp`) and
   no wordmark icon. Done only by `landing-simple.css`, linked last in index.html; field-interface.css and the images are
   untouched. To bring the art back, delete that `<link>`.
@@ -1033,3 +1082,6 @@ then hard AI seeds 50001-50200). study5.js now records `rejected`/`rejectedWhy` 
   `#ui-layer`); double-clicking within ~14 screen px of one removes it. Local only (not sent to the peer, not saved),
   cleared by `resetTableTools()`. Rulers snap to a marker before unit edges (`snapRulerPoint`). Code: `toggleRangeMarker`,
   `nearestRangeMarker`, `clearRangeMarkers` in app.js; styles in field-interface.css; noted in the Controls help.
+- Result (report section 4.8): AI passes through about 1.2 times a game (mostly Light Cavalry, Light Infantry, Mounted
+  Archers), but screening did not increase (blocked sight lines 5.3 -> 5.1 a game). Light Cavalry -0.8 -> +5.2.
+  To see screens in AI games, the AI would need to value them (it plans one activation at a time).

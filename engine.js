@@ -20,6 +20,8 @@ const SeizeEngine = (() => {
     const PIVOT_CLEARANCE = 0.5;   // px: clearance needed while turning
     const CORNER_ONLY = 0.5;       // px: a charger's front sharing less of the target edge than this only touches its corner
     const DEPLOY_IN = 6, SLOW_IN = 4, ROUT_STRAIN = 7;
+    // V5.3 Camps: a camp is a card like a unit's (landscape, 88 x 63 mm) with Defence 4* (Loose Formation).
+    const CAMP_W = 88 / 25.4 * PX, CAMP_H = 63 / 25.4 * PX, CAMP_DEFENCE = 4;
     const FLANK_DICE = 1;   // outflanking: +1 to strike/shoot an outflanked target, -1 when the attacker is outflanked
     const SPENT_STRAIN = 5;        // V3: a unit with this much strain can't attack (no Shoot, Strike or charge)
     const TERRAIN = {
@@ -163,7 +165,7 @@ const SeizeEngine = (() => {
     // ---------- state helpers ----------
     const live = s => s.units.filter(u => u.owner);
     const unitById = (s, id) => s.units.find(u => u.id === id);
-    const army = (s, p) => s.units.filter(u => u.owner === p);
+    const army = (s, p) => s.units.filter(u => u.owner === p && !u.camp);   // V5.3 Camps: a camp is a card on the table but not a unit of the army
     const trait = (t, name) => Boolean(TERRAIN[t.type] && TERRAIN[t.type][name]);
     // V3: a hill slows a unit entering it, but not one that started its Move on it.
     // The hills a unit stood on when its Move began (its current hills if the Move hasn't begun).
@@ -207,16 +209,17 @@ const SeizeEngine = (() => {
         };
     }
     function makeUnit(spec) {
-        return { id: spec.id, name: spec.name || spec.id, owner: spec.owner || null,
+        return { id: spec.id, name: spec.name || spec.id, owner: spec.owner || null, ...(spec.camp ? { camp: true } : {}),
             x: spec.x, y: spec.y, w: spec.w, h: spec.h, angle: spec.angle || 0, strain: spec.strain || 0, activated: false,
             ...(spec.stats ? parseStats(spec.stats) : {}),
             ...Object.fromEntries(['pace', 'paceStar', 'mobility', 'melee', 'meleeAP', 'shoot', 'shootAP', 'range', 'defence', 'defenceStar']
                 .filter(k => spec[k] !== undefined).map(k => [k, spec[k]])) };
     }
     // 'skirmishers' was V3's name for its first day.
-    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5'].includes(rules) ? rules : 'classic';
+    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c'].includes(rules) ? rules : 'classic';
+    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c';
     /** Name players see for each rule set. */
-    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2' };
+    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps' };
     const rulesName = rules => RULES_NAMES[normalizeRules(rules)];
 
     /**
@@ -232,6 +235,8 @@ const SeizeEngine = (() => {
             terrain: (options.terrain || []).map((t, i) => ({ id: t.id || `t${i + 1}`, type: t.type, x: t.x, y: t.y, w: t.w, h: t.h || t.w })),
             terrainDeck: [...(options.terrainDeck || [])],
             rules: normalizeRules(options.rules),
+            // V5.3 Camps experiments (tools/selfplay.js --camp-def=N): another Defence for the camps.
+            ...(options.campDefence ? { campDefence: options.campDefence } : {}),
             // V5.2 loose-formation passage is on unless a study switches it off (tools/balance/study5.js --no-loose-passage).
             ...(options.loosePassage === false ? { noLoosePassage: true } : {}),
             phase: 'draft', firstPick: options.firstPick || 'p1',
@@ -239,9 +244,22 @@ const SeizeEngine = (() => {
             round: 0, bids: { p1: null, p2: null }, master: null, turnStep: 0, commands: { p1: 0, p2: 0 },
             activation: null, starting: { p1: 0, p2: 0 }, routed: { p1: 0, p2: 0 }, winner: null, log: []
         };
+        if (campRules(s) && !s.units.some(u => u.camp)) s.units.push(makeCamp(s, 'p1'), makeCamp(s, 'p2'));
         if (s.units.length && s.units.every(u => u.owner)) beginBattle(s);
         return s;
     }
+    // ---------- V5.3 Camps ----------
+    /**
+     * V5.3 Camps (rulebook, designer 2026-11-30): before drafting, each player's camp card goes centred against the back
+     * edge of their deployment zone, landscape, facing the enemy. A camp is kept in s.units with camp: true, so it is
+     * touched, blocks, is charged, shot and struck like a unit card (Defence 4*: Loose Formation, so shots need 6s and
+     * friendly units may march through it). It never acts, and it isn't part of the army (army() leaves it out: bids,
+     * commands, starting size). At 7 strain it is destroyed and its owner loses at once (applyStrain).
+     */
+    const makeCamp = (s, p) => makeUnit({ id: `camp-${p}`, name: 'Camp', owner: p, camp: true, x: (s.width - CAMP_W) / 2,
+        y: p === 'p1' ? s.height - CAMP_H : 0, w: CAMP_W, h: CAMP_H, angle: p === 'p1' ? 0 : 180,
+        pace: 0, mobility: 0, melee: 0, shoot: 0, range: 0, defence: s.campDefence || CAMP_DEFENCE, defenceStar: true });
+    const campOf = (s, p) => s.units.find(u => u.camp && u.owner === p) || null;
     function beginBattle(s) {
         s.starting = { p1: army(s, 'p1').length, p2: army(s, 'p2').length };
         s.phase = 'bidding'; s.round = 1; s.draft = null; s.bids = { p1: null, p2: null };
@@ -458,24 +476,31 @@ const SeizeEngine = (() => {
     const canShootNow = (s, u, act) => !act.shot && (!act.action
         || (v5Rules(s) && act.action === 'move' && !act.charged && !act.withdraw && !extraPivotUsed(s, u, act)));
     // Reform and everything after it: pivots belong to a Move.
-    const reformRules = s => s.rules === 'reform' || s.rules === 'reform-variant' || s.rules === 'v3' || s.rules === 'v4' || s.rules === 'v5';
+    const reformRules = s => s.rules === 'reform' || s.rules === 'reform-variant' || s.rules === 'v3' || s.rules === 'v4' || isV5(s.rules);
     // V3 (built on Reform): pivots may sweep through units, impassable terrain and the edge, but
     // may not stop overlapping. Unlike the Reform Variant, no unit may move through friendly units.
     // V4 keeps all of that, V3's sight line and its lack of dice modifiers, so v3Rules is true for both.
-    const v3Rules = s => s.rules === 'v3' || s.rules === 'v4' || s.rules === 'v5';
+    const v3Rules = s => s.rules === 'v3' || s.rules === 'v4' || isV5(s.rules);
     // V4 (built on V3): no Reform or Rally, no 5-strain limit, hills don't slow, no bonus dice for 6s,
     // a Pace asterisk does nothing, any touching enemy can be struck, and Shaken units can't strike.
     // V5 (rules doc 2026-11-26) keeps V4's shooting, Shaken, dice and terrain, so v4Rules is true
     // for it too; its movement is new (see moveLimitV5, chargeAt, withdrawPlan). V4-only movement rules test v4Only.
-    const v4Rules = s => s.rules === 'v4' || s.rules === 'v5';
+    const v4Rules = s => s.rules === 'v4' || isV5(s.rules);
     const v4Only = s => s.rules === 'v4';
-    const v5Rules = s => s.rules === 'v5';
+    // V5.3 (experimental, designer 2026-11-29; internal name 'v53') is V5.2 except for two things, so v5Rules is true for it:
+    // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
+    // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
+    const v5Rules = s => isV5(s.rules);
+    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c';
+    // V5.3 Camps (rulebook, designer 2026-11-30; internal name 'v53c'): V5.3 where you win by destroying the enemy camp
+    // (see makeCamp). Routing no longer ends the battle, except that a side with no units left loses (app's reading).
+    const campRules = s => s.rules === 'v53c';
     // V3 only: a pivot may sweep through units, impassable terrain and the edge. V4 (rules doc, 2026-11-25): a unit may
     // not make contact with another unit or blocking terrain (read as impassable terrain, and the edge) while pivoting.
     const pivotThrough = s => s.rules === 'v3';
     const reformAction = s => reformRules(s) && !v4Rules(s);   // V5.1 dropped Reform (2026-11-27)
     const rallyAllowed = s => !reformRules(s) || s.rules === 'v3';
-    const hillsSlow = s => s.rules === 'v3' || s.rules === 'v5';
+    const hillsSlow = s => s.rules === 'v3' || isV5(s.rules);
     const explodingSixes = s => !v4Rules(s);
     // A Pace asterisk ignores slowing terrain (hills entered included in V5). V4 only: it does nothing (designer, 2026-11-21);
     // V5: it ignores slowing again (designer, 2026-11-28).
@@ -609,6 +634,14 @@ const SeizeEngine = (() => {
     }
 
     /**
+     * V5.3: an engaged unit of the Master Tactician may Withdraw by simply Marching (moves and pivots as usual, touching
+     * nothing new) until it is out of contact; the first move or pivot it makes while engaged starts the Withdraw
+     * (act.withdraw), and the activation can't end until it touches no enemy (withdrawUnfinished; Undo to back out).
+     * True while that is open to it: it hasn't done anything else yet, or it is already withdrawing.
+     */
+    const freeWithdraw = (s, u, act) => v53Rules(s) && u.owner === s.master
+        && (Boolean(act.withdraw) || (!act.action && !(act.moved > 0) && !act.pivots && !act.shot));
+    /**
      * V5.1 (rules 2026-11-27; internal name still 'v5'). A Move is a March, a Charge or a Withdraw:
      * - March: straight forwards up to Pace or backwards up to half Pace, with up to Mobility pivots at any point (after
      *   a pivot it carries on relative to its new facing); a unit that doesn't move gets one more pivot. No part of it
@@ -634,7 +667,7 @@ const SeizeEngine = (() => {
         if (act.dir && act.dir !== dir) return none('A March can’t switch between forwards and backwards.');
         if (extraPivotUsed(s, u, act)) return none('This unit used the extra pivot for not moving, so it can’t move this activation.');
         const stuck = enemiesTouching(s, u), withdrawing = Boolean(act.withdraw) || stuck.length > 0;
-        if (stuck.length && !act.withdraw) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
+        if (stuck.length && !act.withdraw && !freeWithdraw(s, u, act)) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
         const f = forwardOf(u), sign = backwards ? -1 : 1, me = rect(u);
         let { budget, stop, blocker, slowAt } = slowBudget(s, u, act, backwards);
         if (budget <= 1e-6) return { max: 0, reason: stop === 'slow' ? 'Slowing terrain limits this Move to 4 inches.' : 'No movement left.', charge: null, stop, blocker, slowAt: slowAt / PX };
@@ -688,8 +721,9 @@ const SeizeEngine = (() => {
         const max = Math.max(0, px / PX), out = { max, reason, charge, stop, blocker, slowAt: slowAt / PX };
         const along = passages.filter(c => c.from < max);
         if (along.length) out.crossings = along;
-        // A Withdraw must end out of contact: min is the shortest move that does that.
-        if (act.withdraw) {
+        // A Withdraw must end out of contact: min is the shortest move that does that. V5.3: it may still pivot afterwards,
+        // so only the end of the activation is checked (withdrawUnfinished).
+        if (act.withdraw && !v53Rules(s)) {
             out.min = clearOfEnemies(s, u, f, sign, max);
             if (out.min === null) { out.max = 0; out.reason = 'There isn’t room to march backwards out of contact.'; }
         }
@@ -760,6 +794,12 @@ const SeizeEngine = (() => {
         if (!onEdge.length) return { ok: false, edges, reason: P ? `The line from this unit’s front to ${target.name}’s centre crosses its front edge, so it can only charge its front, and this charge would meet another part first.`
             : `Can’t tell where this unit would meet ${target.name}.` };
         const allowed = onEdge.map(i => EDGE_NAMES[i]).join(' or ');
+        if (v53Rules(s)) {
+            // V5.3: no hinge and no slide: the charger stops where it first touches, at whatever angle, corner contact included.
+            const pose = { x: at.x, y: at.y, angle: at.angle }, why53 = roomError(s, u, pose, target.id);
+            if (why53) return { ok: false, edges, reason: `Can’t charge ${target.name}: ${why53}.` };
+            return { ok: true, pose, edge: onEdge[0], turn: 0, edges };
+        }
         let why = '';
         const tc = centre(target), poses = onEdge.map(i => {
             const a = t[i], b = t[(i + 1) % 4], n = sub({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, tc);
@@ -821,6 +861,7 @@ const SeizeEngine = (() => {
     function withdrawPlan(s, u, act, enemyId, facing = 'towards') {
         const no = reason => ({ angle: null, reason });
         if (!v5Rules(s)) return no('There is no Withdraw in these rules.');
+        if (v53Rules(s)) return no('In V5.3 a Withdraw is a March: move or pivot the unit out of contact.');
         if (facing === 'away') return no('A Withdraw faces the enemy and marches backwards: it can’t turn away.');
         if (act.action || act.moved || act.pivots) return no('A Withdraw is the unit’s whole action.');
         const contact = enemiesTouching(s, u);
@@ -890,7 +931,8 @@ const SeizeEngine = (() => {
         const contact = enemiesTouching(s, u);
         if (v5Rules(s)) {
             // V5.1: an engaged unit (touching any enemy) can only Strike, or Withdraw.
-            if (contact.length) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
+            // V5.3: or March out of contact (freeWithdraw), which may turn away from what it touches.
+            if (contact.length && !freeWithdraw(s, u, act)) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
         } else if (v4Rules(s)) {
             // Held by an enemy's front: no Manoeuvre, except the Master Tactician's moving backwards, which may pivot as
             // usual where it has room (designer, 2026-11-25). Contact with flanks or rears doesn't stop a pivot (turning
@@ -925,13 +967,15 @@ const SeizeEngine = (() => {
         const anySoft = soft.some(Boolean);
         // V4: something already touching may be turned away from; only pushing into it is making contact. The usual
         // clearance would block both ways, so those are tested for overlap instead.
-        const start = rect(u), limitOf = polygons.map(o => v4Only(s) && gapBelow(start, o, PIVOT_CLEARANCE) ? -TOUCH : PIVOT_CLEARANCE);
+        // V5.3 Withdraw: the same for the enemies it is touching.
+        const turnAway = i => v4Only(s) || (v53Rules(s) && contact.includes(obstacles[i]));
+        const start = rect(u), limitOf = polygons.map((o, i) => turnAway(i) && gapBelow(start, o, PIVOT_CLEARANCE) ? -TOUCH : PIVOT_CLEARANCE);
         const c0 = centre(u), r0 = reach(u) + PIVOT_CLEARANCE;
         const nearEdge = c0.x < r0 || c0.y < r0 || c0.x > s.width - r0 || c0.y > s.height - r0;
         if (!obstacles.length && !nearEdge) return { left: maxDeg, right: maxDeg, remaining, usesAction, reason: '' };
         // The scan depends only on this geometry, which the AI meets many times over: keep its answer.
         let key = `${through ? 'T' : ''}${v4Only(s) ? '4' : ''}${maxDeg},${s.width},${s.height},${u.x},${u.y},${u.w},${u.h},${u.angle}`;
-        polygons.forEach((o, i) => { key += `|${soft[i] ? 's' : ''}${o.length}:${o[0].x},${o[0].y},${o[1].x},${o[1].y},${o[2].x},${o[2].y}`; });
+        polygons.forEach((o, i) => { key += `|${soft[i] ? 's' : ''}${limitOf[i] < 0 ? 't' : ''}${o.length}:${o[0].x},${o[0].y},${o[1].x},${o[1].y},${o[2].x},${o[2].y}`; });
         let limits = pivotCache.get(key);
         if (!limits) {
             const probe = { x: u.x, y: u.y, w: u.w, h: u.h, angle: u.angle };
@@ -1123,12 +1167,12 @@ const SeizeEngine = (() => {
      * is Shaken itself").
      */
     const shaken = (s, u) => v4Rules(s) && enemiesTouching(s, u).some(y => flanksWithFront(y, u)
-        && !live(s).some(o => o.owner === u.owner && o.id !== u.id && touching(o, y)));
+        && !live(s).some(o => o.owner === u.owner && o.id !== u.id && !o.camp && touching(o, y)));
     /** V4: an enemy's front edge (corners included) touches this unit. */
     const frontHeld = (s, u) => enemiesTouching(s, u).some(e => touchesFront(e, u));
     const SHAKEN_TEXT = 'This unit is Shaken: an enemy’s front is touching its flank, so it can’t strike.';
     function outflanked(s, a) {
-        return enemiesTouching(s, a).some(e => touchesFlank(a, e) && !live(s).some(o => o.owner === a.owner && o.id !== a.id && touching(o, e)));
+        return enemiesTouching(s, a).some(e => touchesFlank(a, e) && !live(s).some(o => o.owner === a.owner && o.id !== a.id && !o.camp && touching(o, e)));
     }
 
     const distCache = new Map();
@@ -1179,6 +1223,8 @@ const SeizeEngine = (() => {
     /** V5: the enemies this unit could Withdraw from, and if none, why not (for the panel). */
     function withdrawOptions(s, u, act, contact) {
         if (!v5Rules(s) || !contact.length) return { withdraw: [], withdrawAway: [], withdrawWhy: '' };
+        // V5.3: no Withdraw order; the unit just Marches out of contact (freeWithdraw).
+        if (v53Rules(s)) return { withdraw: [], withdrawAway: [], withdrawWhy: '', withdrawFree: freeWithdraw(s, u, act) };
         // withdrawAway stays (always empty) for callers written when a Withdraw could also turn away (2026-11-27 to 11-29).
         const plans = contact.map(e => ({ id: e.id, plan: withdrawPlan(s, u, act, e.id) }));
         const ok = plans.filter(p => !p.plan.reason).map(p => p.id);
@@ -1222,16 +1268,26 @@ const SeizeEngine = (() => {
 
     // ---------- command phase ----------
     /** Routs that lose the battle: a side loses when it is down to 3 units or half its starting size, whichever is lower. */
-    function routsToLose(s, p) { const n = s.starting[p]; return n - Math.min(3, Math.floor(n / 2)); }
+    // V5.3 Camps: routs don't decide the battle; only a side with no units left loses that way.
+    function routsToLose(s, p) { const n = s.starting[p]; return campRules(s) ? n : n - Math.min(3, Math.floor(n / 2)); }
     function applyStrain(s, target, amount) {
         target.strain += amount;
         if (target.strain < ROUT_STRAIN) return;
         const p = target.owner;
+        if (target.camp) {
+            // V5.3 Camps: a destroyed camp loses the battle at once.
+            s.units = s.units.filter(u => u.id !== target.id);
+            s.winner = other(p); s.winBy = 'camp'; s.phase = 'finished'; s.activation = null;
+            log(s, `${label(p)}’s camp is destroyed!`); log(s, `${label(s.winner)} wins the battle!`);
+            emit(s, { type: 'rout', unitId: target.id, name: target.name, owner: p, x: target.x + target.w / 2, y: target.y + target.h / 2 });
+            emit(s, { type: 'victory', winner: s.winner, by: 'camp' });
+            return;
+        }
         s.units = s.units.filter(u => u.id !== target.id); s.routed[p] += 1;
         log(s, `${target.name} routs!`); emit(s, { type: 'rout', unitId: target.id, name: target.name, owner: p, x: target.x + target.w / 2, y: target.y + target.h / 2 });
         if (s.routed[p] >= routsToLose(s, p)) {
-            s.winner = other(p); s.phase = 'finished'; s.activation = null;
-            log(s, `${label(s.winner)} wins the battle!`); emit(s, { type: 'victory', winner: s.winner });
+            s.winner = other(p); s.winBy = 'rout'; s.phase = 'finished'; s.activation = null;
+            log(s, `${label(s.winner)} wins the battle!`); emit(s, { type: 'victory', winner: s.winner, by: 'rout' });
         }
     }
     function resolveAttack(s, u, v, kind, act, forced) {
@@ -1312,6 +1368,7 @@ const SeizeEngine = (() => {
             if (s.activation) fail('Finish the current activation first.');
             const u = unitById(s, a.unitId);
             if (!u || u.owner !== p) fail(`Choose one of ${label(p)}’s units.`);
+            if (u.camp) fail('A camp can’t be activated.');
             if (u.activated) fail('That unit has already been activated this round.');
             if (s.commands[p] < 1) fail('No commands left.');
             s.commands[p] -= 1; u.activated = true; s.activation = newActivation(u.id);
@@ -1323,7 +1380,7 @@ const SeizeEngine = (() => {
         const u = unitById(s, act.unitId);
         if (a.type === 'endActivation') {
             if (s.activation?.overlap) fail(`Keep pivoting: ${unitById(s, s.activation.unitId).name} can’t finish overlapping another unit, impassable terrain or the edge.`);
-            if (withdrawUnfinished(s)) fail('Finish the Withdraw: march backwards out of contact.');
+            if (withdrawUnfinished(s)) fail(v53Rules(s) ? 'Finish the Withdraw: march out of contact (or Undo).' : 'Finish the Withdraw: march backwards out of contact.');
             return endActivation(s, review);
         }
         if (a.type === 'move') {
@@ -1333,6 +1390,7 @@ const SeizeEngine = (() => {
             if (limit.max <= 0) fail(limit.reason || 'This unit can’t move that way.');
             if (inches > limit.max + 0.011) fail(`This unit can move at most ${limit.max.toFixed(2)}″ that way.`);
             const charging = Boolean(limit.charge) && inches >= limit.max - 1e-6;
+            if (v53Rules(s) && !act.withdraw && enemiesTouching(s, u).length) act.withdraw = true;   // V5.3: a March out of contact
             const dist = charging ? limit.max : Math.min(inches, limit.max), f = forwardOf(u), sign = backwards ? -1 : 1;
             if (crossingAt(limit.crossings, dist)) fail('The unit must finish its move clear of friendly units.');
             if (limit.min !== undefined && dist < limit.min - 1e-4) fail(`A Withdraw must end out of contact: move at least ${limit.min.toFixed(2)}″.`);
@@ -1346,7 +1404,7 @@ const SeizeEngine = (() => {
             act.action = 'move'; act.dir = backwards ? 'back' : 'fwd'; act.moved += dist;
             if (!ignoresSlowing(s, u) && inSlowing(s, u, startHills(s, u, act))) act.slowed = true;
             emit(s, { type: 'move', unitId: u.id });
-            if (!charging) log(s, `${label(u.owner)} · ${u.name} ${backwards ? 'withdraws' : 'advances'} ${dist.toFixed(2)}″ (${act.moved.toFixed(2)}″ moved).`);
+            if (!charging) log(s, `${label(u.owner)} · ${u.name} ${act.withdraw && v53Rules(s) ? 'withdraws, marching' : backwards ? 'withdraws' : 'advances'} ${dist.toFixed(2)}″ (${act.moved.toFixed(2)}″ moved).`);
             if (charging) {
                 act.charged = true; act.freeStrike = true;
                 log(s, `${u.name} charges ${limit.charge.targets.map(id => unitById(s, id).name).join(' and ')}${limit.charge.pose ? `’s ${EDGE_NAMES[limit.charge.edge]}` : ''}.`);
@@ -1360,6 +1418,7 @@ const SeizeEngine = (() => {
             if (Math.abs(deg) > (deg < 0 ? lim.left : lim.right) + 1e-6) fail('There isn’t room to turn that far without touching something.');
             const endError = pivotEndError(s, u, lim, deg);
             if (endError) fail(endError);
+            if (v53Rules(s) && !act.withdraw && enemiesTouching(s, u).length) act.withdraw = true;   // V5.3: a March out of contact
             if (v5Rules(s) && pivotOverlap(lim, deg)) fail(`A Reform can’t end touching ${obstacleLabel(pivotOverlap(lim, deg).blocker)}.`);
             updatePivotActivation(s, u, act, deg, reform, lim.usesAction);
             u.angle += deg;
@@ -1487,7 +1546,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

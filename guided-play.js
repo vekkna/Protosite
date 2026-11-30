@@ -17,6 +17,8 @@ const GuidedPlay = (() => {
         'reform-variant': 'Any pivot prevents a charge. Units with a Move asterisk can pass through friendly units if they can clear them.',
         v3: 'Reform, plus Rally (remove one strain, even in contact). Pivot before moving and still charge. Pivots can turn through units, terrain and the edge but must end clear. Shoot if a clear line reaches the centre of a target edge facing the shooter. No dice modifiers; strike only enemies at your front; hills slow units entering them; units with 5+ strain can’t attack.',
         v5: 'V5.2. March: forwards up to Pace or back up to half, with Mobility pivots at any point (one more if it doesn’t move), touching nothing. A unit may March and Shoot in one activation, in either order, finishing one before starting the other (no extra pivot then). Charge: the line from your front to the target’s centre picks the one edge you may charge; march in, hinge flush, slide to the edge’s centre and strike (on a flank, misses are rerolled once). No Reform. Engaged units only Strike, or Withdraw if they are the Master Tactician’s and touch one enemy: face it, then march back as far as possible. Hills slow units entering them.',
+        v53: 'V5.3 (experimental). As V5.2, except: a Charge just ends its move where it first touches the target, at whatever angle, with no lining up, sliding or pivoting afterwards; and a Withdraw is simply a March out of contact, any way you like (moves and pivots as usual, touching nothing new), by the Master Tactician’s units only.',
+        v53c: 'V5.3 Camps (experimental). V5.3 where you win by destroying the enemy camp. Each camp is a card (Defence 4*, Loose Formation) centred against the back edge of its deployment zone. Units can’t touch a camp except by charging it; it can be charged, shot (always needing 6s) and struck, and at 7 strain it is destroyed and its side loses at once.',
         v4: 'V3 without Reform, Rally, the 5-strain limit or hill slowing. No bonus dice for 6s; a Pace asterisk does nothing. A pivot may not touch another unit or impassable terrain; a unit that doesn’t move may pivot once more. If the line from a charger’s front to the target’s centre crosses the target’s front edge, it can only charge that front. Range is measured to the centre of a target edge. A unit touching an enemy’s front can’t Manoeuvre unless it is the Master Tactician’s and moves backwards. Strike any touching enemy, but a unit is Shaken, and can’t strike, while an enemy’s front touches its flank (unless another of its side’s units touches that enemy).'
     };
     let rulesChoice = (() => { try { return E.normalizeRules(localStorage.getItem(RULES_KEY)); } catch (e) { return 'classic'; } })();
@@ -49,7 +51,7 @@ const GuidedPlay = (() => {
     const terrainEls = () => [...table.querySelectorAll('.terrain')].filter(t => !t.classList.contains('ghost'));
     const findEl = id => unitEls().find(u => u.dataset.unitId === id);
     const unit = id => game && game.units.find(u => u.id === id);
-    const army = p => game.units.filter(u => u.owner === p);
+    const army = p => game.units.filter(u => u.owner === p && !u.camp);   // V5.3 Camps: a camp is not part of the army
     const who = p => (aiPlayer ? (p === aiPlayer ? 'Enemy' : 'You') : onlineTable() ? (p === getLocalBidPlayerKey() ? 'You' : 'Opponent') : label(p));
 
     // ---------- state lifecycle ----------
@@ -67,7 +69,7 @@ const GuidedPlay = (() => {
         }
         return s;
     }
-    const army2 = (s, p) => s.units.filter(u => u.owner === p).length;
+    const army2 = (s, p) => s.units.filter(u => u.owner === p && !u.camp).length;
     function ensure() {
         if (game) return game;
         const built = fromDOM();
@@ -200,6 +202,9 @@ const GuidedPlay = (() => {
         act({ type: 'positionDeployment', player: myDraftKey(), ...pose });
     }
     function positionForDeployment(point) {
+        // V5.3 Camps: a camp is drawn under the units and lets clicks through, so a click on it arrives here.
+        const camp = game?.phase === 'command' && game.units.find(c => c.camp && point.x >= c.x && point.x <= c.x + c.w && point.y >= c.y && point.y <= c.y + c.h);
+        if (camp) return targetTap(camp);
         if (!game || game.phase !== 'draft' || game.draft.step !== 'deploy' || !controls(game.draft.picker)) return false;
         const u = unit(game.draft.picked);
         positionUnit({ x: point.x - u.w / 2, y: point.y - u.h / 2, angle: deploymentAngle() });
@@ -507,7 +512,11 @@ const GuidedPlay = (() => {
             return true;
         }
         if (game.phase !== 'command' || !el.classList.contains('unit')) return false;
-        const id = currentUnitId(), target = unit(el.dataset.unitId);
+        return targetTap(unit(el.dataset.unitId));
+    }
+    /** A click on an enemy (unit or camp) while commanding: choose it as the target, or attack it if already chosen. */
+    function targetTap(target) {
+        const id = currentUnitId();
         if (!id || !target || target.owner === E.activePlayer(game) || !controls(E.activePlayer(game))) { pendingTarget = null; return false; }
         const o = optionsFor(id);
         if (!o.canAct) return false;
@@ -627,6 +636,7 @@ const GuidedPlay = (() => {
         }
         wanted.forEach(t => createTerrainDOM(t.type, t.x, t.y, t.w, t.w, 0, t.id));
         terrainEls().forEach(el => el.classList.toggle('gp-deploy-terrain', Boolean(isDeployTerrain(el))));
+        syncCamps(g);
         const terrainGrip = document.getElementById('deployment-terrain-grip');
         const terrainId = adjustableTerrainId();
         const repositionable = terrainId && g.terrain.find(t => t.id === terrainId);
@@ -654,6 +664,30 @@ const GuidedPlay = (() => {
         if (deck !== deckSig) { deckSig = deck; terrainDeck = [...g.terrainDeck]; renderTerrainCard(); }
         table.classList.toggle('is-deploying', !inBattle);
         table.classList.toggle('gp-has-pick', g.phase === 'draft' && Boolean(g.draft.picked) && g.draft.step !== 'pick');
+    }
+
+    /** V5.3 Camps: each side's camp card, with its strain. Drawn under the units; clicks pass through to the table. */
+    function syncCamps(g) {
+        const want = g.units.filter(u => u.camp);
+        for (const el of table.querySelectorAll('.gp-camp')) if (!want.some(c => c.id === el.dataset.campId)) el.remove();
+        for (const c of want) {
+            let el = [...table.querySelectorAll('.gp-camp')].find(x => x.dataset.campId === c.id);
+            if (!el) {
+                el = document.createElement('div'); el.className = 'gp-camp'; el.dataset.campId = c.id;
+                const icon = document.createElement('span'); icon.className = 'gp-camp-icon'; icon.textContent = '⛺';
+                const text = document.createElement('span'); text.className = 'gp-camp-label';
+                const strain = document.createElement('span'); strain.className = 'gp-camp-strain';
+                el.append(icon, text, strain); table.appendChild(el);
+            }
+            Object.assign(el.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
+            el.dataset.armySkin = c.owner === darkPlayer ? 'dark' : 'light';
+            el.classList.toggle('reverse-label', typeof isHost !== 'undefined' && !isHost);
+            el.classList.toggle('gp-camp-hurt', c.strain > 0);
+            const owner = who(c.owner);
+            el.querySelector('.gp-camp-label').textContent = owner === 'You' ? 'Your camp' : `${owner}’s camp`;
+            el.querySelector('.gp-camp-strain').textContent = `${c.strain} / ${E.ROUT_STRAIN} strain`;
+            el.setAttribute('aria-label', `${el.querySelector('.gp-camp-label').textContent}, Defence ${c.defence}*, ${c.strain} of ${E.ROUT_STRAIN} strain`);
+        }
     }
 
     function overlay() {
@@ -914,6 +948,10 @@ const GuidedPlay = (() => {
             el.classList.toggle('gp-can-pivot', Boolean(actingPlayer && controls(actingPlayer)
                 && u?.owner === actingPlayer && !u.activated && game.commands[actingPlayer]));
         });
+        for (const el of table.querySelectorAll('.gp-camp')) {
+            elements.set(el.dataset.campId, el);
+            el.classList.remove('gp-target', 'gp-target-chosen', 'gp-charge-target', 'gp-shot-blocked');
+        }
         // Inspection works for both armies, including between command windows.
         const inspected = new Set(typeof inspectedUnits !== 'undefined' ? inspectedUnits : []);
         if (selectedPiece?.classList.contains('unit')) inspected.add(selectedPiece);
@@ -977,7 +1015,7 @@ const GuidedPlay = (() => {
             if (e.type === 'attack') {
                 showAttackEffect(e);
                 floatText(e.x, e.y, e.strain ? `+${e.strain} strain` : 'No effect', e.strain ? 'gp-float-hit' : 'gp-float-miss');
-            } else if (e.type === 'rout') floatText(e.x, e.y - 22, `${e.name} routs!`, 'gp-float-rout');
+            } else if (e.type === 'rout') floatText(e.x, e.y - 22, e.unitId?.startsWith('camp-') ? 'Camp destroyed!' : `${e.name} routs!`, 'gp-float-rout');
             else if (e.type === 'rally') floatText(e.x, e.y, `Rally −${e.removed}`, 'gp-float-miss');
         }
         shownSeq = game.seq;
@@ -997,7 +1035,7 @@ const GuidedPlay = (() => {
         if (e.strain > 0) {
             const hit = document.createElement('div'); hit.className = 'gp-impact';
             hit.style.left = `${e.x}px`; hit.style.top = `${e.y}px`; table.appendChild(hit); setTimeout(() => hit.remove(), 1400);
-            const target = findEl(e.targetId); target?.classList.add('gp-struck'); setTimeout(() => target?.classList.remove('gp-struck'), 1400);
+            const target = findEl(e.targetId) || [...table.querySelectorAll('.gp-camp')].find(x => x.dataset.campId === e.targetId); target?.classList.add('gp-struck'); setTimeout(() => target?.classList.remove('gp-struck'), 1400);
         }
     }
     function floatText(x, y, text, cls) {
@@ -1048,12 +1086,18 @@ const GuidedPlay = (() => {
         set('field-phase', actor ? `${phase} · ${actor === 'You' ? 'Your turn' : actor}` : phase);
         set('field-turn', fieldInstruction(g));
         set('deployment-terrain-notice', hasNoTerrainThisTurn(g) ? 'No terrain to place this turn.' : '');
-        set('field-objective', draft ? '' : `${who(other(local))} routed · ${g.routed[other(local)]} / ${E.routsToLose(g, other(local))}`);
+        set('field-objective', draft ? '' : E.campRules(g) ? campObjective(g, local) : `${who(other(local))} routed · ${g.routed[other(local)]} / ${E.routsToLose(g, other(local))}`);
         if (draft) for (const p of ['p1', 'p2']) {
             const zone = document.getElementById(p === 'p1' ? 'deployment-zone-bottom' : 'deployment-zone-top');
             zone.dataset.label = who(p) === 'You' ? 'Your deployment zone' : `${who(p)} deployment zone`;
             zone.dataset.current = String(p === side && g.draft.step === 'deploy' && controls(side));
         }
+    }
+    /** V5.3 Camps: the objective line: how near each camp is to destruction. */
+    function campObjective(g, local) {
+        const c = p => g.units.find(u => u.camp && u.owner === p);
+        const line = p => `${who(p) === 'You' ? 'Your' : `${who(p)}’s`} camp ${c(p)?.strain ?? E.ROUT_STRAIN} / ${E.ROUT_STRAIN}`;
+        return `Destroy the enemy camp · ${line(other(local))} · ${line(local)}`;
     }
 
     function nextReady() {
@@ -1087,7 +1131,10 @@ const GuidedPlay = (() => {
         const winner = who(g.winner), loser = other(g.winner);
         const local = aiPlayer || onlineTable() ? (winner === 'You' ? 'win' : 'loss') : 'shared';
         const title = local === 'win' ? 'Victory' : local === 'loss' ? 'Defeat' : `${winner} is victorious`;
-        const line = local === 'win' ? 'The enemy line has broken. The day is yours.'
+        const byCamp = g.winBy === 'camp';
+        const line = byCamp ? (local === 'win' ? 'The enemy camp is burning. The day is yours.'
+                : local === 'loss' ? 'Your camp has been destroyed. The day is lost.' : `${who(loser)}’s camp has been destroyed.`)
+            : local === 'win' ? 'The enemy line has broken. The day is yours.'
             : local === 'loss' ? 'Your army has broken and fled the field.' : `${who(loser)}’s army has broken and fled the field.`;
         box = document.createElement('div'); box.id = 'gp-end-screen'; box.className = `gp-end-overlay gp-end-${local}`;
         box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'gp-end-title');
@@ -1227,8 +1274,9 @@ const GuidedPlay = (() => {
                     if (chargeFacesShown) add('p', E.v5Rules(g) ? 'Gold edge: the dashed line from this unit’s front to that enemy’s centre crosses its front edge, so it can only charge its front. Where the line misses the front, any edge may be charged. The line is drawn from where this activation began.'
                         : 'Gold edge:the dashed line from this unit’s front to that enemy’s centre crosses its front edge, so it can only charge its front.', 'gp-front-only-key');
                     if (E.v5Rules(g) && o.withdrawWhy) add('p', `Can’t Withdraw: ${o.withdrawWhy}`, 'gp-sub');
+                    if (o.withdrawFree && o.engaged) add('p', o.activation.withdraw ? 'Withdrawing: March (move and pivot as usual) until this unit touches no enemy, then end the activation. Undo to back out.' : 'Strike, or Withdraw: drag or pivot the unit to March out of contact, any way you like.', 'gp-sub');
                     if (o.activation.overlap) add('p', 'Keep pivoting: the unit can’t finish overlapping another unit, impassable terrain or the edge.');
-                    if (o.activated) { const unfinished = E.withdrawUnfinished(g); button('End activation', endActivation, Boolean(o.activation.overlap) || unfinished, o.activation.overlap ? 'Pivot clear first' : unfinished ? 'March backwards out of contact first' : '', 'btn-blue gp-end'); }
+                    if (o.activated) { const unfinished = E.withdrawUnfinished(g); button('End activation', endActivation, Boolean(o.activation.overlap) || unfinished, o.activation.overlap ? 'Pivot clear first' : unfinished ? (E.v53Rules(g) ? 'March out of contact first' : 'March backwards out of contact first') : '', 'btn-blue gp-end'); }
                 } else if (o?.reason) add('p', o.reason);
                 const left = g.commands[p], commandsLeft = `${left} ${left === 1 ? 'command' : 'commands'}`;
                 if (left > 0) {
@@ -1249,7 +1297,7 @@ const GuidedPlay = (() => {
             }
         } else if (g.phase === 'finished') {
             add('h3', `${who(g.winner) === 'You' ? 'You win' : `${who(g.winner)} wins`} the battle`);
-            add('p', `${g.routed[other(g.winner)]} of ${g.starting[other(g.winner)]} enemy units routed.`);
+            add('p', g.winBy === 'camp' ? `The enemy camp was destroyed in round ${g.round}.` : `${g.routed[other(g.winner)]} of ${g.starting[other(g.winner)]} enemy units routed.`);
             if (typeof resetGame === 'function' && (!connected() || isHost)) button('New battle', () => resetGame());
         }
         if (message && g.phase !== 'draft') { const e = add('p', message, 'guided-error'); e.setAttribute('role', 'alert'); panel.insertBefore(e, panel.children[1] || null); }
@@ -1361,7 +1409,8 @@ function playVsAI(level) {
 // Show the remembered rules choice on the landing page.
 if (typeof document !== 'undefined') {
     // A rules group with data-only-rules offers just that rule set, so new games always use it.
-    const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g && g.dataset.onlyRules; };
-    const syncRules = () => { GuidedPlay.setRules(onlyRules() || GuidedPlay.rules()); GuidedPlay.setArmySize(GuidedPlay.armySize()); };
+    // It may list several (space-separated): the remembered choice is kept if it is one of them, else the first.
+    const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g ? g.dataset.onlyRules.split(/\s+/).filter(Boolean) : null; };
+    const syncRules = () => { const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(GuidedPlay.armySize()); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncRules); else syncRules();
 }

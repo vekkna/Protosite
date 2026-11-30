@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+
+   <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Seize the Day — Publisher Sheet</title>
+      <link rel="stylesheet"
+         href="https://fonts.googleapis.com/css2?family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+      <style>
+         :root {
+            color-scheme: light dark;
+            --bg: light-dark(#ffffff, #111819);
+            --ink: light-dark(#16201f, #e6ece8);
+            --soft: light-dark(#4a5856, #a9b7b3);
+            --rule: light-dark(#d6dddb, #2a3a3d);
+            --head: light-dark(#12262a, #e6ece8)
+         }
+
+         :root[data-theme=light] {
+            color-scheme: light
+         }
+
+         :root[data-theme=dark] {
+            color-scheme: dark
+         }
+
+         * {
+            box-sizing: border-box;
+            min-width: 0
+         }
+
+         body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 17px/1.55 'Source Sans 3', system-ui, sans-serif;
+            overflow-x: clip
+         }
+
+         main {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: clamp(28px, 5vw, 56px) max(5vw, 16px) 64px
+         }
+
+         h1 {
+            font-size: clamp(32px, 5vw, 42px);
+            line-height: 1.05;
+            margin: 0 0 6px;
+            color: var(--head)
+         }
+
+         h2 {
+            font-size: 24px;
+            line-height: 1.15;
+            margin: 40px 0 10px;
+            padding-top: 16px;
+            border-top: 1px solid var(--rule);
+            color: var(--head)
+         }
+
+         p {
+            margin: 0 0 12px
+         }
+
+         ul,
+         ol {
+            margin: 0 0 12px;
+            padding-left: 22px
+         }
+
+         li {
+            margin: 4px 0
+         }
+
+         .lede {
+            font-size: 19px;
+            color: var(--soft);
+            margin-bottom: 22px
+         }
+
+         table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 6px 0 12px;
+            font-size: 16px
+         }
+
+         th,
+         td {
+            text-align: left;
+            vertical-align: top;
+            padding: 7px 10px 7px 0;
+            border-bottom: 1px solid var(--rule)
+         }
+
+         th {
+            font-weight: 600;
+            white-space: nowrap;
+            width: 9em
+         }
+
+         figure {
+            margin: 14px 0 16px
+         }
+
+         figure img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 6px
+         }
+
+         figcaption {
+            color: var(--soft);
+            font-size: 14px;
+            margin-top: 6px
+         }
+
+         .row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 150px;
+            gap: 20px;
+            align-items: start
+         }
+
+         .pair {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px
+         }
+
+         /* Narrow and medium screens: one reading column, as before. */
+         .top,
+         .sec {
+            max-width: 760px
+         }
+
+         .sec .side figure:first-child {
+            margin-top: 0
+         }
+
+         @media(min-width:1000px) {
+
+            .top,
+            .sec {
+               max-width: none
+            }
+
+            .top {
+               display: grid;
+               grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+               gap: 48px;
+               align-items: end
+            }
+
+            .top table {
+               margin-bottom: 0
+            }
+
+            .sec {
+               display: grid;
+               grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+               column-gap: 48px;
+               align-items: start
+            }
+
+            .sec>h2 {
+               grid-column: 1 / -1
+            }
+
+            .sec .main {
+               max-width: 68ch
+            }
+
+            .sec .side figure:first-child {
+               margin-top: 4px
+            }
+
+            .sec.even {
+               grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+            }
+
+            .sec.short .main {
+               grid-column: 1 / -1;
+               max-width: 90ch
+            }
+
+            .flank-fig {
+               max-width: 560px
+            }
+         }
+
+         @media(max-width:560px) {
+            .pair {
+               grid-template-columns: minmax(0, 1fr)
+            }
+
+            .row {
+               grid-template-columns: minmax(0, 1fr)
+            }
+
+            .row figure {
+               max-width: 150px
+            }
+
+            th {
+               width: auto;
+               white-space: normal
+            }
+         }
+
+         @page {
+            size: A4;
+            margin: 14mm 14mm 16mm
+         }
+
+         @media print {
+            main {
+               padding: 0
+            }
+
+            figure,
+            .row,
+            table,
+            li {
+               break-inside: avoid
+            }
+
+            h2 {
+               break-after: avoid
+            }
+
+            .top,
+            .sec {
+               max-width: none
+            }
+
+            .sec {
+               display: grid;
+               grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+               column-gap: 28px;
+               align-items: start;
+               break-inside: avoid
+            }
+
+            .sec.even {
+               grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)
+            }
+
+            .sec>h2 {
+               grid-column: 1 / -1
+            }
+
+            .sec.short .main {
+               grid-column: 1 / -1
+            }
+
+            .sec .side figure:first-child {
+               margin-top: 4px
+            }
+
+            .flank-fig {
+               max-width: none !important
+            }
+
+            h2 {
+               margin-top: 22px
+            }
+         }
+      </style>
+   </head>
+
+   <body>
+      <main>
+         <header class="top">
+            <div>
+               <h1>Seize the Day</h1>
+               <p class="lede">A two-player tabletop battle game aimed at players for whom wargaming is an interest but
+                  not a hobby: units are cards, armies are built on the fly, and the rules are about 2000 words long.
+               </p>
+            </div>
+            <table>
+               <tr>
+                  <th>Players</th>
+                  <td>2</td>
+               </tr>
+               <tr>
+                  <th>Play area</th>
+                  <td>48″ × 36″ table</td>
+               </tr>
+               <tr>
+                  <th>Components</th>
+                  <td>30 unit cards, 16 terrain tiles, 30 strain markers, 16 command markers, 1 measuring stick, 10
+                     six-sided dice, 2 eight-sided dice, 2 overview cards</td>
+               </tr>
+            </table>
+         </header>
+         <section class="sec">
+            <h2>Drafting</h2>
+            <div class="main">
+               <div class="row">
+                  <div>
+                     <p>Armies and terrain are drafted together at the start of each game.</p>
+                     <ol>
+                        <li>16 random unit cards are laid in a grid across the table. </li>
+                        <li>Players alternate picks. On a pick you choose a unit, place the top terrain tile overlapping
+                           the spot where it stood, then deploy the unit in your own zone.</li>
+                     </ol>
+                     <p>Each card is double-sided (light and dark), so any unit can go to either player.</p>
+                  </div>
+                  <figure>
+                     <img src="img/cards/lancers.webp"
+                        alt="Lancers unit card: Pace 11, Mobility 1, Melee 2 armour-piercing, no Shoot, Defence 4">
+                     <figcaption>A unit card.</figcaption>
+                  </figure>
+               </div>
+            </div>
+            <div class="side">
+               <figure>
+                  <img src="img/draft-pick.webp"
+                     alt="Rulebook diagram: pick the Lancers, place a forest tile where they stood, deploy them in your zone">
+                  <figcaption>One pick: take the Lancers, place the forest where they stood, deploy them.</figcaption>
+               </figure>
+            </div>
+         </section>
+         <section class="sec even">
+            <h2>Bidding</h2>
+            <div class="main">
+               <p>Each round starts with a secret bid for initiative - the winner will control the order in which
+                  player's act, at the cost of activating fewer units.</p>
+               <ol>
+                  <li>Both players set a die to a number from 1 up to the number of units they have on the table, and
+                     reveal together.</li>
+                  <li>Each takes that many command markers. One marker activates one unit.</li>
+                  <li>The lower bidder is <b>Master Tactician</b> for the round. </li>
+               </ol>
+            </div>
+            <div class="side">
+               <p>Turn order in the round:</p>
+               <ol>
+                  <li>Master Tactician activates any number of units, striking before their opponent can react, then
+                     passes. </li>
+                  <li>The other player activates units until they pass. This is their only turn.</li>
+                  <li>Master Tactician spends any markers held back, reacting to their opponent's moves.</li>
+               </ol>
+            </div>
+         </section>
+         <section class="sec short">
+            <h2>Actions</h2>
+            <div class="main">
+               <p>An unengaged unit may <b>March</b>, <b>Shoot</b>, or both, or it may <b>Charge</b>. An engaged unit
+                  may <b>Strike</b>, or <b>Withdraw</b> if it belongs to the Master Tactician.</p>
+            </div>
+         </section>
+         <section class="sec">
+            <h2>Combat</h2>
+            <div class="main">
+               <p>Roll dice equal to Shoot or Melee. Each die that equals or beats the target's Defence deals one
+                  strain. At 7 strain the unit routs and is removed.</p>
+               <ul>
+                  <li><b>Armour-piercing</b> attacks hit on 3+ or the target's Defence, whichever is lower.</li>
+                  <li><b>Loose formation</b> units can only be shot on 6s, and can pass through friendly units.</li>
+                  <li><b>Flanks.</b> Attacks on a flank reroll misses. A flanked unit can't Strike, unless one of your
+                     other units also touches the flanker.</li>
+               </ul>
+            </div>
+            <div class="side">
+               <figure class="flank-fig" style="max-width:520px">
+                  <img src="img/flank-cancel.webp"
+                     alt="Infantry fighting Halberds to its front. Enemy Cavalry has a front corner against the Infantry's left flank, but friendly Spears have charged into the Cavalry's flank, so the Infantry is not shaken.">
+                  <figcaption>The cavalry flank the infantry, stopping them from striking even the halberds. But the
+                     spears come to the rescue, charging the cavalry and letting the infantry strike again.</figcaption>
+               </figure>
+            </div>
+         </section>
+         <section class="sec short">
+            <h2>Winning</h2>
+            <div class="main">
+               <p>You win when your opponent has three units left on the table.</p>
+            </div>
+         </section>
+      </main>
+   </body>
+
+</html>

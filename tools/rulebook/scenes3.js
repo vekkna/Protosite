@@ -13,11 +13,12 @@ Object.assign(window.SCENES, {
         annot: (g, h) => {
             const o = h.opts('a'), from = h.mid('a', 0), verdict = Object.fromEntries(o.shoot.map(t => [t.id, t]));
             window.__shoot = o.shoot.map(t => ({ id: t.id, ok: t.ok, reason: t.reason }));
-            const label = { t1: ['Visible, in range', 'Shoot!'], t2: ['Forest blocks', 'every line'], t3: ['Out of range', '(over 14″)'], t4: ['Unit in the way', '(friend or foe)'] };
+            const label = { t1: ['Visible, in range', 'Shoot!'], t2: ['Forest blocks', 'both near edges'], t3: ['Out of range', '(over 14″)'], t4: ['Unit in the way', 'of both near edges'] };
             const pos = { t1: [0, -2.2], t2: [0, -2.4], t3: [0, -2.4], t4: [2.0, -0.2] };
             return [h.dot(from, 0.16), ...['t1', 't2', 't3', 't4'].map(id => {
                 const ok = verdict[id]?.ok, to = id === 't1' ? h.mid(id, 0) : nearestEdge(h, from, id), c = h.c(id), [dx, dy] = pos[id];
-                return h.seg(from, to, ok ? 'line' : 'rline dash') + h.dot(to, 0.13, ok ? '#ffd23f' : '#ff5a5a')
+                const extra = id === 't2' || id === 't4' ? (() => { const side = [1, 3].map(i => h.mid(id, i)).sort((a, b) => id === 't2' ? b.x - a.x : a.x - b.x)[0]; return h.seg(from, side, 'rline dash') + h.dot(side, 0.13, '#ff5a5a'); })() : '';
+                return extra + h.seg(from, to, ok ? 'line' : 'rline dash') + h.dot(to, 0.13, ok ? '#ffd23f' : '#ff5a5a')
                     + h.text(h.off(c, dx, dy), label[id][0], ok ? 'call' : '', dx ? 'start' : 'middle') + h.text(h.off(c, dx, dy + 0.75), label[id][1], 'small', dx ? 'start' : 'middle');
             }), h.text(h.off(h.c('a'), 0, 2.2), 'Archers · Range 14″', 'call')].join('');
         }

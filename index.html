@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+   <meta charset="utf-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>Seize the Day</title>
+   <meta name="description"
+      content="Seize the Day: a two-player tabletop battle game. Publisher sheet, illustrated rulebook and playable browser version.">
+   <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+   <style>
+      :root {
+         color-scheme: light dark;
+         --bg: light-dark(#f4f6f5, #111819);
+         --card: light-dark(#ffffff, #182224);
+         --ink: light-dark(#16201f, #e6ece8);
+         --soft: light-dark(#4a5856, #a9b7b3);
+         --rule: light-dark(#d6dddb, #2a3a3d);
+         --head: light-dark(#12262a, #e6ece8);
+         --accent: light-dark(#2f6b5e, #7fc4b2);
+      }
+
+      * {
+         box-sizing: border-box;
+      }
+
+      body {
+         margin: 0;
+         background: var(--bg);
+         color: var(--ink);
+         font: 17px/1.55 'Source Sans 3', system-ui, sans-serif;
+      }
+
+      main {
+         max-width: 1080px;
+         margin: 0 auto;
+         padding: clamp(32px, 7vw, 72px) 16px 64px;
+      }
+
+      header {
+         max-width: 640px;
+         margin-bottom: 40px;
+      }
+
+      h1 {
+         font-size: clamp(36px, 6vw, 52px);
+         line-height: 1.05;
+         margin: 0 0 12px;
+         color: var(--head);
+      }
+
+      .lede {
+         margin: 0;
+         color: var(--soft);
+         font-size: 19px;
+      }
+
+      .links {
+         display: grid;
+         grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+         gap: 20px;
+      }
+
+      .link {
+         display: flex;
+         flex-direction: column;
+         background: var(--card);
+         border: 1px solid var(--rule);
+         border-radius: 10px;
+         overflow: hidden;
+         color: inherit;
+         text-decoration: none;
+         transition: border-color .15s, transform .15s;
+      }
+
+      .link:hover,
+      .link:focus-visible {
+         border-color: var(--accent);
+         transform: translateY(-2px);
+      }
+
+      .link img {
+         display: block;
+         width: 100%;
+         aspect-ratio: 4 / 3;
+         object-fit: cover;
+         border-bottom: 1px solid var(--rule);
+      }
+
+      .link div {
+         padding: 16px 18px 20px;
+      }
+
+      .link h2 {
+         margin: 0 0 4px;
+         font-size: 22px;
+         color: var(--head);
+      }
+
+      .link p {
+         margin: 0;
+         color: var(--soft);
+      }
+
+      .link .go {
+         display: inline-block;
+         margin-top: 12px;
+         font-weight: 600;
+         color: var(--accent);
+      }
+   </style>
+</head>
+
+<body>
+   <main>
+      <header>
+         <h1>Seize the Day</h1>
+         <p class="lede">A two-player tabletop battle game: units are cards, armies are built on the fly, and the rules
+            are about 2000 words long.</p>
+      </header>
+      <nav class="links" aria-label="Seize the Day pages">
+         <a class="link" href="pitch/index.html">
+            <img src="pitch/img/draft-pick.webp" alt="" loading="lazy">
+            <div>
+               <h2>Publisher sheet</h2>
+               <p>The game on one page: what it is, how it plays, and what's in the box.</p>
+               <span class="go">Read the pitch →</span>
+            </div>
+         </a>
+         <a class="link" href="rulebook/index.html">
+            <img src="rulebook/img/charge-front.webp" alt="" loading="lazy">
+            <div>
+               <h2>Rulebook</h2>
+               <p>The full illustrated rules, with board diagrams for every situation.</p>
+               <span class="go">Read the rules →</span>
+            </div>
+         </a>
+         <a class="link" href="game.html">
+            <img src="rulebook/img/battlefield.webp" alt="" loading="lazy">
+            <div>
+               <h2>Play in your browser</h2>
+               <p>A rules-enforced version of the game. Play against the AI or a friend online.</p>
+               <span class="go">Play the game →</span>
+            </div>
+         </a>
+      </nav>
+   </main>
+</body>
+
+</html>

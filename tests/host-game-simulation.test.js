@@ -55,7 +55,7 @@ test('E2E Simulation: Clicking Host New Game transitions screen and spawns 16 un
         return elements[id];
     };
 
-    // Prepopulate expected IDs from index.html
+    // Prepopulate expected IDs from game.html
     const expectedIds = [
         'game-table', 'landing-screen', 'container', 'player-role-badge',
         'room-code-text', 'network-status', 'room-code-area', 'toggle-room-code-btn',

@@ -1,6 +1,6 @@
 /* Plain landing page: no illustration, no icon.
    Overrides the illustrated hero in field-interface.css. To bring the art back,
-   remove the <link> to this file in index.html. */
+   remove the <link> to this file in game.html. */
 .menu-bar { justify-content: flex-end; }
 .menu-wordmark { display: none; }
 .campaign-hero {
@@ -18,7 +18,7 @@
     .campaign-hero p { max-width: none; }
     .setup-grid { margin-top: 18px; }
 }
-/* Pitch version: only V5.2 is offered (index.html marks the group data-only-rules="v5"),
+/* Pitch version: only V5.2 and the experimental V5.3 are offered (game.html marks the group data-only-rules="v5 v53"),
    and the tagline and rules summary are hidden. */
 .landing-rules [data-rules-choice]:not([data-rules-choice="v5"]) { display: none; }
 .campaign-hero p, #rules-description { display: none; }

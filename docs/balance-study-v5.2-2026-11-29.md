@@ -404,6 +404,24 @@ Findings:
 - **Spears dropped to −4.0** without a stat change. Removing Chariots (a mounted target for spears) may be part of the
   reason. Check with a bigger run before acting on it.
 
+### 4.8 Loose-formation pass-through (tags `loose1`, `noloose1`, 500 normal games each, seeds 1-250)
+
+Rule (designer, 2026-11-29): units in loose formation can pass through, and be passed through by, friendly units on any
+move, if they end clear. Both runs use the sheet of §4.7 and the new Withdraw (face the enemy, march back at half Pace,
+no turning away). They differ only in the pass-through rule (`--no-loose-passage` for the control). There were no
+rejected AI actions.
+
+- **The AI uses the rule** about 1.2 times a game, almost always with a loose-formation unit moving: Light Cavalry
+  0.32 passes per game fielded, Light Infantry 0.27, Mounted Archers 0.23.
+- **It doesn't make the AI screen.** Sight lines blocked by a friendly unit (counted at the start of each round): 5.3
+  a game without the rule and 5.1 with it. Light Infantry blocks 0.70 a game either way, already second only to Mounted
+  Archers, but that is incidental blocking, not a deliberate screen. The AI judges one activation at a time, so it
+  doesn't plan "put the skirmishers in front, then advance through them".
+- **Strength:** Light Cavalry −0.8 → +5.2 (±2.2 each; z about 1.9 for the difference, so probably real). It uses the
+  rule to get through and out of its own lines. Light Infantry −1.5 → −3.1 and Mounted Archers +1.6 → −0.5 are within
+  noise. Fanatics −0.8 → −6.1 is a large move for a unit the rule doesn't touch directly; check it with a bigger run.
+  Withdraw counts didn't change.
+
 ---
 
 ## 5. Diagnosis

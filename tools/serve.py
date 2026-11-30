@@ -28,7 +28,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     port = int(args[0]) if args else 8173
     server = ThreadingHTTPServer(('127.0.0.1', port), NoCacheHandler)
-    url = f'http://127.0.0.1:{port}/'
+    url = f'http://127.0.0.1:{port}/game.html'
     print('Seize the Day is running at ' + url, flush=True)
     print('Press Ctrl+C or close this window to stop.', flush=True)
     if '--open' in sys.argv:
