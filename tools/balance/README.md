@@ -64,6 +64,7 @@ study5 flags:
   terrain and deploys. This is the unbiased test of unit strength.
 - `--mode=draft`: the AI drafts as in a real game (tests what the AI picks, not what is strong).
 - `--mode=mirror --test="Unit.Stat=value;..."`: the same-army test (below).
+- `--rules=v5|v53`: V5.2 (default) or V5.3 (no camps). Use a separate tag per rules version.
 - `--level=normal|hard`: hard games take about 3.5x longer; use `--chunk=2` for them.
 - `--terrain=normal|open|dense`: normal is about 8 tiles, open 3, dense 14.
 - `--set="Unit.Stat=value;..."`: try stats without editing the sheet (applies to both sides). Stats are `Speed, Drill,

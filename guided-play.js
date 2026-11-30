@@ -1381,7 +1381,8 @@ const GuidedPlay = (() => {
 
     window.addEventListener('keydown', e => {
         if (!game || e.repeat || document.getElementById('container').style.display === 'none' || document.querySelector('.modal-overlay[aria-hidden="false"]') || e.target?.closest('input,textarea,select,[contenteditable="true"]')) return;
-        if (e.key === 'Escape' && (pendingTarget || chosenOrder)) {
+        const toolMode = typeof pingMode !== 'undefined' && (pingMode || rulerMode);
+        if (e.key === 'Escape' && !toolMode && (pendingTarget || chosenOrder)) {
             e.preventDefault(); pendingTarget = null; chosenOrder = null; render(); return;
         }
         if (fieldKey(e)) { e.preventDefault(); return; }

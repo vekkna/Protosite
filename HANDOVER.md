@@ -564,6 +564,19 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-11-30 (sheet sync + V5.3 quick screen `sheet8v53`): sheet changed Crossbows range 14→12, Heavy Infantry and
+  Heavy Cavalry Def 5→6, Mounted Archers Pace 8→10, Volley Gun Pace 3→2, War Wagon Shoot 3*→2*. CSV + app.js fallback
+  updated, 280 tests pass. `study5.js` gained `--rules=v5|v53` (default v5) and records `rules` per game. 500 games,
+  V5.3, normal AI, seeds 1-250, 0 rejected. Lifts: Volley Gun +7.0±3.1, Fanatics +5.8, Heavy Infantry +2.9, Light Cavalry
+  +2.7, Spears +2.3 ... Heavy Cavalry −3.9, Mounted Archers −6.7±2.2, Light Infantry −8.2±2.4. Rules and stats changed
+  together, so shifts from `sheet7` (V5.2) can't be split between them. The `wdr` column reads 0 under V5.3: its free
+  withdraws aren't separate 'withdraw' actions, so study5 doesn't count them.
+- 2026-11-30 (sheet sync + balance quick screen `sheet7`): sheet changed Spears Drill 1→2, Mounted Archers Def 2*→3,
+  Fanatics Def 2→3; `unit-cards-source.csv` and `FALLBACK_DEFAULT_UNITS` in app.js updated, 280 tests pass. 500 games,
+  V5.2 rules, normal AI, seeds 1-250 (same as `sheet6`), 0 rejected actions. Lifts: Volley Gun +9.6±3.2, War Wagon
+  +7.2, Crossbows +6.4±2.2, Archers +4.4, Handgunners +4.4, Fanatics +3.0 (was 0.0), Bombard +2.0 ... Spears −3.3 (was
+  −4.0), Heavy Cavalry −3.6, Light Infantry −4.3 (unchanged stats, was +0.4: noise/interaction), Mounted Archers −4.9
+  (was +0.1; rout% 54→68), Heavy Infantry −5.5±2.2. Not yet confirmed with mirror tests.
 - 2026-11-30 (V5.3 back on the site): designer asked for V5.3 to be playable again, no camps, with unit interpenetration
   (V5.3 already has V5.2's Loose Formation pass-through; nothing changed there). game.html has a "Rules" row again
   (`setup-rules`, `data-only-rules="v5 v53"`, buttons V5.2 and V5.3, links to both illustrated rulebooks);
@@ -1096,10 +1109,18 @@ then hard AI seeds 50001-50200). study5.js now records `rejected`/`rejectedWhy` 
 - Runs `loose1` (rule on) and `noloose1` (rule off), 500 normal games each on seeds 1-250, both with the new Withdraw.
 
 ## Range markers (2026-11-29)
-- Double-click anywhere on the battlefield drops a small private range marker (orange crosshair, `#range-markers` in
-  `#ui-layer`); double-clicking within ~14 screen px of one removes it. Local only (not sent to the peer, not saved),
+- Right-click (a right press that does not pass the drag threshold; a right-drag still draws a ruler) anywhere on
+  the battlefield drops a small private range marker (orange crosshair, `#range-markers` in
+  `#ui-layer`); right-clicking within ~14 screen px of one removes it. Local only (not sent to the peer, not saved),
   cleared by `resetTableTools()`. Rulers snap to a marker before unit edges (`snapRulerPoint`). Code: `toggleRangeMarker`,
   `nearestRangeMarker`, `clearRangeMarkers` in app.js; styles in field-interface.css; noted in the Controls help.
 - Result (report section 4.8): AI passes through about 1.2 times a game (mostly Light Cavalry, Light Infantry, Mounted
   Archers), but screening did not increase (blocked sight lines 5.3 -> 5.1 a game). Light Cavalry -0.8 -> +5.2.
   To see screens in AI games, the AI would need to value them (it plans one activation at a time).
+
+## Keyboard (2026-11-30)
+- Z, Ctrl+Z and Cmd+Z undo; ? opens the Controls help (app.js keydown handler).
+- Escape steps back one thing per press: closes a dialog, then leaves Ping/Ruler mode (app.js Escape listener), then
+  clears a chosen order or target (guided-play.js keydown, which yields while a tool mode is on), then deselects.
+- Considered and dropped by the designer: Q/E to turn, Shift as the coarse step, number keys for orders/bids, M for
+  Ruler, Shift+N for previous unit, changing mouse-wheel rotation.

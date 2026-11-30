@@ -898,8 +898,16 @@ function closeMatchupAnalysis() {
 
 window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !e.defaultPrevented) {
+        // Esc steps back one thing at a time: dialog, then Ping/Ruler mode, then (in guided-play.js)
+        // a chosen order or target, then the selection.
         if (openModalId) setModalVisibility(openModalId, false);
         else if (document.getElementById('container').style.display !== 'none') {
+            if ((pingMode || rulerMode) && activePointerId === null) {
+                setPingMode(false);
+                rulerMode = false;
+                updateRulerControls();
+                return;
+            }
             clearPieceSelection();
             if (typeof GuidedPlay !== 'undefined') GuidedPlay.render();
         }
@@ -1009,22 +1017,22 @@ const STATS_SNAPSHOT_URL = 'unit-cards-source.csv';
 // unit-cards-source.csv (tests/roles-stats.test.js checks this).
 const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Infantry", Speed: "6", Drill: "2", Melee: "3", Ranged: "-", Def: "5", Footprint: "L", Quantity: "3" },
-    { Unit: "Spears", Speed: "5", Drill: "1", Melee: "2", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
+    { Unit: "Spears", Speed: "5", Drill: "2", Melee: "2", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
     { Unit: "Cavalry", Speed: "12", Drill: "1", Melee: "3", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Archers", Speed: "4*", Drill: "1", Melee: "1", Ranged: "4/14", Def: "3", Footprint: "L", Quantity: "2" },
-    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "3*/14", Def: "4", Footprint: "L", Quantity: "2" },
+    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "3*/12", Def: "4", Footprint: "L", Quantity: "2" },
     { Unit: "Light Infantry", Speed: "7*", Drill: "4", Melee: "1", Ranged: "2/6", Def: "4*", Footprint: "L", Quantity: "2" },
     { Unit: "Halberds", Speed: "5", Drill: "1", Melee: "3*", Ranged: "-", Def: "4", Footprint: "L", Quantity: "2" },
-    { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "5", Footprint: "L", Quantity: "2" },
-    { Unit: "Heavy Cavalry", Speed: "12", Drill: "0", Melee: "7", Ranged: "-", Def: "5", Footprint: "P", Quantity: "2" },
+    { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
+    { Unit: "Heavy Cavalry", Speed: "12", Drill: "0", Melee: "7", Ranged: "-", Def: "6", Footprint: "P", Quantity: "2" },
     { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "2", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
-    { Unit: "Mounted Archers", Speed: "8", Drill: "2", Melee: "1", Ranged: "3/10", Def: "2*", Footprint: "P", Quantity: "2" },
+    { Unit: "Mounted Archers", Speed: "10", Drill: "2", Melee: "1", Ranged: "3/10", Def: "3", Footprint: "P", Quantity: "2" },
     { Unit: "Handgunners", Speed: "4", Drill: "1", Melee: "1", Ranged: "5*/8", Def: "3", Footprint: "L", Quantity: "1" },
-    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "1" },
+    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "3", Footprint: "L", Quantity: "1" },
     { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/24", Def: "2", Footprint: "P", Quantity: "1" },
-    { Unit: "Volley Gun", Speed: "3", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
-    { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "1", Ranged: "3*/10", Def: "6", Footprint: "P", Quantity: "1" }
+    { Unit: "Volley Gun", Speed: "2", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
+    { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "1", Ranged: "2*/10", Def: "6", Footprint: "P", Quantity: "1" }
 ];
 
 // Initialize with cached stats if present, or fallback default units immediately
@@ -3566,7 +3574,13 @@ window.addEventListener('keydown', (e) => {
         return;
     }
 
+    // Z, Ctrl+Z and Cmd+Z all undo.
     if (!e.altKey && !e.shiftKey && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+    if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.key === '?') {
+        e.preventDefault();
+        openControlsHelp();
+        return;
+    }
     if (!e.repeat && !e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'l') {
         e.preventDefault();
         toggleBattleLog();
@@ -3577,7 +3591,6 @@ window.addEventListener('keydown', (e) => {
         togglePingMode();
         return;
     }
-    if (e.key === 'Escape' && pingMode && activePointerId === null) setPingMode(false);
     if (e.key.toLowerCase() === 'r' && hoveredUnit) showRangeRing(hoveredUnit);
 
     const isPlus = (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd');
@@ -4063,11 +4076,6 @@ table.addEventListener('pointerdown', e => {
         startRulerDrag(e, false);
     }
 }, true);
-table.addEventListener('dblclick', e => {
-    if (e.target.closest('button, input, select, textarea, #piece-controls, .rotation-ring, #deployment-terrain-grip')) return;
-    e.preventDefault();
-    toggleRangeMarker(getTablePointerPosition(e, table.getBoundingClientRect()));
-});
 table.addEventListener('contextmenu', e => e.preventDefault());
 table.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
 document.getElementById('ruler-controls')?.addEventListener('pointerup', event => {
@@ -4145,7 +4153,7 @@ function showBoardPing({ x, y }, remote) {
     setTimeout(() => mark.remove(), 1700);
 }
 
-// Private range markers: double-click the battlefield to drop one, double-click it again to lift it.
+// Private range markers: right-click the battlefield to drop one, right-click it again to lift it.
 function toggleRangeMarker({ x, y }) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
     const hit = nearestRangeMarker({ x, y }, 14 / Math.max(currentScale, 0.1));
@@ -4202,7 +4210,8 @@ function startRulerDrag(e, allowTap) {
     activeTableRect = table.getBoundingClientRect();
     rulerDrag = {
         start: e.altKey ? rulerPoint(e) : snapRulerPoint(rulerPoint(e), true),
-        allowTap, moved: false, previous: rulerPreview
+        allowTap, moved: false, previous: rulerPreview,
+        markerTap: e.button === 2 && !e.target.closest('button, input, select, textarea, #piece-controls, .rotation-ring, #deployment-terrain-grip')
     };
     table.setPointerCapture?.(e.pointerId);
 }
@@ -4473,12 +4482,13 @@ function onPointerUp(e) {
     }
     if (rulerDrag) {
         if (!cancelled) updateRulerDrag(e);
-        const { moved, allowTap, previous } = rulerDrag;
+        const { moved, allowTap, previous, markerTap } = rulerDrag;
         if (cancelled && moved) {
             rulerPreview.mark.remove();
             rulerPreview = previous;
             if (previous) document.getElementById('ruler-draft').appendChild(previous.mark);
         }
+        if (!cancelled && markerTap && !moved) toggleRangeMarker(getTablePointerPosition(e));
         if (!cancelled && allowTap && !moved) {
             const placed = typeof GuidedPlay !== 'undefined' && GuidedPlay.positionForDeployment(getTablePointerPosition(e));
             if (!placed) {

@@ -252,7 +252,7 @@
                             <path d="M4 4h16v16H4zM15 4v16M17.5 8h0M17.5 12h0M17.5 16h0" />
                         </svg></button>
                     <button type="button" id="controls-help-btn" aria-label="Controls and rules"
-                        title="Controls and rules" aria-haspopup="dialog" aria-controls="controls-modal"
+                        title="Controls and rules (?)" aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="controls-modal"
                         onclick="openControlsHelp()"><svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" />
                             <path d="M9.5 9a2.6 2.6 0 1 1 4 2.2c-1.2.8-1.5 1.3-1.5 2.8m0 2.8v.2" />
@@ -305,8 +305,8 @@
                             <g id="board-pings" aria-hidden="true"></g>
                         </svg>
                     </div>
-                    <button type="button" id="board-undo" title="Undo the last reversible step (Z)"
-                        aria-keyshortcuts="Z" hidden>Undo</button>
+                    <button type="button" id="board-undo" title="Undo the last reversible step (Z or Ctrl+Z)"
+                        aria-keyshortcuts="Z Control+Z Meta+Z" hidden>Undo</button>
                     <div id="ruler-controls" role="group" aria-label="Measurements" hidden>
                         <button type="button" id="pin-ruler" onclick="pinRuler()" disabled>Pin ruler</button>
                         <button type="button" id="pin-ruler-follow" onclick="pinRuler(true)" disabled>Pin to
@@ -360,18 +360,19 @@
                                 <li>Select an outlined enemy to see the odds. Select it again to shoot or strike.</li>
                                 <li>With the battlefield focused, use Up/Down to move and Left/Right to turn. Hold Shift
                                     for smaller steps. Use Enter or Space on a focused enemy to target it.</li>
-                                <li>Enter ends the activation. Escape clears a selected order or target.</li>
-                                <li>Right-drag or middle-drag anywhere to measure. On touch, tap Ruler then drag. Keep
+                                <li>Enter ends the activation. Escape steps back one thing at a time: it closes a dialog, then leaves Ping or
+                                    Ruler mode, then clears a chosen order or target, then deselects the unit.</li>
+                                <li>Drag on open ground, or right-drag or middle-drag anywhere (even over units), to measure. On touch, tap Ruler then drag. Keep
                                     dragging past an edge to release the snap, or hold Alt for free placement.</li>
-                                <li>Double-click anywhere on the battlefield to drop a range marker; double-click it
+                                <li>Right-click (without dragging) anywhere on the battlefield to drop a range marker; right-click it
                                     again to remove it. Only you see them, and rulers snap to them.</li>
                                 <li>Pin up to two rulers. Use Pin to units to keep snapped endpoints attached as units
                                     move. If a unit routs, its endpoint stays at the last position. Shift-click units to
                                     compare ranges.</li>
                                 <li>Click Ping or press P, then tap a spot on the battlefield to mark it for both
                                     players.</li>
-                                <li>Press Z to undo steps until a roll, reveal or phase change. Online, undo is
-                                    available during your command window. Press F for full screen.</li>
+                                <li>Press Z (or Ctrl+Z) to undo steps until a roll, reveal or phase change. Online, undo is
+                                    available during your command window. Press F for full screen and ? for this help.</li>
                             </ul>
                         </div>
                     </div>

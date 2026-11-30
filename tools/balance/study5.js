@@ -11,6 +11,7 @@
  *   at least one copy of every tested unit; both sides get that army, and only one side's copies of the tested units carry
  *   the --test stats (--set still changes both sides). The swapped game moves the new stats to the other seat, so the
  *   new side's win rate measures the change itself. Analyse with tools/balance/mirror5.js.
+ * --rules=v5|v53 picks the rules (default v5 = V5.2; v53 = V5.3, no camps).
  * --no-loose-passage switches off the V5.2 loose-formation pass-through (2026-11-29), for comparison runs.
  * Captures every engine event of every action (the engine keeps only the last action's events).
  */
@@ -23,6 +24,8 @@ const flag = (name, dflt) => { const f = process.argv.find(a => a.startsWith(`--
 const first = Number(flag('first', 1)), seeds = Number(flag('seeds', 2)), out = flag('out', ''), level = flag('level', 'normal');
 const mode = flag('mode', 'random'), terrainMode = flag('terrain', 'normal'), armySize = Number(flag('army', 16)), maxRounds = Number(flag('rounds', 30));
 const overrides = flag('set', ''), testSpec = flag('test', ''), csv = flag('csv', path.join(ROOT, 'unit-cards-source.csv'));
+const rules = flag('rules', 'v5'); // v5 = V5.2, v53 = V5.3
+if (!['v5', 'v53'].includes(rules)) throw new Error('--rules must be v5 or v53');
 /** "Unit.Stat=value;..." → { Unit: { Stat: value } } */
 function parseSpec(spec) {
     const ov = {};
@@ -89,7 +92,7 @@ function mirrorSetup(seed, roster) {
 function newGame(seed, set) {
     const units = set.pool.map((u, i) => ({ id: 'u' + i, name: u.name, stats: u.stats, w: SIZE[u.footprint][0], h: SIZE[u.footprint][1],
         x: 70 + (i % 4) * 250, y: (armySize > 12 ? 150 : 190) + Math.floor(i / 4) * (armySize > 12 ? 110 : 140) }));
-    return E.createGame({ units, terrainDeck: set.deck, seed, firstPick: set.firstPick, tileSize: SIZE.L[0], rules: 'v5', loosePassage });
+    return E.createGame({ units, terrainDeck: set.deck, seed, firstPick: set.firstPick, tileSize: SIZE.L[0], rules, loosePassage });
 }
 function toMove(s) {
     if (s.phase === 'draft') return s.draft.picker;
@@ -168,7 +171,7 @@ function play(seed, set, swap) {
     const units = Object.entries(seen).map(([id, u]) => ({ id, name: u.name, owner: u.owner, ...(set.mirror ? { variant: isNew(id) ? 'new' : 'old' } : {}),
         ...get(id), endStrain: s.units.find(x => x.id === id)?.strain ?? 7 }));
     const mirror = set.mirror ? { test: testSpec, newSide: swap ? 'p2' : 'p1' } : undefined;
-    return { seed, swap, mode, terrainMode, level, winner: s.winner || null, rounds: s.round, terrain, bids, masters, rejected, rejectedWhy, mirror, units };
+    return { seed, swap, mode, rules, terrainMode, level, winner: s.winner || null, rounds: s.round, terrain, bids, masters, rejected, rejectedWhy, mirror, units };
 }
 
 const roster = loadRoster(), results = [];
