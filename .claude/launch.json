@@ -1,0 +1,45 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "protosite",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8174"
+      ],
+      "port": 8174,
+      "autoPort": false
+    },
+    {
+      "name": "protosite-2",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8175"
+      ],
+      "port": 8175,
+      "autoPort": false
+    },
+    {
+      "name": "protosite-3",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8176"
+      ],
+      "port": 8176,
+      "autoPort": false
+    },
+    {
+      "name": "protosite-4",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "tools/serve.py",
+        "8177"
+      ],
+      "port": 8177,
+      "autoPort": false
+    }
+  ]
+}

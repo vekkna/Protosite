@@ -1,0 +1,26 @@
+/* Plain landing page: no illustration, no icon.
+   Overrides the illustrated hero in field-interface.css. To bring the art back,
+   remove the <link> to this file in game.html. */
+.menu-bar { justify-content: flex-end; }
+.menu-wordmark { display: none; }
+.campaign-hero {
+    min-height: 0; display: block; border: 0; background: none; overflow: visible;
+    border-bottom: 1px solid var(--field-line);
+}
+.campaign-heading { padding: clamp(28px, 6vw, 72px) 0 clamp(24px, 3.5vw, 40px); max-width: 640px; }
+.campaign-hero h1 { font-size: clamp(48px, 6vw, 84px); letter-spacing: -.03em; margin: 0 0 14px; }
+.campaign-hero p { color: #c9d1c9; max-width: 480px; }
+.setup-grid { margin-top: 28px; }
+@media (max-width: 760px) {
+    .campaign-hero { min-height: 0; }
+    .campaign-heading { padding: 20px 0 22px; }
+    .campaign-hero h1 { font-size: clamp(40px, 11vw, 60px); }
+    .campaign-hero p { max-width: none; }
+    .setup-grid { margin-top: 18px; }
+}
+/* Public version: only V5.2 and V5.3 are offered (game.html marks the group data-only-rules="v5 v53"),
+   and the tagline and rules summary are hidden. */
+.landing-rules [data-rules-choice]:not([data-rules-choice="v5"]):not([data-rules-choice="v53"]) { display: none; }
+.setup-rules .rules-link { color: inherit; }
+.campaign-hero p, #rules-description { display: none; }
+.campaign-hero h1 { margin: 0; }

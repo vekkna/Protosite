@@ -1,325 +1,151 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Seize the Day Wargame</title>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="battle-console.css">
-</head>
+   <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Seize the Day</title>
+      <meta name="description"
+         content="Seize the Day: a two-player tabletop battle game. Publisher sheet, illustrated rulebook and playable browser version.">
+      <link rel="stylesheet"
+         href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap">
+      <style>
+         :root {
+            color-scheme: light dark;
+            --bg: light-dark(#f4f6f5, #111819);
+            --card: light-dark(#ffffff, #182224);
+            --ink: light-dark(#16201f, #e6ece8);
+            --soft: light-dark(#4a5856, #a9b7b3);
+            --rule: light-dark(#d6dddb, #2a3a3d);
+            --head: light-dark(#12262a, #e6ece8);
+            --accent: light-dark(#2f6b5e, #7fc4b2);
+         }
 
-<body>
-    <!-- Landing Screen -->
-    <div id="landing-screen" class="landing-screen">
-        <div class="landing-card">
-            <span class="landing-kicker">Tabletop Sandbox</span>
-            <h1 class="landing-title">SEIZE THE DAY</h1>
-            <p class="landing-subtitle">A two-player tactical wargame of positioning, timing, and initiative.</p>
+         * {
+            box-sizing: border-box;
+         }
 
-            <div class="landing-grid">
-                <div class="landing-option host-option">
-                    <span class="option-badge badge-p1">Player 1</span>
-                    <h3>Host Battle</h3>
-                    <p>Create a game room and get a 4-letter code to share with your opponent.</p>
-                    <button id="landing-host-btn" class="btn-blue landing-action-btn" onclick="hostGameFromLanding()">Host New Game</button>
-                </div>
+         body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font: 17px/1.55 'Source Sans 3', system-ui, sans-serif;
+         }
 
-                <div class="landing-option join-option">
-                    <span class="option-badge badge-p2">Player 2</span>
-                    <h3>Join Battle</h3>
-                    <p>Enter the 4-letter game code from your opponent.</p>
-                    <form class="join-input-group" onsubmit="event.preventDefault(); joinGameFromLanding()">
-                        <input type="text" id="landing-join-code" maxlength="4" placeholder="Room code" aria-label="Room code" minlength="4" required autocomplete="off" spellcheck="false">
-                        <button id="landing-join-btn" class="btn-blue landing-action-btn">Join</button>
-                    </form>
-                </div>
-            </div>
+         main {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: clamp(32px, 7vw, 72px) 16px 64px;
+         }
 
-            <!-- Active Battles List -->
-            <div id="landing-active-games" class="landing-active-games" style="display: none;">
-                <div class="active-games-header">
-                    <h3>Active Battles</h3>
-                    <span class="active-games-hint">Resume to reconnect</span>
-                </div>
-                <div class="active-games-list" id="active-games-list"></div>
-            </div>
-        </div>
-    </div>
+         header {
+            max-width: 640px;
+            margin-bottom: 40px;
+         }
 
-    <div id="container" style="display: none;">
-        <div class="sidebar" id="left-sidebar" role="complementary" aria-label="Battle controls">
-            <div class="battle-console-title">Seize the Day<span>Field headquarters</span></div>
-            <!-- Player Identity & Room Card -->
-            <div id="player-banner" class="player-banner">
-                <div class="player-banner-top" id="player-banner-top">
-                    <button id="toggle-room-code-btn" type="button" class="hosting-toggle" onclick="toggleRoomCodeArea()" aria-controls="room-code-area" aria-expanded="false" aria-label="Show hosting info" title="Show hosting info"><span class="tuck-chevron" aria-hidden="true">▾</span></button>
-                    <div class="player-role-badge badge-p1" id="player-role-badge">Player 1</div>
-                    <button id="fullscreen-btn" type="button" class="btn-grey" onclick="toggleFullscreen()">Full Screen</button>
-                </div>
-                <div id="room-code-area" class="room-code-area">
-                    <div class="room-code-badge" id="room-code-badge">
-                        <span id="room-code-text">Code: ----</span>
-                        <button id="copy-room-link-btn" class="btn-copy-sm" onclick="event.stopPropagation(); copyRoomLink()" title="Copy invite link">Copy Link</button>
-                    </div>
-                    <div id="network-status" class="network-status">Waiting for opponent...</div>
-                <footer class="game-menu-footer"><button id="exit-game-btn" type="button" class="btn-grey" onclick="exitToLanding()">Main menu</button><span>Your battle is saved for resuming.</span></footer>
-                </div>
+         h1 {
+            font-size: clamp(36px, 6vw, 52px);
+            line-height: 1.05;
+            margin: 0 0 12px;
+            color: var(--head);
+         }
 
-            </div>
+         .lede {
+            margin: 0;
+            color: var(--soft);
+            font-size: 19px;
+         }
 
-            <div class="battle-console-grid">
-            <div class="battle-command-column">
-            <section class="display-options" aria-label="Battlefield display">
-                <div id="landscape-notice">
-                    <strong>Best played in landscape</strong>
-                    <p id="landscape-help" role="status">Rotate your device sideways. If it stays upright, enable auto-rotate or turn off orientation lock.</p>
-                    <button id="landscape-btn" type="button" class="btn-grey" onclick="requestLandscape()" hidden>Landscape + Full Screen</button>
-                </div>
-                <p id="display-help" role="status">Full screen gives the battlefield more room.</p>
-            </section>
+         .links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+         }
 
-            <section id="terrain-section" aria-label="Terrain deployment">
-                <h3>Terrain</h3>
-                <p class="sidebar-description">Drag the revealed card onto the field.</p>
-                <div id="terrain-card" class="palette-item terrain-deck-card is-empty"
-                    onpointerdown="playTerrainCard(event)" oncontextmenu="event.preventDefault()" role="button" aria-disabled="true"
-                    aria-label="Terrain deck empty. Start a new battle to create a terrain deck.">
-                    <span class="terrain-card-kicker">Revealed Card</span>
-                    <span id="terrain-card-title" class="palette-title">Deck Empty</span>
-                    <span id="terrain-card-note" class="palette-note">All terrain drawn</span>
-                </div>
-                <p id="terrain-deck-count" class="terrain-deck-info"></p>
-                <p id="terrain-draw-status" class="terrain-deck-info" role="status" aria-live="polite"></p>
-            </section>
+         .link {
+            display: flex;
+            flex-direction: column;
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: 10px;
+            overflow: hidden;
+            color: inherit;
+            text-decoration: none;
+            transition: border-color .15s, transform .15s;
+         }
 
-            <!-- Draft Pick Notice -->
-            <div id="draft-notice-banner" class="draft-notice-banner">
-                <span class="draft-notice-kicker">Deployment Draft</span>
-                <p id="draft-notice-text">Preparing draft...</p>
-            </div>
+         .link:hover,
+         .link:focus-visible {
+            border-color: var(--accent);
+            transform: translateY(-2px);
+         }
 
-            <!-- Top Left Bids & Turn Section -->
-            <section id="bidding-turn-panel" class="bidding-turn-panel" aria-label="Bidding and Turn Management">
-                <div id="bidding-zone" class="bidding-zone">
-                    <p id="round-status" class="round-status" aria-live="polite">Round 1 · Initiative</p>
-                    <h3 id="bidding-header-kicker">Initiative bid</h3>
-                    <div class="bid-cards-row">
-                        <div class="bid-card my-bid-card">
-                            <label class="bid-card-label" for="my-bid-input">Your bid</label>
-                            <form id="bid-input-wrap" class="bid-input-wrap" onsubmit="event.preventDefault(); lockLocalBid()">
-                                <div class="bid-number-field">
-                                    <input type="number" id="my-bid-input" min="1" max="6" step="1" value="1" aria-label="Your initiative bid">
-                                    <div class="bid-step-buttons">
-                                        <button type="button" class="btn-grey" onclick="adjustLocalBid(1)" aria-label="Increase initiative bid">▲</button>
-                                        <button type="button" class="btn-grey" onclick="adjustLocalBid(-1)" aria-label="Decrease initiative bid">▼</button>
-                                    </div>
-                                </div>
-                                <button id="lock-bid-btn" type="submit" class="btn-blue btn-sm">Set bid</button>
-                            </form>
-                            <div id="bid-locked-wrap" class="bid-locked-wrap" style="display: none;">
-                                <span id="my-locked-bid-val" class="locked-val">1</span>
-                                <button class="btn-grey btn-xs" onclick="unlockLocalBid()">Edit</button>
-                            </div>
-                        </div>
+         .link img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-bottom: 1px solid var(--rule);
+         }
 
-                        <div class="bid-card opponent-bid-card">
-                            <span class="bid-card-label">Opponent</span>
-                            <div id="opponent-bid-status" class="opponent-bid-status">
-                                <span id="opponent-status-dot" class="status-dot"></span>
-                                <span id="opponent-bid-text">Waiting...</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="bid-action-row">
-                    <p id="bidding-help" class="field-help" aria-live="polite">Set your bid, then reveal when both players are ready.</p>
-                    <button id="reveal-bids-btn" class="btn-gold" onclick="triggerRevealBids()" disabled>Reveal Bids</button>
-                    </div>
-                </div>
+         .link div {
+            padding: 16px 18px 20px;
+         }
 
-                <!-- Turn Sequence Zone (shown once revealed) -->
-                <div id="turn-zone" class="turn-zone" style="display: none;">
-                    <div id="master-tactician-banner" class="master-tactician-banner">
-                        <span class="mt-crown">👑</span>
-                        <div class="mt-details">
-                            <strong id="mt-player-label">P1 is Master Tactician</strong>
-                            <span id="mt-bids-summary" class="mt-bids-summary">P1: 2 · P2: 4</span>
-                        </div>
-                    </div>
+         .link h2 {
+            margin: 0 0 4px;
+            font-size: 22px;
+            color: var(--head);
+         }
 
-                    <div class="turn-status-card">
-                        <span id="turn-phase-label" class="turn-phase-kicker">First command window</span>
-                        <h4 id="current-turn-title">Master Tactician's 1st Turn</h4>
-                        <p id="turn-help" class="field-help" aria-live="polite"></p>
-                        <button id="pass-turn-btn" class="btn-blue pass-btn" onclick="handlePassTurn()">Pass</button>
-                    </div>
-                </div>
-            </section>
+         .link p {
+            margin: 0;
+            color: var(--soft);
+         }
 
+         .link .go {
+            display: inline-block;
+            margin-top: 12px;
+            font-weight: 600;
+            color: var(--accent);
+         }
+      </style>
+   </head>
 
-
-
-            <!-- Battle Tools: Dice Roller -->
-            <section class="battle-tools-section">
-                <span class="sidebar-kicker">Dice Roller</span>
-                <div class="dice-controls">
-                    <div class="dice-count-field">
-                        <label for="dice-count">Number of d6</label>
-                        <div class="dice-count-adjuster">
-                            <button type="button" class="btn-grey dice-step-button" onclick="adjustDiceCount(-1)"
-                                aria-label="Decrease number of dice">−</button>
-                            <input type="number" id="dice-count" value="2" min="1" max="20" onchange="normalizeDiceCount()">
-                            <button type="button" class="btn-grey dice-step-button" onclick="adjustDiceCount(1)"
-                                aria-label="Increase number of dice">+</button>
-                        </div>
-                    </div>
-                    <button id="dice-btn" class="btn-blue" onclick="rollDice()">Roll</button>
-                </div>
-                <div id="dice-roll-card" class="dice-roll-card" role="status" aria-label="Dice roll result" aria-live="polite" aria-atomic="true">
-                    <div id="dice-values" class="dice-values">
-                        <span class="die-face empty">-</span>
-                    </div>
-                </div>
-            </section>
-            </div>
-            <div class="battle-reference-column">
-            <details class="battle-extras" id="unit-profile-details" open>
-                <summary>Profiles &amp; help</summary>
-                <div id="stats-panel">
-                    <h3>Unit profile</h3>
-                    <div id="stats-content">
-                        <span class="stats-empty">Hover over or select a unit to inspect its profile.</span>
-                    </div>
-                </div>
-                <details class="help-section">
-                    <summary>Help &amp; display</summary>
-                    <div class="sidebar-btn-row">
-                        <button id="controls-help-btn" type="button" class="btn-grey" onclick="openControlsHelp()"
-                            aria-haspopup="dialog" aria-controls="controls-modal">Controls</button>
-                        <button class="btn-grey" onclick="openRulebook()">Rulebook</button>
-                    </div>
-                </details>
-
-            </details>
-            <!-- Command Staging Zone (to the left of the battlefield) -->
-            <section id="command-staging-panel" class="command-staging-panel">
-                <span class="sidebar-kicker">Command Markers</span>
-                <p class="staging-hint">Drag onto your units</p>
-
-                <div class="command-group" id="your-commands-group">
-                    <div class="command-group-header">
-                        <span class="command-group-title">Your commands</span>
-                    </div>
-                    <div id="your-command-tray" class="command-tray">
-                        <span class="tray-placeholder">Reveal bids to show commands.</span>
-                    </div>
-                </div>
-
-                <div class="command-group" id="opp-commands-group">
-                    <div class="command-group-header">
-                        <span class="command-group-title">Opponent's commands</span>
-                    </div>
-                    <div id="opp-command-tray" class="command-tray">
-                        <span class="tray-placeholder">Reveal bids to show commands.</span>
-                    </div>
-                </div>
-
-                <div id="command-tray" style="display: none;"></div>
-            </section>
-
-
-
-
-            </div>
-            </div>
-        </div>
-        <div id="sidebar-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize battle controls" aria-valuemin="208" aria-valuemax="720" aria-valuenow="420" tabindex="0" title="Drag to resize. Use arrow keys to adjust. Double-click to restore automatic width."><span></span></div>
-        <div id="table-container">
-            <div id="game-table">
-                <div id="deployment-zone-top" class="deployment-zone deployment-zone-top" aria-hidden="true"></div>
-                <div id="deployment-zone-bottom" class="deployment-zone deployment-zone-bottom" aria-hidden="true"></div>
-                <div id="unit-tooltip" aria-hidden="true"></div>
-                <div id="angle-indicator" aria-hidden="true"></div>
-                <div id="remote-angle-indicator" class="angle-indicator remote" aria-hidden="true"></div>
-                <div id="piece-controls" role="toolbar" aria-label="Selected piece controls" aria-hidden="true">
-                    <div class="piece-control-row">
-                        <button type="button" class="btn-grey" data-rotate-step="-5"
-                            aria-label="Rotate left 5 degrees">-5</button>
-                        <span id="piece-angle">0 deg</span>
-                        <button type="button" class="btn-grey" data-rotate-step="5"
-                            aria-label="Rotate right 5 degrees">+5</button>
-                    </div>
-                </div>
-                <svg id="ui-layer">
-                    <line id="measure-line" x1="0" y1="0" x2="0" y2="0" />
-                    <text id="measure-text" x="0" y="0">0"</text>
-                    <line id="remote-measure-line" x1="0" y1="0" x2="0" y2="0" />
-                    <text id="remote-measure-text" x="0" y="0">0"</text>
-                </svg>
-            </div>
-        </div>
-    </div>
-    <div id="controls-modal" class="modal-overlay" onclick="closeControlsHelp()" aria-hidden="true">
-        <div class="modal-content controls-modal-content" role="dialog" aria-modal="true"
-            aria-labelledby="controls-modal-title" onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <h2 id="controls-modal-title">Field Controls</h2>
-                <button class="btn-grey" onclick="closeControlsHelp()" aria-label="Close field controls">X</button>
-            </div>
-            <div class="modal-body controls-modal-body">
-                <div id="controls-hint">
-                    <div class="controls-group mouse-only">
-                        <span class="controls-group-label">Mouse and Keyboard</span>
-                        <ul class="controls-help-list">
-                            <li>Lock your bid, and reveal when both players are ready.</li>
-                            <li>Drag command circles onto units to activate them.</li>
-                            <li>Pass to advance the turn between Master Tactician and Player X.</li>
-                            <li>Drag a unit or terrain to move it.</li>
-                            <li>Drag on the battlefield to measure distance.</li>
-                            <li>Drag the circle around a selected piece to rotate it.</li>
-                            <li>Shift-click units to compare their ranges. Click empty battlefield space or press Escape to clear.</li>
-                            <li>+/- over a unit changes strain.</li>
-                            <li>Z or Ctrl+Z undoes the last change.</li>
-                            <li>F toggles full screen.</li>
-                        </ul>
-                    </div>
-                    <div class="controls-group touch-only">
-                        <span class="controls-group-label">Touch</span>
-                        <ul class="controls-help-list">
-                            <li>Drag units or terrain with one finger.</li>
-                            <li>Long-press a unit to select multiple ranges, then tap units to add or remove them. Tap empty battlefield space to clear.</li>
-                            <li>Drag command circles onto units.</li>
-                            <li>Select a piece to show movement controls.</li>
-                            <li>Use Pass to advance the round’s turns.</li>
-                            <li>Drag the circle around a selected piece to rotate; use +/- to adjust strain.</li>
-                            <li>Drag empty battlefield space to measure distance.</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div id="rulebook-modal" class="modal-overlay" onclick="closeRulebook()" aria-hidden="true">
-        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="rulebook-modal-title"
-            onclick="event.stopPropagation()">
-            <div class="modal-header">
-                <h2 id="rulebook-modal-title" style="margin:0; color:#fff;">Rulebook</h2>
-                <button class="btn-grey" onclick="closeRulebook()" style="padding: 5px 10px;"
-                    aria-label="Close rulebook">X</button>
-            </div>
-            <div class="modal-body">
-                <iframe id="rulebook-frame"
-                    src="https://docs.google.com/document/d/e/2PACX-1vT27U3ta_RW1zr49tuN6ZYf7C0zcRTjWr7VAr7s3VFPS_riND2yITD7B_va60_DHeo9k4cdu-Va8wPV/pub?embedded=true"
-                    style="width:100%; height:100%; border:none;">
-                </iframe>
-            </div>
-        </div>
-    </div>
-    <script src="command-tracker.js"></script>
-    <script src="unit-artwork.js"></script>
-    <script src="app.js"></script>
-</body>
+   <body>
+      <main>
+         <header>
+            <h1>Seize the Day</h1>
+            <p class="lede">A two-player tabletop battle game. Short rules, units are cards, armies are built on the
+               fly.</p>
+         </header>
+         <nav class="links" aria-label="Seize the Day pages">
+            <a class="link" href="pitch/index.html">
+               <img src="pitch/img/draft-pick.webp" alt="" loading="lazy">
+               <div>
+                  <h2>Overview</h2>
+                  <p>Short overview of main features.</p>
+                  <span class="go">Read</span>
+               </div>
+            </a>
+            <a class="link" href="rulebook/index.html">
+               <img src="rulebook/img/charge-front.webp" alt="" loading="lazy">
+               <div>
+                  <h2>Rulebook</h2>
+                  <p>About 2000 words.</p>
+                  <span class="go">Read</span>
+               </div>
+            </a>
+            <a class="link" href="game.html">
+               <img src="rulebook/img/battlefield.webp" alt="" loading="lazy">
+               <div>
+                  <h2>Play in your browser</h2>
+                  <p>Play against the AI or a friend online.</p>
+                  <span class="go">Play</span>
+               </div>
+            </a>
+         </nav>
+      </main>
+   </body>
 
 </html>

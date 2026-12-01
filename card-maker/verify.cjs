@@ -21,23 +21,56 @@ process.on('exit',()=>server.kill());
  await page.waitForFunction(()=>document.getElementById('blue').width===1760);
  await fs.mkdir(path.join(__dirname,'test-output'),{recursive:true});
  await page.screenshot({path:path.join(__dirname,'test-output','studio.png'),fullPage:true});
- await page.getByRole('button',{name:'Heavy Cavalry SN'}).click();
+ await page.getByRole('button',{name:'Heavy Cavalry P'}).click();
  await page.waitForFunction(()=>document.getElementById('blue').width===1260);
- if(await page.locator('#blue').getAttribute('class')!=='portrait')throw Error('SN must be portrait');
+ if(await page.locator('#blue').getAttribute('class')!=='portrait')throw Error('P must be portrait');
+ const frameEdges=await page.evaluate(()=>['blue','orange'].map(colour=>{
+  const canvas=document.getElementById(colour);
+  const {width,height}=canvas;
+  const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+  let top=height,bottom=-1;
+  for(let i=0;i<data.length;i+=4){
+   const ink=colour==='blue'?data[i+2]-data[i]:data[i]-data[i+1];
+   if(ink<=40)continue;
+   const y=Math.floor(i/(4*width));
+   top=Math.min(top,y);bottom=y;
+  }
+  return [top,bottom];
+ }));
+ const [blueEdges,orangeEdges]=frameEdges;
+ if(blueEdges[1]<0||orangeEdges[1]<0||blueEdges.some((edge,i)=>Math.abs(edge-orangeEdges[i])>2)){
+  throw Error('Portrait frame edges do not match: '+JSON.stringify(frameEdges));
+ }
  await page.getByLabel('Speed · wing').fill('17');
  await page.reload();await page.waitForFunction(()=>document.querySelectorAll('.unit').length===13);
- await page.getByRole('button',{name:'Heavy Cavalry SN'}).click();
+ await page.getByRole('button',{name:'Heavy Cavalry P'}).click();
  if(await page.getByLabel('Speed · wing').inputValue()!=='17')throw Error('Edit was not saved');
  await page.getByRole('button',{name:'Reset unit'}).click();
  if(await page.getByLabel('Speed · wing').inputValue()!=='10')throw Error('Reset did not restore source');
  for(const [symbol,variant] of [['0','zero']]) {
   const drawn=await page.evaluate(async()=>{
-   const recorded=[],original=CanvasRenderingContext2D.prototype.fillText;
-   CanvasRenderingContext2D.prototype.fillText=function(text,...args){recorded.push(text);return original.call(this,text,...args);};
-   try{await renderCard(unitAt(0),'blue');}finally{CanvasRenderingContext2D.prototype.fillText=original;}
-   return recorded.slice(-6);
+   const results=[],original=CanvasRenderingContext2D.prototype.fillText;
+   for(const ranged of ['-','0/0','0/24','4/0','3*/18']){
+    const recorded=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){recorded.push(text);return original.call(this,text,...args);};
+    try{await renderCard({...unitAt(0),Ranged:ranged},'blue');}finally{CanvasRenderingContext2D.prototype.fillText=original;}
+    results.push(recorded.slice(-4));
+   }
+   return results;
   });
-  if(JSON.stringify(drawn)!==JSON.stringify(['5','0','6',symbol,symbol,'5']))throw Error('Empty stats changed valid stats: '+drawn);
+  const expected=['-/-','-/-','-/24','4/-','3*/18'].map(ranged=>['5/0','6',ranged,'5']);
+  if(JSON.stringify(drawn)!==JSON.stringify(expected))throw Error('Incorrect Shooting or Range display: '+JSON.stringify(drawn));
+  const marked=await page.evaluate(async()=>{
+   const results=[],original=CanvasRenderingContext2D.prototype.fillText;
+   for(const [footprint,speed,def,drill] of [['P','14','3','3'],['P','14','3*','3'],['L','7*','4*','4'],['L','7*','4','4']]){
+    const drawn=[];
+    CanvasRenderingContext2D.prototype.fillText=function(text,...args){drawn.push(text);return original.call(this,text,...args);};
+    try{await renderCard({...unitAt(0),Footprint:footprint,Speed:speed,Def:def,Drill:drill},'blue');}finally{CanvasRenderingContext2D.prototype.fillText=original;}
+    results.push([drawn.at(-4),drawn.at(-1)]);
+   }
+   return results;
+  });
+  if(JSON.stringify(marked)!==JSON.stringify([['14/3','3'],['14/3','3*'],['7*/4','4*'],['7*/4','4']]))throw Error('Incorrect Pace or Defence asterisks: '+JSON.stringify(marked));
   const [variantDownload]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export all · ZIP'}).click()]);
   if(!variantDownload.suggestedFilename().includes(variant))throw Error('Export filename is missing variant');
   await variantDownload.saveAs(path.join(__dirname,'test-output',variantDownload.suggestedFilename()));
@@ -47,14 +80,14 @@ process.on('exit',()=>server.kill());
   }
  }
  await page.reload();await page.waitForFunction(()=>document.querySelectorAll('.unit').length===13);
- await page.getByRole('button',{name:'Heavy Cavalry SN'}).click();
+ await page.getByRole('button',{name:'Heavy Cavalry P'}).click();
  const [download] = await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export all · ZIP'}).click()]);
  await download.saveAs(path.join(__dirname,'test-output','all-unit-cards.zip'));
  for(const colour of ['blue','orange']) {
   const png=await page.locator('#'+colour).evaluate(c=>cardTestPNG(c));
   await fs.writeFile(path.join(__dirname,'test-output','heavy-cavalry-'+colour+'.png'),Buffer.from(png,'base64'));
  }
- await page.getByRole('button',{name:'Heavy Infantry SW'}).click();
+ await page.getByRole('button',{name:'Heavy Infantry L'}).click();
  await page.waitForFunction(()=>document.getElementById('blue').width===1760);
  for(const colour of ['blue','orange']) {
   const png=await page.locator('#'+colour).evaluate(c=>cardTestPNG(c));
@@ -63,7 +96,7 @@ process.on('exit',()=>server.kill());
  await page.setViewportSize({width:390,height:844});
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Mobile layout overflows');
  if(errors.length)throw Error(errors.join('\n'));
- console.log('PASS: 13 units; SN/SW layouts; persistent edits; reset; all-card ZIP; mobile width; no browser errors.');
+ console.log('PASS: 13 units; P/L layouts; persistent edits; reset; all-card ZIP; mobile width; no browser errors.');
  await browser.close();
  server.kill();
 })().catch(e=>{console.error(e);process.exit(1);});

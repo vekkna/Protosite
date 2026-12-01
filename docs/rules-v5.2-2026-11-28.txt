@@ -1,0 +1,16 @@
+V5.2 change, as given by the designer in chat on 2026-11-28. V5.2 is identical to V5.1
+(docs/rules-v5.1-2026-11-27.txt and docs/rules-doc-2026-11-27.txt, plus the rulings recorded in GUIDED-PLAY.md)
+except for step 3 of Activating Units, which becomes:
+
+3. If the unit is not engaged, choose one:
+   1. Charge
+   2. March, Shoot or both, in either order (a unit can only Shoot if it has a Shoot value). A unit that Marches and
+      Shoots in the same activation must finish one completely before starting the other. It doesn't gain the extra
+      pivot for not moving.
+
+How the app reads it (engine.js, canShootNow):
+- Shoot then March: the unit may March afterwards (moves and pivots, Mobility pivots only) but not Charge; a forward
+  move stops just short of any enemy.
+- March then Shoot: any moves and pivots first; shooting ends the March even if Pace or pivots are left.
+- A unit that used the extra pivot for not moving can't Shoot; a unit that has shot gets no extra pivot.
+- A Charge or a Withdraw can't be combined with a Shoot.
