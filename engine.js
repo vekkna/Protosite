@@ -31,6 +31,20 @@ const SeizeEngine = (() => {
         swamp:    { impassable: true },
         field:    { slowing: true }
     };
+    // The 16 double-sided terrain tiles (2026-11-30). 'x' = open ground. 17 feature faces of 32, so 16 tiles
+    // face up show 8.5 features on average (sd ~1.8). Hills and forest 4 faces each; field, swamp, mountain 3.
+    const TERRAIN_TILES = [
+        ['hills', 'forest'], ['field', 'swamp'],
+        ...Array(3).fill(['hills', 'x']), ...Array(3).fill(['forest', 'x']), ...Array(3).fill(['mountain', 'x']),
+        ...Array(2).fill(['field', 'x']), ...Array(2).fill(['swamp', 'x']),
+        ['x', 'x']
+    ];
+    /** Shuffle the tiles, each with a random side up; the face-up types of the top n (default all) as the deck. */
+    function shuffledTerrainDeck(random = Math.random, n = TERRAIN_TILES.length) {
+        const deck = TERRAIN_TILES.map(t => t[random() < 0.5 ? 0 : 1]);
+        for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+        return deck.slice(0, n);
+    }
     const other = p => (p === 'p1' ? 'p2' : 'p1');
     const label = p => (p === 'p1' ? 'Player 1' : 'Player 2');
     /** Copy of a state that `apply` may mutate. Terrain pieces are never changed in place, so they are shared. */
@@ -1546,7 +1560,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

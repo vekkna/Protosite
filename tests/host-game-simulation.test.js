@@ -105,6 +105,7 @@ test('E2E Simulation: Clicking Host New Game transitions screen and spawns 16 un
     // Load command tracker
     const CommandTracker = require('../command-tracker');
     global.CommandTracker = CommandTracker;
+    global.SeizeEngine = require('../engine'); // loaded before app.js in game.html
 
     // Load app.js code in this context
     const appCode = fs.readFileSync('app.js', 'utf8');

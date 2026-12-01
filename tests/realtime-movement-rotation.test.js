@@ -112,6 +112,7 @@ test('Real-time unit movement and rotation streaming over network', () => {
 
     const CommandTracker = require('../command-tracker');
     global.CommandTracker = CommandTracker;
+    global.SeizeEngine = require('../engine'); // loaded before app.js in game.html
 
     const appCode = fs.readFileSync('app.js', 'utf8');
     const fn = new Function(appCode);

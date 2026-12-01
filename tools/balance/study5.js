@@ -6,7 +6,7 @@
  * Each seed is played twice with the two armies swapped between the sides (same pool, deck and assignment).
  * mode=random: each side's units are a random half of the pool, picked in random order (the AI still places the
  *   terrain and deploys); this is the unbiased test of unit strength. mode=draft: the AI drafts as in a real game.
- * terrain: normal = 5 types x2 + 10 blanks, shuffled (about 8 tiles in 16); open = 3 tiles; dense = 14 tiles.
+ * terrain: normal = the 16 double-sided tiles (E.TERRAIN_TILES), random side up (8.5 features in 16 on average); open = 3 tiles; dense = 14 tiles.
  * mode=mirror --test="Unit.Stat=value;...": a same-army test of a stat change. Each seed draws one 8-card army that holds
  *   at least one copy of every tested unit; both sides get that army, and only one side's copies of the tested units carry
  *   the --test stats (--set still changes both sides). The swapped game moves the new stats to the other seat, so the
@@ -56,7 +56,7 @@ function loadRoster() {
 }
 function deckFor(rnd, n) {
     const types = ['forest', 'hills', 'field', 'swamp', 'mountain'];
-    if (terrainMode === 'normal') return shuffle([...types.flatMap(t => [t, t]), ...Array(10).fill('x')], rnd).slice(0, n);
+    if (terrainMode === 'normal') return E.shuffledTerrainDeck(rnd, n);
     const tiles = terrainMode === 'open' ? 3 : 14;
     const chosen = shuffle(types.flatMap(t => [t, t, t]), rnd).slice(0, tiles);
     return shuffle([...chosen, ...Array(n - tiles).fill('x')], rnd);

@@ -633,6 +633,15 @@ Run log
   `tools/selfplay.js`: --verbose prints how each game was won; `name@level` plays a frozen AI at another level
   (`v14@normal`); DUMP=<file> saves the state when a player makes no progress. `.claude/launch.json` gained
   `protosite-3` (port 8176). No rulebook pictures for camps yet.
+- 2026-11-30: Terrain deck is now the 16 double-sided tiles (designer's spec): `E.TERRAIN_TILES` and
+  `E.shuffledTerrainDeck(random, n)` in engine.js, used by app.js `createShuffledTerrainDeck`, tools/selfplay.js and
+  study5.js `--terrain=normal`. Tiles: hills|forest, field|swamp, 3x hills|open, 3x forest|open, 3x mountain|open,
+  2x field|open, 2x swamp|open, 1x open|open. Each is shuffled with a random side up; only the top face matters.
+  17 feature faces of 32: 8.5 features in a 16-unit game (sd 1.8, ~5-12), 6.4 with 12 units; hills and forest
+  slightly commoner (designer asked). A measured check found every drawn tile could be placed (60 AI drafts of an
+  all-feature 16-tile deck), so placement failures don't lower the count. Balance results from before this date used
+  the old deck (10 features + 10 blanks, cut to the army size). The three UI tests that eval app.js now set
+  `global.SeizeEngine`, as game.html loads engine.js first.
 - 2026-11-29: Experimental V5.3 (`rules: 'v53'`, landing button "V5.3" next to V5.2; index.html now marks the group
   `data-only-rules="v5 v53"` and guided-play.js keeps the remembered choice if it is listed). Designer, in chat: a Charge
   just ends its move on contact (no align, slide or pivot); a Withdraw is a plain March out of contact, any way the
@@ -653,7 +662,7 @@ Run log
   Deployment: the picked unit stays outlined and glows, the rest of the undrafted pool fades (`gp-has-pick`); the playable terrain tile pulses
   (glow only under prefers-reduced-motion, which this machine's browser reports).
   Landing page "Units" choice, 12 or 16 (`GuidedPlay.setArmySize` / `armySize()`, localStorage `seize-the-day-army-size`): sets the
-  draft pool in `createDefaultUnits` and the terrain deck length in `createShuffledTerrainDeck` (app.js). Headless tools still use 12.
+  draft pool in `createDefaultUnits` and the terrain deck length in `createShuffledTerrainDeck` (app.js; the top 12 of the 16 tiles with 12 units). Headless tools still use 12.
   Defeat rule (all variants): a side loses when down to 3 units or half its starting size, whichever is lower
   (`E.routsToLose`; 6 a side: 3 routs, as before; 8 a side: 5 routs). AI and the "routed x / y" display use it; rules pages updated.
   Bid buttons: a grid, fewest rows of at most 7, as even as possible.
@@ -1017,7 +1026,7 @@ Stats synced from the sheet first (`node tools/sync-stats.js`: Lancers Drill 2 -
 
 Tools (new): `tools/balance/study5.js` (V5.2, 16-card games, 8 a side; `--mode=random` gives each side a random half of
 the pool, picked in random order, with the AI placing terrain and deploying; `--mode=draft` lets the AI draft; every
-seed is played twice with the armies swapped; `--terrain=normal|open|dense` = ~8 / 3 / 14 tiles; `--set="Unit.Stat=v"`
+seed is played twice with the armies swapped; `--terrain=normal|open|dense` = ~8.5 (the 16 double-sided tiles) / 3 / 14 tiles; `--set="Unit.Stat=v"`
 overrides), `tools/balance/run5.js` (parallel chunks, skips finished chunks, so a stopped run resumes),
 `tools/balance/analyse5.js runs5 <tag> [--pairs]` (logistic regression of the winner on unit-count difference; "lift" =
 win-rate points for one copy instead of an average card, SE from the contrast, checked by a seed bootstrap; plus rout %,

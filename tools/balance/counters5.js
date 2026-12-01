@@ -15,7 +15,7 @@ const C={
  bows:['Archers','Longbowmen','Mounted Archers'],
  foot:['Infantry','Spears','Halberds','Heavy Infantry','Pike Phalanx','Fanatics','Light Infantry'],
  cav:['Cavalry','Heavy Cavalry','Lancers','Light Cavalry','Chariots'],
- AP:['Halberds','Lancers','Fanatics','Crossbows','Handgunners','Bombard','War Wagon'],
+ AP:['Halberds','Lancers','Fanatics','Crossbows','Bombard','War Wagon'],
  APmelee:['Halberds','Lancers','Fanatics'],
  highDef:['Infantry','Spears','Heavy Infantry','Heavy Cavalry','Pike Phalanx','War Wagon'],
  ...Object.fromEntries(['Archers','Infantry','Cavalry','Halberds','Spears','Heavy Infantry','Longbowmen','Light Cavalry','Lancers','Pike Phalanx','Crossbows'].map(n=>[n,[n]])),

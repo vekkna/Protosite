@@ -127,6 +127,7 @@ test('E2E UI Simulation: board controls, commands, deployment and challenger per
     global.cancelAnimationFrame = () => {};
     global.Papa = { parse: () => {} };
     global.CommandTracker = require('../command-tracker');
+    global.SeizeEngine = require('../engine'); // loaded before app.js in game.html
 
     // Load app.js
     const appCode = fs.readFileSync('app.js', 'utf8');

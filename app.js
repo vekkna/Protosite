@@ -1027,8 +1027,8 @@ const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Heavy Cavalry", Speed: "12", Drill: "0", Melee: "7", Ranged: "-", Def: "6", Footprint: "P", Quantity: "2" },
     { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "2", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
-    { Unit: "Mounted Archers", Speed: "10", Drill: "2", Melee: "1", Ranged: "3/10", Def: "3", Footprint: "P", Quantity: "2" },
-    { Unit: "Handgunners", Speed: "4", Drill: "1", Melee: "1", Ranged: "5*/8", Def: "3", Footprint: "L", Quantity: "1" },
+    { Unit: "Mounted Archers", Speed: "10", Drill: "2", Melee: "1", Ranged: "3/8", Def: "3", Footprint: "P", Quantity: "2" },
+    { Unit: "Blinderbusses", Speed: "4", Drill: "1", Melee: "1", Ranged: "6/8", Def: "3", Footprint: "L", Quantity: "1" },
     { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "3", Footprint: "L", Quantity: "1" },
     { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/24", Def: "2", Footprint: "P", Quantity: "1" },
     { Unit: "Volley Gun", Speed: "2", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
@@ -3332,17 +3332,9 @@ function createLongSideDeploymentUnits() {
 
 // --- TERRAIN GENERATION ---
 function createShuffledTerrainDeck() {
-    const deck = [
-        ...TERRAIN_TYPES.flatMap(type => [type, type]),
-        ...Array(10).fill(TERRAIN_NO_FEATURE_CARD)
-    ];
-
-    for (let i = deck.length - 1; i > 0; i--) {
-        const swapIndex = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[swapIndex]] = [deck[swapIndex], deck[i]];
-    }
-
-    return typeof GuidedPlay !== 'undefined' ? deck.slice(0, GuidedPlay.armySize()) : deck;
+    // 16 double-sided tiles, shuffled with a random side up (SeizeEngine.TERRAIN_TILES).
+    const size = typeof GuidedPlay !== 'undefined' ? GuidedPlay.armySize() : undefined;
+    return SeizeEngine.shuffledTerrainDeck(Math.random, size);
 }
 
 function getTerrainCardLabel(cardType) {

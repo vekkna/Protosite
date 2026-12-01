@@ -31,7 +31,7 @@ function newGame(seed, roster, rules = 'classic', army = 12) {
     const rnd = rng(seed * 7919 + 1), pool = roster.slice().sort(() => rnd() - 0.5).slice(0, army);
     const units = pool.map((u, i) => ({ id: 'u' + i, name: u.name, stats: u.stats, w: SIZE[u.footprint][0], h: SIZE[u.footprint][1],
         x: 70 + (i % 4) * 250, y: (army > 12 ? 150 : 190) + Math.floor(i / 4) * (army > 12 ? 110 : 140) }));
-    const deck = [...['forest', 'hills', 'field', 'swamp', 'mountain'].flatMap(t => [t, t]), ...Array(10).fill('x')].sort(() => rnd() - 0.5).slice(0, army);
+    const deck = E.shuffledTerrainDeck(rnd, army);
     return E.createGame({ units, terrainDeck: deck, seed, firstPick: seed % 2 ? 'p1' : 'p2', tileSize: SIZE.L[0], rules, campDefence: CAMP_DEF });
 }
 
