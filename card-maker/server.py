@@ -2,7 +2,6 @@
 import csv
 import io
 import json
-import importlib.util
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +13,17 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = 'https://docs.google.com/spreadsheets/d/1XlRzGDrVwYKt4OKU8nJiq9qfgmbh5XpgT0B-4q7tLQk/export?format=csv&gid=0'
+
+def reportlab_python():
+    """A Python that can import ReportLab: this server's own, else the bundled runtime; None if neither can.
+    Checked in a fresh process on every export, so a ReportLab installed while the server runs is found
+    without a restart (including a per-user install whose folder didn't exist when the server started)."""
+    bundled = Path.home() / '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
+    for candidate in (Path(sys.executable), bundled):
+        if candidate.exists() and subprocess.run([str(candidate), '-c', 'import reportlab'],
+                                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            return candidate
+    return None
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -58,12 +68,10 @@ class Handler(SimpleHTTPRequestHandler):
             if length <= 0:
                 raise ValueError('No cards were supplied for the PDF.')
             payload = self.rfile.read(length)
-            interpreter = Path(sys.executable)
-            if importlib.util.find_spec('reportlab') is None:
-                bundled = Path.home() / '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe'
-                if not bundled.exists():
-                    raise ValueError('PDF export needs ReportLab. Install card-maker/requirements.txt with Python pip.')
-                interpreter = bundled
+            interpreter = reportlab_python()
+            if interpreter is None:
+                raise ValueError('PDF export needs ReportLab in the Python that runs the card maker. Install it with: '
+                                 f'"{sys.executable}" -m pip install reportlab')
             result = subprocess.run([str(interpreter), str(ROOT / 'card-maker' / 'pdf_export.py')], input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
             if result.returncode or not result.stdout.startswith(b'%PDF-'):
                 print(result.stderr.decode('utf-8', errors='replace'), file=sys.stderr)
