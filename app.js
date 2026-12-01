@@ -1028,7 +1028,7 @@ const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "2", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
     { Unit: "Mounted Archers", Speed: "10", Drill: "3", Melee: "1", Ranged: "3/8", Def: "3", Footprint: "P", Quantity: "2" },
-    { Unit: "Blinderbusses", Speed: "4", Drill: "1", Melee: "1", Ranged: "8/8", Def: "3", Footprint: "L", Quantity: "1" },
+    { Unit: "Blunderbusses", Speed: "4", Drill: "1", Melee: "1", Ranged: "8/8", Def: "3", Footprint: "L", Quantity: "1" },
     { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "1" },
     { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/20", Def: "2", Footprint: "P", Quantity: "1" },
     { Unit: "Volley Gun", Speed: "2", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
