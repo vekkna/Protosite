@@ -1024,13 +1024,13 @@ const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Light Infantry", Speed: "7*", Drill: "4", Melee: "1", Ranged: "2/6", Def: "4*", Footprint: "L", Quantity: "2" },
     { Unit: "Halberds", Speed: "5", Drill: "1", Melee: "3*", Ranged: "-", Def: "4", Footprint: "L", Quantity: "2" },
     { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
-    { Unit: "Heavy Cavalry", Speed: "12", Drill: "0", Melee: "7", Ranged: "-", Def: "6", Footprint: "P", Quantity: "2" },
+    { Unit: "Heavy Cavalry", Speed: "10", Drill: "0", Melee: "7", Ranged: "-", Def: "6", Footprint: "P", Quantity: "2" },
     { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "2*", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "2", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
-    { Unit: "Mounted Archers", Speed: "10", Drill: "2", Melee: "1", Ranged: "3/8", Def: "3", Footprint: "P", Quantity: "2" },
+    { Unit: "Mounted Archers", Speed: "10", Drill: "3", Melee: "1", Ranged: "3/8", Def: "3", Footprint: "P", Quantity: "2" },
     { Unit: "Blinderbusses", Speed: "4", Drill: "1", Melee: "1", Ranged: "6/8", Def: "3", Footprint: "L", Quantity: "1" },
-    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "3", Footprint: "L", Quantity: "1" },
-    { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/24", Def: "2", Footprint: "P", Quantity: "1" },
+    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "1" },
+    { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/20", Def: "2", Footprint: "P", Quantity: "1" },
     { Unit: "Volley Gun", Speed: "2", Drill: "0", Melee: "1", Ranged: "5/16", Def: "2", Footprint: "P", Quantity: "1" },
     { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "1", Ranged: "2*/10", Def: "6", Footprint: "P", Quantity: "1" }
 ];

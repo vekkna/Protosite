@@ -564,6 +564,18 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-01 (V5.3 quick screen `sheet10v53`): sheet changed Heavy Cavalry Pace 12→10, Mounted Archers Drill 2→3,
+  Fanatics Def 3→2, Bombard range 24→20; app.js fallback updated, 280 tests pass. 500 games, V5.3, normal AI, seeds
+  1-250, 0 rejected. Tightest spread so far, no unit past 2 SE: Crossbows +4.2±2.2, Heavy Cavalry +3.6, Archers +3.0
+  ... Fanatics −1.8 (was +9.3), Mounted Archers −1.4 (was −4.8), Spears −3.7, Blinderbusses −5.9±3.1 (unchanged, was
+  +1.0: likely noise). Next step if the designer settles: 2,000-game run plus a hard-AI run.
+- 2026-12-01 (V5.3 quick screen `sheet9v53`, new double-sided terrain deck): sheet now has Blinderbusses (was
+  Handgunners) Shoot 6/8 (was 5*/8) and Mounted Archers range 10→8; app.js fallback and counters5.js AP list updated,
+  280 tests pass. 500 games, V5.3, normal AI, seeds 1-250, 0 rejected. Lifts: Fanatics +9.3±3.0, Bombard +6.6, Heavy
+  Cavalry +3.3 ... Heavy Infantry −3.5, Spears −4.1, Halberds −4.2, Mounted Archers −4.8±2.3. Pooled with `sheet8v53`
+  (1,000 games; Heavy units Def 6 in both): Fanatics +8.6±2.0 (clearly too strong), Heavy Cavalry −0.4±1.5 and Heavy
+  Infantry −0.6±1.5 (now average: they rout rarely, ~21-27%, but still activate only half the time), Light Infantry
+  −4.5±1.6, Mounted Archers −5.3±1.5 (pool mixes their range 10 and 8).
 - 2026-11-30 (sheet sync + V5.3 quick screen `sheet8v53`): sheet changed Crossbows range 14→12, Heavy Infantry and
   Heavy Cavalry Def 5→6, Mounted Archers Pace 8→10, Volley Gun Pace 3→2, War Wagon Shoot 3*→2*. CSV + app.js fallback
   updated, 280 tests pass. `study5.js` gained `--rules=v5|v53` (default v5) and records `rules` per game. 500 games,
