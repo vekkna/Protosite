@@ -1,19 +1,19 @@
-Unit,Speed,Drill,Melee,Ranged,Def,Footprint,Icon,Quantity
-Infantry,6,2,3,-,5,L,,3
-Spears,6,2,2,-,6,L,,2
-Cavalry,12,1,3,-,4,P,,2
-Archers,4*,1,1,4/14,3,L,,2
-Crossbows,4,0,1,3*/12,4,L,,2
-Light Infantry,7*,4,2,2/6,4*,L,,2
-Halberds,5,1,3*,-,4,L,,2
-Heavy Infantry,6,0,10,-,6,L,,2
-Heavy Cavalry,10,0,7,-,6,P,,2
-Lancers,11,1,2*,-,4,P,,2
-Light Cavalry,14,3,2,-,3*,P,,2
-Mounted Archers,10,3,1,3/8,3,P,,2
-Blinderbusses,4,1,1,8/8,3,L,,1
-Fanatics,7*,2,5*,-,2,L,,1
-Bombard,2,0,1,2*/20,2,P,,1
-Volley Gun,2,0,1,5/16,2,P,,1
-War Wagon,5,0,1,2*/10,6,P,,1
-,,,,,,,,30
+Unit,Speed,Drill,Melee,Ranged,Def,Icon,Footprint,Quantity
+Heavy Infantry,6,0,6,-,5,,SW,2
+Fanatics,7,1,5,-,2,,SW,2
+Heavy Cavalry,10,0,4,-,5,,SN,2
+Infantry,6,2,4,-,5,,SW,2
+Halberds,6,1,3*,-,4,,SW,1
+Spears,6,1,1,-,6,,SW,2
+Cavalry,12,1,3,-,4,,SN,2
+Lancers,11,2,3*,-,4,,SN,1
+Light Infantry,7*,4,3,-,4*,,SW,3
+Light Cavalry,14,3,2,3/12,3*,,SN,2
+Archers,6,1,1,3/18,3,,SW,3
+Crossbows,5,0,1,3*/16,3,,SW,1
+Mounted Archers,12,4,1,4/12,2*,,SN,0
+Artillery,0,1,1,3*/28,2,,SW,1
+Handgunners,5,1,1,5*/8,3,,SW,1
+Chariot,14,0,10,-,3,,SW,1
+,,,,,,,,
+,,,,,,,,23
