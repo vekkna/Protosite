@@ -564,6 +564,11 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-01 (V5.3 quick screen `sheet11v53`): sheet changed Spears Pace 5→6, Light Infantry Melee 1→2,
+  Blinderbusses Shoot 6/8→8/8. 500 games, V5.3, normal AI, seeds 1-250, 0 rejected. Tightest spread so far, every
+  lift within ±4 and none past 1.6 SE: War Wagon +3.8±3.1, Archers +3.3 ... Spears −0.6 (was −3.7), Blinderbusses +0.9
+  (was −5.9), Light Infantry −2.8 (was −3.0, but strain dealt 3.0→4.6 and routs dealt 0.31→0.48), Lancers −3.4±2.1.
+  Ready for a 2,000-game + hard-AI confirmation if the designer settles on this version.
 - 2026-12-01 (V5.3 quick screen `sheet10v53`): sheet changed Heavy Cavalry Pace 12→10, Mounted Archers Drill 2→3,
   Fanatics Def 3→2, Bombard range 24→20; app.js fallback updated, 280 tests pass. 500 games, V5.3, normal AI, seeds
   1-250, 0 rejected. Tightest spread so far, no unit past 2 SE: Crossbows +4.2±2.2, Heavy Cavalry +3.6, Archers +3.0
