@@ -564,6 +564,98 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-02 (V5.4, knockback): designer asked for a playtest rule set: V5.3 plus "when a unit suffers strain from
+  shooting, it moves that many inches directly away from the shooter, without changing its orientation, stopping before
+  it hits any obstacle". Internal name `v54`, V5.4 button on the game page; details and open readings in GUIDED-PLAY.md.
+  8 new tests (tests/v54-rules.test.js), 288 pass. Checked in the browser: an AI-v-AI game reached a Crossbows shot
+  that drove a Volley Gun back 2" with the label and log line shown. `study5.js --rules=v54` accepted. The balance run
+  `sheet14v53ai` (V5.3, new AI) was paused for this at 18 chunks (~180 games); resume with the same command
+  (`node tools/balance/run5.js sheet14v53ai 1 1000 --jobs=18 --rules=v53`).
+
+- 2026-12-02 (sheet sync `sheet14`, counter-aware AI): sheet changed Infantry Melee 3→4, Spears Melee 2→3, Cavalry
+  Def 3→4, Halberds Def 4→5, Heavy Cavalry Def 6→5, Lancers Melee 2*→3*, Mounted Archers Drill 3→2 Def 3→2,
+  Blunderbusses Drill 1→0, Volley Gun 5/16→4*/12, War Wagon Melee 1→2. app.js fallback updated, 280 tests pass.
+  Designer's intended relations now: fast > missile > foot > fast (heavies exempt), AP > high Def > normal Def > AP.
+  `counters5.js` has both triangles (classes fast/missile/foot2, AP2/highDef2/normalDef, plus unit-level terms).
+  A 2000-game run `sheet14v53` was paused at ~360 games (old AI) when the designer asked that the AI play to counters
+  first; don't pool those games with later tags.
+  AI changes (ai.js, all on by default; normal v normal, V5.3, tools/selfplay.js, 12-card drafts):
+    draftStrength 0.5  draft adds each unit's average `duel` (24" apart) against every other card in the game
+    draftCounter 0.5   ...and its average duel against the enemy's cards drafted so far (counter-picking)
+                       both vs the old draft: 98-62 (61%) on fresh seeds; draftStrength 1 alone 113-47 (71%), but
+                       0.5+0.5 beat draftStrength 1 alone 89-71 (56%); 1+1 vs 0.5+0.5 79-81. Most of the gain is the
+                       better all-round valuation; counter-picking adds a little on top (draftCounter 0.5 alone lost
+                       71-89 to draftStrength 0.5 alone).
+    standoff 0.1       replaces the plain pull to the nearest enemy: each unit heads for its best target (nearest after
+    counterMove 4      crediting counterMove inches per point of one-blow strain edge, `edgeOf`), a shooter to its Range
+                       from it rather than into contact (designer: archers shouldn't walk at foot), and a unit pays
+                       standoff x the duel it would lose for standing within two moves of a melee enemy that beats it.
+                       vs the same draft without it: 262-217 over 480 games (55%, z 2.1); 0.03 55%, 0.3 44% (too
+                       timid, games a round longer); counterMove 2 and 8 no different from 4 (78-82 each).
+  Tried and dropped: a pull to the best target with no standoff (counterMove 4: 46%, 8: 50%; duel-based 52%, 48%).
+  Not yet checked at hard level. The AI's own 24" duel matrix (scratch script) shows foot beating shooters one on one
+  in every pairing (a shooter can't stop a walker before contact), cavalry beating shooters, and Infantry/Halberds
+  beating Cavalry; Heavy Infantry beats everything.
+
+- 2026-12-01 (V5.3 quick screen `sheet13v53`, designer's triangle-1 changes): designer's intent is missiles scare
+  foot, cavalry race to missiles, cavalry fear foot (heavies exempt: Drill 0 is their price). Sheet changed Cavalry
+  Melee 3→4 and Def 4→3, Archers 3/14 Def 3 → 3/18 Def 2, Crossbows 2*/12 Def 4 → 2*/18 Def 3, Lancers Def 4→3,
+  Light Infantry Melee 2→3, Light Cavalry Melee 2→3 (local CSV had been edited part-way; synced from the sheet).
+  app.js fallback updated, 280 tests pass. Paper check (expected strain, 24" approach): Infantry walks in carrying
+  2.5 (Archers) / 3.3 (Crossbows), was 1.5 / 2.0 at range 14 (range 18 is the step that adds a shot on Pace 6 foot;
+  16 adds none); Cavalry carries 0.7-1.0 and routs Archers in 2.1 rounds, Crossbows 2.6; Light Cavalry 2.8 / 3.5;
+  Cavalry v Infantry and v Spears -0.7 a round. Lancers (Pace 11) take a full extra shot that Cavalry (Pace 12) doesn't.
+  500 games, V5.3, normal AI, seeds 1-250, 0 rejected, mean 10.2 rounds. Lifts all within 1.4 SE: Infantry +2.7,
+  Halberds +2.5, Volley Gun +1.7 ... Archers -3.0, Mounted Archers -3.3, Bombard -4.3±3.2. Against `sheet12v53`:
+  Cavalry -3.3→+0.8, Infantry -1.7→+2.7, Halberds -0.9→+2.5, Light Cavalry -1.2→+0.2 (dealt 4.1→5.0); Archers
+  -0.4→-3.0 (dealt 5.9→5.7: range 18 didn't help them under the normal AI), Bombard -0.7→-4.3, Blunderbusses
+  +3.1→-1.5, War Wagon +2.9→-0.4. Counters (counters5, fitted together): shooters>foot +0.9, cav>shooters -1.3,
+  foot>cav +1.5, AP>highDef +0.1, none past 1 SE (sheet12v53: -0.7, +0.9, +0.9, +0.9). Narrow: Lancers>highDef
+  -5.6 (z -2.4: Lancers lose to heavies), Crossbows>highDef +3.9 (z 1.6). A big run is needed to see the counters.
+
+- 2026-12-01 (V5.3 quick screen `sheet13v53`, resumed after a PC crash; 500 unique games): sheet changed Cavalry
+  Melee 3→4, Crossbows range 12→14, Light Infantry Melee 2→3, Light Cavalry Melee 2→3. app.js fallback updated, 280
+  tests pass. 0 rejected. ai.js had another session's uncommitted deployment experiment during the run, all switched
+  off by default (deployDuel/Reserve/Geo/Random 0), so play matched v14. Range +2.7 (Infantry) to −4.3 (Bombard), none
+  past 1.4 SE. Cavalry −3.3→+0.8, Light Cavalry −1.2→+0.2. Most shooters now in the lower half (Archers −3.0, Mounted
+  Archers −3.3, Bombard −4.3), but within noise.
+- 2026-12-01 (V5.3 deployment AI): designer saw the AI set Heavy Infantry straight across from their Bombard, and
+  asked that the AI deploy with the enemy's deployment (and cards still to come) in mind. The AI already did: the
+  match-up term in `deployScore` scores one blow each way (`exchange`), and HI's Melee 10 v Def 2 tops it. By the dice
+  that is right in V5.3 (no exploding sixes: a Bombard does at most 2 strain a shot and gets ~3 shots before HI
+  charges, so HI always arrives and routs it). Added, all OFF by default (no gain measured):
+    deployDuel   approach-and-blows duel per pair (`duel`: shots while closing, half a shot in the charge round,
+                 then 3 rounds of blows), replaces `exchange` when on
+    deployReserve with deployDuel: pay half the gap to the best undrafted card's duel against the same enemy
+    deployRandom experiments only: deploy in a random legal lane (draft and terrain unchanged)
+  Normal v normal, V5.3, 320 games each (`tools/selfplay.js`, 10 jobs of 32, offsets 11000+/13000+/15000+):
+    deployDuel=0.3 (1-round blows)       157-162 (49.2%)
+    deployDuel=0.6 (1-round blows)       150-169 (47.0%)
+    deployDuel=0.4 (3-round blows)       142-178 (44.4%)
+    deployDuel=0.4,deployReserve=1       148-172 (46.2%)
+    deployRandom=1                       137-183 (42.8%)   deployment is worth ~7 points: not shallow
+  Melee length probe (40 games, normal v normal, V5.3; rounds a pair was seen in contact): 278 melees, mean 2.9,
+  median 2-3; 169 ended in a rout (mean 3.0), 84 by moving apart (mean 2.4). So a 3-round cap is realistic.
+  Duel model at 24" (AI's strain/rout values; + = good for attacker): HI v Archers 4.9, Crossbows 4.6, Bombard 4.3;
+  Light Cavalry 0.5 / 0.2 / 0.9 (Melee 2 can't rout in 3 rounds). Designer's intent: light cavalry runs down missiles,
+  AP fire kills high Defence. Single changes that restore it in the model: LC Melee 3 (v Archers 2.3, v Bombard 4.1)
+  or 4 (4.1 / 4.8); Bombard Shoot 3* (HI duel 3.1) or 4* (0.9). Not screened yet.
+  Then `deployGeo` (OFF by default): board facts per enemy already deployed, from three centre-to-centre lines
+  (sight: concealing tiles, hills neither end is on; paths: impassable tiles): my shooter's expected strain per shot
+  at enemies it can see within Range + 2 moves of each, minus each enemy shooter's at me, and minus half my net melee
+  edge where impassable ground blocks a would-be fight (within 3 moves of each). Normal v normal, V5.3, offset 17000+:
+    deployGeo=0.3   153-167 (47.8%)
+    deployGeo=0.6   169-150 (53.0%)
+    deployGeo=0.6   149-171 (46.6%)   offset 19000+; pooled 318-321 (49.8%)
+    deployGeo=1     153-167 (47.8%)   offset 19000+
+  No gain at any weight, so it stays off. With deployRandom costing only ~7 points, the room left for smarter
+  deployment against this battle AI looks small; the battle AI may not exploit lanes the deployment sets up.
+
+- 2026-12-01 (V5.3 quick screen `sheet12v53`): designer nerfed missiles after playtesting (they felt very strong):
+  Archers Shoot 4/14→3/14, Crossbows 3*/12→2*/12. app.js fallback updated. 500 games, V5.3, normal AI, seeds 1-250,
+  0 rejected. Archers +3.3→−0.4 (strain dealt 7.3→5.9), Crossbows +2.2→−1.6 (6.1→4.6). Whole roster within +4.0
+  (Volley Gun) to −3.3 (Cavalry), none past 1.3 SE. Counter tests (counters5.js): nothing significant. The
+  designer's playtest impression vs these AI numbers: the normal AI may underuse shooters; a hard-AI run would test that.
 - 2026-12-01 (V5.3 quick screen `sheet11v53`): sheet changed Spears Pace 5→6, Light Infantry Melee 1→2,
   Blinderbusses Shoot 6/8→8/8. 500 games, V5.3, normal AI, seeds 1-250, 0 rejected. Tightest spread so far, every
   lift within ±4 and none past 1.6 SE: War Wagon +3.8±3.1, Archers +3.3 ... Spears −0.6 (was −3.7), Blinderbusses +0.9

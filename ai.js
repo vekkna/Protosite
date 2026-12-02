@@ -22,6 +22,8 @@ const SeizeAI = (() => {
         chanceNow: 0.6,     // my attacks that can still happen this round
         nextRound: 0.35,    // either side's attacks next round
         approach: 0.012,    // per inch closer to the nearest enemy, per unit
+        standoff: 0.1,      // replaces the plain pull to the nearest enemy (designer, 2026-12-02: the AI should go after what each unit counters, and archers shouldn't walk at foot): see standoffCost. 0 = the plain pull, as before 2026-12-02. Normal v normal, V5.3: 0.03 55%, 0.1 55% over 480 games (z 2.1), 0.3 44%
+        counterMove: 4,     // standoff: inches of distance a unit will go out of its way per point of expected strain edge (edgeOf) to reach a better target. 2 and 8 measured no different (160 games each)
         maneuver: 0.08,     // bidding: value of an activation that makes no attack
         lookahead: 0.8,     // weight of the best follow-up activation
         reply: 1.0,         // weight of the enemy's engine-checked replies (replaces the rough threat guess)
@@ -40,8 +42,14 @@ const SeizeAI = (() => {
         split: 3,           // opening attacks that get every dice outcome searched separately
         draftSmart: 1,      // 0 = original stats-only draft, random terrain, fixed deployment
         draftTerrain: 1.0,  // weight of the top terrain tile when choosing a unit
+        draftCounter: 0.5,  // draft: weight of each unit's average duel against the enemy's cards drafted so far (counter-picking). With draftStrength 0.5: 56% against draftStrength 1 alone, 61% against the draft before 2026-12-02 (fresh seeds)
+        draftStrength: 0.5, // draft: weight of each unit's average duel (duel, 24" apart) against every other card in this game (all-round strength). 2026-12-02, normal v normal, V5.3, 160 games each: 0.5 alone 61%, 1 alone 71%
         draftMix: 1,        // draft: bonus per role (ranged, fast, strong, tough) the army still lacks, so it drafts a balanced force; 0 = as v13
         deployRoom: 0.3,    // deployment: cost of standing too close to a friend to pivot freely (0 = pack units flush)
+        deployDuel: 0,      // deployment: weight of the approach-and-blows duel (duel) with each enemy already deployed opposite; 0 = the one-blow exchange, as v14
+        deployReserve: 0,   // deployment (with deployDuel): weight of half the gap to the best undrafted card's duel against the same enemy (leave that slot for a better answer); 0 = off
+        deployGeo: 0,       // deployment: weight of the board facts against enemies already deployed (deployGeo: sight lines for shots both ways, impassable ground between would-be fights); 0 = off
+        deployRandom: 0,    // experiments only: 1 = deploy at a random legal spot (draft and terrain unchanged)
         deployLane: 1,      // deployment: cost per unit-width of lane ahead that undrafted cards could fill with terrain (deploy in the gaps between them; designer request 2026-11-27); 0 = as v13
         passMargin: 0.02,
         bidSmart: 1,        // bidding: value Master Tactician from the position (bidTiming); 0 = flat 1.15 / 0.9 multipliers, as v13
@@ -126,6 +134,48 @@ const SeizeAI = (() => {
         for (let j = 1; j < d.length; j++) if (d[j] > 1e-4) v += d[j] * lossFrom(s, target, j, W);
         memo.set(key, v);
         return v;
+    }
+    /**
+     * standoff's measure of a match-up: expected strain from u's
+     * better attack on o minus o's better attack on u, one blow each, from the dice alone (armour-piercing, Defence,
+     * loose formation). Memoised on the four numbers that decide it.
+     */
+    const edgeMemo = new Map();
+    function meanStrain(pool, tn, explode) {
+        const key = (pool * 8 + tn) * 2 + (explode ? 1 : 0);
+        let m = edgeMemo.get(key);
+        if (m === undefined) { m = E.strainDist(Math.max(1, pool), tn, explode).reduce((n, p, j) => n + p * j, 0); edgeMemo.set(key, m); }
+        return m;
+    }
+    function blowOf(s, a, b, explode) {
+        return Math.max(a.melee > 0 ? meanStrain(a.melee, targetNumber(a, b, false), explode) : 0,
+            a.shoot > 0 && a.range >= 8 ? meanStrain(a.shoot, targetNumber(a, b, true), explode) : 0);
+    }
+    function edgeOf(s, u, o) { const x = E.explodingSixes(s); return blowOf(s, u, o, x) - blowOf(s, o, u, x); }
+    /**
+     * standoff (designer, 2026-12-02): where each unit wants to stand. Gaps are centre to centre less 3".
+     *  - pull: to the target where (distance still to cover - k x edge) is least. A shooter's distance to cover is to its
+     *    Range (half a cost for standing closer than that); anything else's is to contact.
+     *  - avoid: for each enemy that can charge (Melee, not a shooter) and wins the duel against this unit, a cost that
+     *    grows from nothing at two of its moves away to the whole duel loss (x W.standoff) at contact.
+     */
+    function standoffCost(s, mine, theirs, pull, W) {
+        const k = W.counterMove;
+        let cost = 0;
+        for (const u of mine) {
+            const c = centre(u), shooter = isShooter(u), want = shooter ? u.range : 0;
+            let best = Infinity;
+            for (const o of theirs) {
+                const d = Math.max(0, dist(c, centre(o)) / PX - 3);
+                best = Math.min(best, Math.max(0, d - want) + (shooter ? 0.5 * Math.max(0, want - d) : 0) - k * edgeOf(s, u, o));
+                if (o.melee > 0 && !isShooter(o)) {
+                    const lose = duelMemo(s, o, u, 24, W), r = 2 * o.pace;
+                    if (lose > 0 && d < r) cost += W.standoff * lose * (r - d) / r;
+                }
+            }
+            cost += pull * best;
+        }
+        return cost;
     }
     const targetNumber = (att, def, shooting) => (shooting && def.defenceStar ? 6 : Math.max(2, Math.min(6, (shooting ? att.shootAP : att.meleeAP) ? Math.min(def.defence, 3) : def.defence)));
 
@@ -298,7 +348,8 @@ const SeizeAI = (() => {
         // Mild pull towards the enemy so that armies close instead of waiting for each other.
         if (theirs.length) {
             const pull = W.approach * (1 + Math.max(0, s.round - 1) / 5);
-            for (const u of mine) { let near = Infinity; const c = centre(u); for (const o of theirs) near = Math.min(near, dist(c, centre(o))); v -= pull * near / PX; }
+            if (W.standoff) v -= standoffCost(s, mine, theirs, pull, W);
+            else for (const u of mine) { let near = Infinity; const c = centre(u); for (const o of theirs) near = Math.min(near, dist(c, centre(o))); v -= pull * near / PX; }
         }
         if (campOf(s, me) && campOf(s, en)) v += campValue(s, me, mine, theirs, W);
         return { total: v, theirs: keep * theirThreat };
@@ -1092,6 +1143,48 @@ const SeizeAI = (() => {
         return Math.max(a.melee > 0 ? mean(a.melee, targetNumber(a, b, false)) : 0, isShooter(a) ? mean(a.shoot, targetNumber(a, b, true)) : 0);
     }
     /**
+     * Deployment (designer, 2026-12-01: Heavy Infantry was set straight across from a Bombard): a rough duel between
+     * u and e starting `gap` inches apart, for u's side. Units that aren't shooters walk at each other at Pace; anything
+     * with a Shoot stat fires each round its target is in range, before the walkers move (half a shot in the round the
+     * charge goes in, as either side may act first). Then one round of blows: the charger first, then the other if it
+     * still stands. Returns what e's side loses minus what u's side loses, in the AI's strain and rout values.
+     */
+    function duel(s, u, e, gap, W) {
+        const explode = E.explodingSixes(s);
+        const hit = (d, pool, tn, share = 1) => {
+            const sd = E.strainDist(Math.max(1, pool), tn, explode), out = d.map(p => p * (1 - share));
+            d.forEach((p, k) => { if (k >= ROUT) { out[ROUT] += p * share; return; } sd.forEach((q, j) => { out[Math.min(ROUT, k + j)] += p * q * share; }); });
+            return out;
+        };
+        const fresh = () => { const d = Array(ROUT + 1).fill(0); d[0] = 1; return d; };
+        let du = fresh(), de = fresh();
+        const shoot = (share) => {
+            const nu = u.shoot > 0 && gap <= (u.range || 0) ? hit(de, u.shoot, targetNumber(u, e, true), share) : de;
+            const ne = e.shoot > 0 && gap <= (e.range || 0) ? hit(du, e.shoot, targetNumber(e, u, true), share) : du;
+            de = nu; du = ne;
+        };
+        const walk = x => (isShooter(x) || !(x.melee > 0) ? 0 : x.pace), closing = walk(u) + walk(e);
+        let contact = false;
+        for (let round = 0; round < 5 && !contact; round++) {
+            if (closing && gap <= Math.max(walk(u), walk(e))) { shoot(0.5); contact = true; break; }
+            shoot(1);
+            gap = Math.max(0, gap - closing);
+        }
+        if (contact) {
+            // The faster walker charges; each strikes only if it hasn't routed.
+            // Three rounds of blows, the charger first each round (a weak but safe attacker grinds its target down).
+            const [a, b] = walk(u) >= walk(e) ? [u, e] : [e, u];
+            let da = a === u ? du : de, db = a === u ? de : du;
+            for (let r = 0; r < 3; r++) {
+                db = hit(db, a.melee, targetNumber(a, b, false), 1 - da[ROUT]);
+                da = hit(da, b.melee, targetNumber(b, a, false), 1 - db[ROUT]);
+            }
+            if (a === u) { du = da; de = db; } else { de = da; du = db; }
+        }
+        const loss = d => d.reduce((n, p, k) => n + p * (k >= ROUT ? W.strain + W.routed : strainScore(k, W)), 0);
+        return loss(de) - loss(du);
+    }
+    /**
      * How much a terrain tile centred at `c` favours `me`. Positive = good for me.
      * Hills are worth having on my side; impassable and slowing ground belongs in the enemy's way, not mine;
      * cover matters to whoever is being out-shot; a blocked wing suits the side with fewer fast units.
@@ -1132,6 +1225,52 @@ const SeizeAI = (() => {
         const lx = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - u.w / 2, ly = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)) - u.h / 2;
         return Math.hypot(Math.max(0, lx), Math.max(0, ly));
     }
+    /**
+     * deployGeo (designer, 2026-12-01: use terrain to block enemies, hide from their missiles, keep own lanes open):
+     * facts about the board between a spot and each enemy already deployed, from straight lines between centres
+     * (three of them, spread across the unit's width, so a small tile only partly blocks):
+     *  - my shots: a shooter gains the strain it can expect per shot at each enemy it can see within Range + 2 moves of each;
+     *  - their shots: any unit loses what each enemy shooter that can see it within its Range + 2 moves of each expects per shot;
+     *  - charges: impassable ground on the straight path between two units that would close (either isn't a shooter,
+     *    within 3 moves of each) takes their fight off the table: worth minus my net melee edge in it, halved.
+     * Sight is blocked by concealing tiles, and by hills neither end stands on. Other units are ignored (they move).
+     */
+    function deployGeo(s, u, c, enemies) {
+        const explode = E.explodingSixes(s), mean = (pool, tn) => E.strainDist(Math.max(1, pool), tn, explode).reduce((n, p, k) => n + p * k, 0);
+        const lines = (a, b, half) => {
+            const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1, ox = -dy / l * half, oy = dx / l * half;
+            return [0, -1, 1].map(k => [{ x: a.x + k * ox, y: a.y + k * oy }, { x: b.x + k * ox, y: b.y + k * oy }]);
+        };
+        const inDisc = (p, t) => dist(p, centre(t)) <= t.w / 2;
+        // Share of the three lines blocked by tiles matching `blocks`.
+        const blocked = (a, b, half, blocks) => lines(a, b, half).filter(([p, q]) => s.terrain.some(t => blocks(t, a, b) && segmentHitsCircle(p, q, centre(t), t.w / 2))).length / 3;
+        const sight = (t, a, b) => E.TERRAIN[t.type].concealing || (E.TERRAIN[t.type].elevated && !inDisc(a, t) && !inDisc(b, t));
+        const wall = t => E.TERRAIN[t.type].impassable;
+        const half = Math.min(u.w, u.h) / 3;
+        let v = 0;
+        for (const e of enemies) {
+            const ce = centre(e), d = dist(c, ce) / PX;
+            let seen = null;
+            const visible = () => (seen === null ? (seen = 1 - blocked(c, ce, half, sight)) : seen);
+            if (isShooter(u) && d <= u.range + 2 * (u.pace + e.pace)) v += visible() * mean(u.shoot, targetNumber(u, e, true));
+            if (isShooter(e) && d <= e.range + 2 * (e.pace + u.pace)) v -= visible() * mean(e.shoot, targetNumber(e, u, true));
+            if ((!isShooter(u) || !isShooter(e)) && d <= 3 * (u.pace + e.pace)) {
+                const net = (u.melee > 0 ? mean(u.melee, targetNumber(u, e, false)) : 0) - (e.melee > 0 ? mean(e.melee, targetNumber(e, u, false)) : 0);
+                v -= 0.5 * net * blocked(c, ce, half, wall);
+            }
+        }
+        return v;
+    }
+    // A duel depends only on the two units' stats, the whole-inch gap, the rules and the weights.
+    const duelCache = new WeakMap();
+    function duelMemo(s, u, e, gap, W) {
+        let m = duelCache.get(W);
+        if (!m) duelCache.set(W, m = new Map());
+        const st = x => [x.pace, x.melee, x.meleeAP ? 1 : 0, x.shoot || 0, x.shootAP ? 1 : 0, x.range || 0, x.defence, x.defenceStar ? 1 : 0].join(',');
+        const key = `${E.explodingSixes(s) ? 1 : 0}|${st(u)}|${st(e)}|${gap}`;
+        if (!m.has(key)) m.set(key, duel(s, u, e, gap, W));
+        return m.get(key);
+    }
     function deployScore(s, me, u, a, random, W) {
         const en = other(me), probe = { ...u, x: a.x, y: a.y, angle: a.angle }, c = centre(probe);
         const xRel = Math.abs(c.x - s.width / 2) / (s.width / 2), shooter = isShooter(u);
@@ -1147,10 +1286,21 @@ const SeizeAI = (() => {
             if (T.concealing && shooter) v -= 0.5 * close;
         }
         // Match-ups against enemy units already on the table, weighted by how nearly opposite they are.
+        // deployReserve (designer, 2026-12-01): the slot opposite an enemy may suit a card still in the pool better (Light
+        // Cavalry against a Bombard, say). Half the time that card will be mine, so a unit that would do worse there than
+        // the best such card pays half the difference: it should go where it is the best answer instead.
+        const pool = W.deployDuel && W.deployReserve ? s.units.filter(o => !o.owner && !o.camp && o.id !== u.id) : [];
         for (const e of army(s, en)) {
             const opposite = Math.max(0, 1 - Math.abs(centre(e).x - c.x) / (12 * PX));
-            if (opposite > 0) v += 0.25 * opposite * (exchange(u, e) - exchange(e, u));
+            if (opposite <= 0) continue;
+            if (W.deployDuel) {
+                const gap = Math.round(Math.max(0, dist(c, centre(e)) - (u.h + e.h) / 2) / PX), mine = duelMemo(s, u, e, gap, W);
+                let spare = 0;
+                for (const o of pool) spare = Math.max(spare, duelMemo(s, o, e, gap, W) - mine);
+                v += W.deployDuel * opposite * (mine - W.deployReserve * 0.5 * spare);
+            } else v += 0.25 * opposite * (exchange(u, e) - exchange(e, u));
         }
+        if (W.deployGeo) v += W.deployGeo * deployGeo(s, u, c, army(s, en));
         // Stay in touch with the rest of the army.
         const friends = army(s, me);
         if (friends.length) v -= 0.03 * Math.max(0, Math.min(...friends.map(f => dist(c, centre(f)))) / PX - 8);
@@ -1177,7 +1327,7 @@ const SeizeAI = (() => {
                 const picked = tryApply(s, { type: 'pick', player: me, unitId: u.id });
                 const placed = picked && picked.draft.step === 'terrain' ? bestTerrainSpot(picked, me) : null;
                 const terrain = placed ? placed.v : 0;
-                return { u, terrain, v: unitAppeal(u, s, W) + W.draftTerrain * terrain + (W.draftMix ? W.draftMix * mixNeed(s, me, u) : 0) + random() * 0.3 };
+                return { u, terrain, v: unitAppeal(u, s, W) + W.draftTerrain * terrain + (W.draftMix ? W.draftMix * mixNeed(s, me, u) : 0) + (W.draftCounter ? W.draftCounter * counterNeed(s, me, u, W) : 0) + (W.draftStrength ? W.draftStrength * allRound(s, u, W) : 0) + random() * 0.3 };
             }).sort((a, b) => b.v - a.v);
             return { actions: [{ type: 'pick', player: me, unitId: scored[0].u.id }], note: `pick ${scored[0].u.name} (terrain ${scored[0].terrain.toFixed(2)})` };
         }
@@ -1186,6 +1336,8 @@ const SeizeAI = (() => {
             return { actions: [{ type: 'placeTerrain', player: me, x: best.spot.x, y: best.spot.y }], note: `place ${s.terrainDeck[0]} (${best.v.toFixed(2)})` };
         }
         const u = s.units.find(x => x.id === d.picked), options = E.legalActions(s).filter(a => a.type === 'deploy');
+        // Experiments only: deploy anywhere legal (drafting and terrain stay smart), to measure what deployment is worth.
+        if (W.deployRandom) return { actions: [options[Math.floor(random() * options.length)]], note: `deploy ${u.name} (random)` };
         let best = null;
         for (const a of options) { const v = deployScore(s, me, u, a, random, W); if (!best || v > best.v) best = { a, v }; }
         return { actions: [best.a], note: `deploy ${u.name} (${best.v.toFixed(2)})` };
@@ -1205,6 +1357,23 @@ const SeizeAI = (() => {
         if (top(x => x.melee, u.melee) || (u.meleeAP && u.melee >= 2)) roles.push('strong');
         if (top(x => x.defence, u.defence)) roles.push('tough');
         return roles;
+    }
+    /**
+     * draftCounter (designer, 2026-12-02: draft to counter what the enemy has): u's average duel (24" apart, both ways:
+     * duel is u's side's gain) against the enemy's cards drafted so far. 0 before the enemy has any.
+     */
+    function counterNeed(s, me, u, W) {
+        const foes = army(s, other(me));
+        if (!foes.length) return 0;
+        let t = 0;
+        for (const e of foes) t += duelMemo(s, u, e, 24, W);
+        return t / foes.length;
+    }
+    function allRound(s, u, W) {
+        const all = s.units.filter(e => !e.camp && e.id !== u.id);
+        let t = 0;
+        for (const e of all) t += duelMemo(s, u, e, 24, W);
+        return all.length ? t / all.length : 0;
     }
     function mixNeed(s, me, u) {
         const share = Math.ceil(s.units.length / 2 / 4), have = { ranged: 0, fast: 0, strong: 0, tough: 0 };
@@ -1267,6 +1436,6 @@ const SeizeAI = (() => {
     }
     const play = (state, player, options) => carryOut(state, choose(state, player, options).actions);
 
-    return { choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS };
+    return { choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
 })();
 if (typeof module !== 'undefined') module.exports = SeizeAI;

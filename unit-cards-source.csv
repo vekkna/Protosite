@@ -1,19 +1,19 @@
 Unit,Speed,Drill,Melee,Ranged,Def,Footprint,Icon,Quantity
-Infantry,6,2,3,-,5,L,,3
-Spears,6,2,2,-,6,L,,2
-Cavalry,12,1,3,-,4,P,,2
-Archers,4*,1,1,4/14,3,L,,2
-Crossbows,4,0,1,3*/12,4,L,,2
-Light Infantry,7*,4,2,2/6,4*,L,,2
-Halberds,5,1,3*,-,4,L,,2
+Infantry,6,2,4,-,5,L,,3
+Spears,6,2,3,-,6,L,,2
+Cavalry,12,1,4,-,4,P,,2
+Archers,4*,1,1,3/18,2,L,,2
+Crossbows,4,0,1,2*/18,3,L,,2
+Light Infantry,7*,4,3,2/6,4*,L,,2
+Halberds,5,1,3*,-,5,L,,2
 Heavy Infantry,6,0,10,-,6,L,,2
-Heavy Cavalry,10,0,7,-,6,P,,2
-Lancers,11,1,2*,-,4,P,,2
-Light Cavalry,14,3,2,-,3*,P,,2
-Mounted Archers,10,3,1,3/8,3,P,,2
-Blunderbusses,4,1,1,8/8,3,L,,1
+Heavy Cavalry,10,0,7,-,5,P,,2
+Lancers,11,1,3*,-,3,P,,2
+Light Cavalry,14,3,3,-,3*,P,,2
+Mounted Archers,10,2,1,3/8,2,P,,2
+Blunderbusses,4,0,1,8/8,3,L,,1
 Fanatics,7*,2,5*,-,2,L,,1
 Bombard,2,0,1,2*/20,2,P,,1
-Volley Gun,2,0,1,5/16,2,P,,1
-War Wagon,5,0,1,2*/10,6,P,,1
+Volley Gun,2,0,1,4*/12,2,P,,1
+War Wagon,5,0,2,2*/10,6,P,,1
 ,,,,,,,,30

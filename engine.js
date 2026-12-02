@@ -230,10 +230,10 @@ const SeizeEngine = (() => {
                 .filter(k => spec[k] !== undefined).map(k => [k, spec[k]])) };
     }
     // 'skirmishers' was V3's name for its first day.
-    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c'].includes(rules) ? rules : 'classic';
-    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c';
+    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c', 'v54'].includes(rules) ? rules : 'classic';
+    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c' || r === 'v54';
     /** Name players see for each rule set. */
-    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps' };
+    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps', v54: 'V5.4' };
     const rulesName = rules => RULES_NAMES[normalizeRules(rules)];
 
     /**
@@ -505,7 +505,11 @@ const SeizeEngine = (() => {
     // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
     // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
     const v5Rules = s => isV5(s.rules);
-    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c';
+    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54';
+    // V5.4 (experimental, designer 2026-12-02; internal name 'v54'): V5.3 plus knockback. A unit that takes strain from
+    // shooting moves that many inches directly away from the shooter, keeping its facing, stopping before it hits anything
+    // (see knockback). v53Rules is true for it.
+    const v54Rules = s => s.rules === 'v54';
     // V5.3 Camps (rulebook, designer 2026-11-30; internal name 'v53c'): V5.3 where you win by destroying the enemy camp
     // (see makeCamp). Routing no longer ends the battle, except that a side with no units left loses (app's reading).
     const campRules = s => s.rules === 'v53c';
@@ -1314,6 +1318,40 @@ const SeizeEngine = (() => {
         emit(s, { type: 'attack', kind, attackerId: u.id, targetId: v.id, attacker: u.name, target: v.name, owner: u.owner, rolls, bonus, rerolls, tn: pre.tn, strain,
             x: v.x + v.w / 2, y: v.y + v.h / 2 });
         applyStrain(s, v, strain);
+        if (kind === 'shoot') knockback(s, u, v, strain);
+    }
+    /**
+     * V5.4 knockback: the target of a shot that caused strain moves that many inches straight away from the shooter
+     * (centre to centre), without turning, and stops before it would hit a unit (either side's), impassable terrain or
+     * the battlefield's edge. "Hit" = come within PIVOT_CLEARANCE of it and closer than it started, so a unit already flush
+     * against a friend can still slide along or away from it. Moved in 0.05" steps; a routed unit has already gone.
+     */
+    function knockback(s, shooter, v, strain) {
+        if (!v54Rules(s) || strain <= 0 || s.phase === 'finished' || !s.units.includes(v)) return;
+        const a = centre(shooter), b = centre(v), len = Math.hypot(b.x - a.x, b.y - a.y);
+        if (!len) return;
+        const dx = (b.x - a.x) / len, dy = (b.y - a.y) / len, want = strain * PX, step = 0.05 * PX;
+        const reachIn = want + reach(v) + PIVOT_CLEARANCE;
+        const obstacles = [...s.units.filter(o => o.id !== v.id && o.owner), ...s.terrain.filter(t => trait(t, 'impassable'))]
+            .filter(o => centreGap(v, o) < reachIn);
+        const gapOf = o => polyDist(rect(v), shape(o));
+        const edgeGap = () => { const bb = bounds(rect(v)); return Math.min(bb.x0, bb.y0, s.width - bb.x1, s.height - bb.y1); };
+        const start = new Map(obstacles.map(o => [o, gapOf(o)])), edge0 = edgeGap();
+        const blocked = () => (edgeGap() < Math.min(PIVOT_CLEARANCE, edge0) - 1e-6)
+            || obstacles.some(o => { const g = gapOf(o); return g < PIVOT_CLEARANCE && g < start.get(o) - 1e-6; });
+        const x0 = v.x, y0 = v.y;
+        let moved = 0;
+        while (moved < want - 1e-9) {
+            const d = Math.min(step, want - moved);
+            v.x += dx * d; v.y += dy * d;
+            if (blocked()) { v.x -= dx * d; v.y -= dy * d; break; }
+            moved += d;
+        }
+        const inches = moved / PX;
+        log(s, inches > 0.005 ? `${v.name} is driven back ${inches.toFixed(2)}″ by the shooting${inches < strain - 0.005 ? ` (blocked after ${inches.toFixed(2)}″ of ${strain}″)` : ''}.`
+            : `${v.name} can’t be driven back: something is in the way.`);
+        emit(s, { type: 'knockback', unitId: v.id, name: v.name, owner: v.owner, inches, wanted: strain, from: { x: x0, y: y0 }, to: { x: v.x, y: v.y },
+            x: v.x + v.w / 2, y: v.y + v.h / 2 });
     }
     function endActivation(s, { reviewRoundEnd, reviewTurnEnd }) {
         s.activation = null;
@@ -1560,7 +1598,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

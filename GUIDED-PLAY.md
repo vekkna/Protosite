@@ -199,6 +199,21 @@ Rules interpretations worth checking
     plan sets exist behind weights, both off because they measured no gain: `v53Escape` (turn away from each touching
     enemy / about face, then forwards or back, full or just clear, then face the nearest) and `v53Aim` (more charge aims
     along each edge, also mid-March). See the HANDOVER run log, 2026-11-30 (V5.3 back on the site).
+- Rules variant `rules: 'v54'`, shown as V5.4 (experimental, designer 2026-12-02, chat only; no rulebook yet): V5.3 plus
+  knockback. `v53Rules(s)` is true for it, `v54Rules(s)` marks it. Rule as given: "When a unit suffers strain from
+  shooting, it moves that many inches directly away from the shooter, without changing its orientation, stopping before
+  it hits any obstacle."
+  - Engine `knockback` (called from `resolveAttack` after `applyStrain`, shots only): direction centre of shooter to
+    centre of target; moved in 0.05" steps; blocked when it would come within `PIVOT_CLEARANCE` of a unit (either side),
+    impassable terrain or the edge AND closer than it started, so a unit flush against a friend can still slide along or
+    away from it. A routed unit is already gone. Logs "X is driven back N″" (with "blocked after" when short) and emits
+    `{ type: 'knockback', unitId, inches, wanted, from, to, x, y }`.
+  - App: V5.4 button on the landing page (`data-only-rules="v5 v53 v54"`, landing-simple.css shows it); the rules
+    page is game-rules-v5.html (V5.4 note under Shoot); a "Driven back N″" float label (guided-play.js `showEvents`).
+  - AI: no special code. Its plan search runs every shot through the engine (typical-dice outcomes via forcedStrain),
+    so it sees where targets end up; its rough threat estimate doesn't foresee a push. Tests: tests/v54-rules.test.js.
+  - Open readings to confirm with the designer: friendly units and loose formation count as obstacles (no
+    pass-through); slowing terrain doesn't slow a push; the push isn't affected by hills.
 - Rules variant `rules: 'v53c'`, shown as V5.3 Camps (experimental; rulebook `rulebook/index-v5.3.html` as revised by
   the designer 2026-11-30, plus chat: the camp is a card like a unit's, landscape, 6" back from the deployment line;
   Defence 4*). V5.3 where you win by destroying the enemy camp; `v53Rules(s)` is true for it, `campRules(s)` marks it.

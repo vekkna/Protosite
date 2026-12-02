@@ -158,7 +158,9 @@ node tools/balance/counters5.js runs5 <tag>           # class counter tests
 ```
 
 The counter classes (shooters, foot, cav, AP, highDef...) are hard-coded unit lists at the top of `counters5.js`; edit
-them when the roster changes. Only AP > high-Def has shown clearly so far.
+them when the roster changes. Only AP > high-Def has shown clearly so far. Since 2026-12-02 it also fits the designer's
+two triangles (fast > missile > foot > fast, heavies exempt, and the same with heavies; AP > high Def > normal Def > AP)
+and unit-level versions of each link.
 
 ## Caveats to pass on with any result
 

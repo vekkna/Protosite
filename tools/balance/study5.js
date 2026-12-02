@@ -11,7 +11,7 @@
  *   at least one copy of every tested unit; both sides get that army, and only one side's copies of the tested units carry
  *   the --test stats (--set still changes both sides). The swapped game moves the new stats to the other seat, so the
  *   new side's win rate measures the change itself. Analyse with tools/balance/mirror5.js.
- * --rules=v5|v53 picks the rules (default v5 = V5.2; v53 = V5.3, no camps).
+ * --rules=v5|v53|v54 picks the rules (default v5 = V5.2; v53 = V5.3, no camps; v54 = V5.4, V5.3 plus knockback from shooting).
  * --no-loose-passage switches off the V5.2 loose-formation pass-through (2026-11-29), for comparison runs.
  * Captures every engine event of every action (the engine keeps only the last action's events).
  */
@@ -24,8 +24,8 @@ const flag = (name, dflt) => { const f = process.argv.find(a => a.startsWith(`--
 const first = Number(flag('first', 1)), seeds = Number(flag('seeds', 2)), out = flag('out', ''), level = flag('level', 'normal');
 const mode = flag('mode', 'random'), terrainMode = flag('terrain', 'normal'), armySize = Number(flag('army', 16)), maxRounds = Number(flag('rounds', 30));
 const overrides = flag('set', ''), testSpec = flag('test', ''), csv = flag('csv', path.join(ROOT, 'unit-cards-source.csv'));
-const rules = flag('rules', 'v5'); // v5 = V5.2, v53 = V5.3
-if (!['v5', 'v53'].includes(rules)) throw new Error('--rules must be v5 or v53');
+const rules = flag('rules', 'v5'); // v5 = V5.2, v53 = V5.3, v54 = V5.4
+if (!['v5', 'v53', 'v54'].includes(rules)) throw new Error('--rules must be v5, v53 or v54');
 /** "Unit.Stat=value;..." → { Unit: { Stat: value } } */
 function parseSpec(spec) {
     const ov = {};
