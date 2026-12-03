@@ -564,6 +564,12 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-03 (V5.3+ terrain and Shaken): designer gave four new rules for V5.3 and later (v53, v53c, v54, v55, i.e.
+  `v53Rules`): slowing terrain only slows the activation a unit enters it; any attack on a Shaken unit rerolls misses
+  (replacing the flank reroll); a unit off high terrain counts as Shaken when struck from it or charged by a unit that
+  started its activation on it; a unit in rough terrain is Shaken unless Pace*. Details and readings in GUIDED-PLAY.md.
+  7 new tests (tests/v53-terrain-shaken.test.js), 303 pass.
+
 - 2026-12-03 (V5.5, bid cards, lose at 4 units): designer asked for V5.5 = V5.3 (no knockback) except (1) bids come
   from a hand of cards 1-5: bid one simultaneously, discard it; only when one card is left in hand do the discards
   return, and (2) a side loses when it is down to 4 units. Internal name `v55`, V5.5 button on the game page; details

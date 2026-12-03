@@ -183,9 +183,11 @@ const SeizeEngine = (() => {
     const trait = (t, name) => Boolean(TERRAIN[t.type] && TERRAIN[t.type][name]);
     // V3: a hill slows a unit entering it, but not one that started its Move on it.
     // The hills a unit stood on when its Move began (its current hills if the Move hasn't begun).
-    const hillsOf = (s, u) => s.terrain.filter(t => trait(t, 'elevated') && inFeature(u, t)).map(t => t.id);
+    // V5.3+ (designer, 2026-12-03): a unit is only slowed by slowing terrain the activation it enters it, so the slowing
+    // features it started in are recorded with the hills and don't slow it either.
+    const hillsOf = (s, u) => s.terrain.filter(t => (trait(t, 'elevated') || (v53Rules(s) && trait(t, 'slowing'))) && inFeature(u, t)).map(t => t.id);
     const startHills = (s, u, act) => (act && act.startHills) || hillsOf(s, u);
-    const slows = (s, t, hills) => trait(t, 'slowing') || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
+    const slows = (s, t, hills) => (trait(t, 'slowing') && !(v53Rules(s) && hills.includes(t.id))) || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
     const inSlowing = (s, u, hills) => s.terrain.some(t => slows(s, t, hills) && inFeature(u, t));
     const inFeature = (u, t) => centreGap(u, t) < 0 && overlapping(rect(u), disc(t));
     const inTrait = (s, u, name) => s.terrain.some(t => trait(t, name) && inFeature(u, t));
@@ -1202,11 +1204,16 @@ const SeizeEngine = (() => {
      * the Shaken unit's side (any contact counts: front, flank or rear). Designer, 2026-11-21 (replaces "unless that enemy
      * is Shaken itself").
      */
-    const shaken = (s, u) => v4Rules(s) && enemiesTouching(s, u).some(y => flanksWithFront(y, u)
+    const flankShaken = (s, u) => v4Rules(s) && enemiesTouching(s, u).some(y => flanksWithFront(y, u)
         && !live(s).some(o => o.owner === u.owner && o.id !== u.id && !o.camp && touching(o, y)));
+    /** V5.3+ (designer, 2026-12-03): a unit in rough (slowing) terrain is Shaken, unless its Pace has an asterisk. */
+    const roughShaken = (s, u) => v53Rules(s) && !u.camp && !u.paceStar && inTrait(s, u, 'slowing');
+    const shaken = (s, u) => roughShaken(s, u) || flankShaken(s, u);
     /** V4: an enemy's front edge (corners included) touches this unit. */
     const frontHeld = (s, u) => enemiesTouching(s, u).some(e => touchesFront(e, u));
     const SHAKEN_TEXT = 'This unit is Shaken: an enemy’s front is touching its flank, so it can’t strike.';
+    const ROUGH_SHAKEN_TEXT = 'This unit is Shaken: it is in rough terrain, so it can’t strike.';
+    const shakenText = (s, u) => (flankShaken(s, u) ? SHAKEN_TEXT : ROUGH_SHAKEN_TEXT);
     function outflanked(s, a) {
         return enemiesTouching(s, a).some(e => touchesFlank(a, e) && !live(s).some(o => o.owner === a.owner && o.id !== a.id && !o.camp && touching(o, e)));
     }
@@ -1244,13 +1251,24 @@ const SeizeEngine = (() => {
         if (shooting ? u.shootAP : u.meleeAP) { if (tn > 3) { tn = 3; tnNote = 'Armour-piercing'; } }
         // V5 (designer, 2026-11-26, replacing "needs 3s"): striking the target's flank (anything but its front edge and
         // front corners) rerolls each miss once.
-        const reroll = !shooting && v5Rules(s) && touchesFlank(v, u);
+        // V5.3+ (designer, 2026-12-03, replacing the flank reroll): any attack, shot or strike, on a Shaken target rerolls
+        // each miss once. A target not on high terrain counts as Shaken when struck by a unit that is, or by a charger that
+        // started its activation on high terrain (startHigh, passed for a charge's free strike).
+        let reroll, rerollNote = '';
+        if (v53Rules(s)) {
+            const below = !shooting && !inTrait(s, v, 'elevated') && (inTrait(s, u, 'elevated') || startHigh === true);
+            reroll = shaken(s, v) || below;
+            if (reroll) rerollNote = `Target ${below && !shaken(s, v) ? 'attacked from high ground, so counts as Shaken' : 'Shaken'}: misses rerolled once`;
+        } else {
+            reroll = !shooting && v5Rules(s) && touchesFlank(v, u);
+            if (reroll) rerollNote = 'Flank attack: misses rerolled once';
+        }
         if (shooting && v.defenceStar) { tn = 6; tnNote = 'Loose formation'; }
         tn = Math.max(2, Math.min(6, tn));
         // Exact strain distribution: each die scores 0, 1, or (on a 6) 1 plus a bonus die.
         const dist = strainDist(pool, tn, explodingSixes(s), reroll);
         const need = ROUT_STRAIN - v.strain;
-        return { kind, base, pool, mods, tn, tnNote, reroll, rerollNote: reroll ? 'Flank attack: misses rerolled once' : '', dist, expected: dist.reduce((n, p, k) => n + p * k, 0),
+        return { kind, base, pool, mods, tn, tnNote, reroll, rerollNote, dist, expected: dist.reduce((n, p, k) => n + p * k, 0),
             routChance: dist.reduce((n, p, k) => n + (k >= need ? p : 0), 0), need };
     }
 
@@ -1279,6 +1297,7 @@ const SeizeEngine = (() => {
             if (u.activated) return off('Already activated this round.');
             if (s.commands[p] < 1) return off('No commands left.');
             act = newActivation(u.id);
+            if (v53Rules(s)) act.startHigh = inTrait(s, u, 'elevated');
         }
         return optionsWith(s, u, act);
     }
@@ -1298,7 +1317,7 @@ const SeizeEngine = (() => {
             shoot: canShoot ? targetsFor('shoot') : [], strike: canStrike ? targetsFor('strike').filter(t => t.ok && onlyTarget(t)) : [],
             ...withdrawOptions(s, u, act, contact), engaged: contact.length > 0,
             freeStrike: act.freeStrike, canRally: actionFree && u.strain > 0 && rallyAllowed(s), actionFree, inContact: contact.length > 0,
-            shaken: contact.length > 0 && shaken(s, u)
+            shaken: contact.length > 0 && shaken(s, u), shakenReason: shaken(s, u) ? shakenText(s, u) : ''
         };
     }
 
@@ -1333,7 +1352,7 @@ const SeizeEngine = (() => {
         const rerolls = pre.reroll ? rolls.filter(n => n < pre.tn).map(() => rollDie(s)) : [];
         const strain = forced === undefined ? [...rolls, ...bonus, ...rerolls].filter(n => n >= pre.tn).length : forced;
         const mods = pre.mods.map(m => `${m.dice > 0 ? '+' : '−'}1 ${m.label.toLowerCase()}`).join(', ');
-        log(s, `${u.name} ${kind === 'shoot' ? 'shoots' : 'strikes'} ${v.name}: ${pre.pool} dice${mods ? ` (${mods})` : ''}, needing ${pre.tn}+${pre.tnNote ? ` (${pre.tnNote})` : ''}${pre.reroll ? ', rerolling misses (flank attack)' : ''}. Rolled ${rolls.join(' ')}${bonus.length ? ` + bonus ${bonus.join(' ')}` : ''}${rerolls.length ? `, rerolled ${rerolls.join(' ')}` : ''} → ${strain} strain.`);
+        log(s, `${u.name} ${kind === 'shoot' ? 'shoots' : 'strikes'} ${v.name}: ${pre.pool} dice${mods ? ` (${mods})` : ''}, needing ${pre.tn}+${pre.tnNote ? ` (${pre.tnNote})` : ''}${pre.reroll ? `, rerolling misses (${v53Rules(s) ? 'target Shaken' : 'flank attack'})` : ''}. Rolled ${rolls.join(' ')}${bonus.length ? ` + bonus ${bonus.join(' ')}` : ''}${rerolls.length ? `, rerolled ${rerolls.join(' ')}` : ''} → ${strain} strain.`);
         emit(s, { type: 'attack', kind, attackerId: u.id, targetId: v.id, attacker: u.name, target: v.name, owner: u.owner, rolls, bonus, rerolls, tn: pre.tn, strain,
             x: v.x + v.w / 2, y: v.y + v.h / 2 });
         applyStrain(s, v, strain);
@@ -1443,6 +1462,7 @@ const SeizeEngine = (() => {
             if (u.activated) fail('That unit has already been activated this round.');
             if (s.commands[p] < 1) fail('No commands left.');
             s.commands[p] -= 1; u.activated = true; s.activation = newActivation(u.id);
+            if (v53Rules(s)) s.activation.startHigh = inTrait(s, u, 'elevated');   // V5.3+: a charge from high ground
             emit(s, { type: 'activate', unitId: u.id });
             return;
         }
@@ -1523,7 +1543,7 @@ const SeizeEngine = (() => {
             if (!v || v.owner === u.owner || !touching(u, v)) fail('Strike an enemy this unit is touching.');
             if (!canStrikeAt(s, u, v)) fail('A unit can only strike an enemy touching its front.');
             if (spent(s, u)) fail(SPENT_TEXT);
-            if (shaken(s, u)) fail(SHAKEN_TEXT);
+            if (shaken(s, u)) fail(shakenText(s, u));
             if (act.freeStrike && act.chargeTarget && v.id !== act.chargeTarget) fail('The free strike is against the unit this one charged.');
             if (!act.action) act.action = 'strike';
             resolveAttack(s, u, v, 'strike', act, a.forcedStrain); act.freeStrike = false;
@@ -1617,7 +1637,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, roughShaken, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

@@ -191,7 +191,7 @@ const SeizeAI = (() => {
         // V3: a unit with E.SPENT_STRAIN or more strain can't attack at all.
         if (!E.spent(s, att)) {
             if (g.melee !== null) best = attackValue(s, def, att.melee + unmarked + g.melee, targetNumber(att, def, false), W, g.flank);
-            if (g.shoot !== null) best = Math.max(best, attackValue(s, def, att.shoot + g.shoot, targetNumber(att, def, true), W));
+            if (g.shoot !== null) best = Math.max(best, attackValue(s, def, att.shoot + g.shoot, targetNumber(att, def, true), W, planW.v5Threat && E.v53Rules(s) && E.shaken(s, def)));
         }
         return best;
     }
@@ -203,11 +203,14 @@ const SeizeAI = (() => {
         // V3 has no combat modifiers, so height and flanks add nothing there.
         const v3 = E.v3Rules(s), high = v3 ? 0 : cache.high.get(att.id) - cache.high.get(def.id), g = { melee: null, shoot: null, flank: false };
         const v5t = planW.v5Threat && E.v5Rules(s);
+        // V5.3+: misses are rerolled against a Shaken target (any attack), and against one below a striker on high ground
+        // (here: the attacker is on a hill now, for a strike or a charge) instead of on a flank.
+        const v53 = E.v53Rules(s), shakenVs = v53 && (E.shaken(s, def) || (cache.high.get(att.id) > 0 && !(cache.high.get(def.id) > 0)));
         if (contact.length) {
             // Already fighting: it can strike what it touches (in V3, only what touches its front; in V4, not while Shaken).
             if (contact.includes(def.id) && E.canStrikeAt(s, att, def) && !E.shaken(s, att)) g.melee = high;
             // V5: striking a flank rerolls misses once.
-            if (g.melee !== null && v5t && E.touchesFlank(def, att)) g.flank = true;
+            if (g.melee !== null && v5t && (v53 ? shakenVs : E.touchesFlank(def, att))) g.flank = true;
         } else {
             const gap = d - att.h / 2 - Math.min(def.w, def.h) / 2;
             const turn = Math.abs(norm180(bearing(ca, cd) - att.angle));
@@ -228,7 +231,7 @@ const SeizeAI = (() => {
                 const f = G.forwardOf(def), front = { x: cd.x + f.x * def.h / 2, y: cd.y + f.y * def.h / 2 };
                 g.melee = (!v3 && (ca.x - front.x) * f.x + (ca.y - front.y) * f.y < -def.h * 0.25 ? 1 : 0) + high;
                 // V5: a start line that misses the front leaves the flank open to the charge.
-                if (v5t && E.chargeEdges(att, def).length > 1) g.flank = true;   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
+                if (v5t && (v53 ? shakenVs : E.chargeEdges(att, def).length > 1)) g.flank = true;   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
             }
             const reform = E.reformAction(s), fixed = planW.fixedShots && E.v4Rules(s);   // V4: pivots are a Manoeuvre, so no turning to shoot
             const shotGap = d - att.h / 2 - Math.max(def.w, def.h) / 2;

@@ -201,6 +201,20 @@ Rules interpretations worth checking
     plan sets exist behind weights, both off because they measured no gain: `v53Escape` (turn away from each touching
     enemy / about face, then forwards or back, full or just clear, then face the nearest) and `v53Aim` (more charge aims
     along each edge, also mid-March). See the HANDOVER run log, 2026-11-30 (V5.3 back on the site).
+- V5.3+ terrain and Shaken (designer 2026-12-03, chat only), for every rule set where `v53Rules(s)` holds:
+  - Slowing only on entry: `hillsOf` also records the slowing features a unit is in when its move starts
+    (`act.startHills`), and `slows` skips them, as it already did for hills. Entering another feature still slows.
+  - Rough terrain: read as slowing terrain (forest, field); "rough" isn't a term in the rulebook, confirm with the
+    designer. `roughShaken(s, u)`: in slowing terrain, not Pace*, not a camp. `shaken` = rough or the flank rule
+    (`flankShaken`). Shaken units can't strike, so a unit that charges into a forest or field gets no free strike
+    (confirmed by the designer, 2026-12-03: intended; Pace* units are unaffected and can strike). Options carry `shakenReason`.
+  - Reroll: in `attackPreview`, V5.3+ rerolls misses when the target is Shaken (shots and strikes), and no longer for a
+    flank strike as such. `rerollNote` says why; the log says "rerolling misses (target Shaken)".
+  - High ground: a strike from a unit on a hill, or a charge's free strike by a unit that started its activation on
+    one (`act.startHigh`, now set at activation for V5.3+), on a target not on a hill counts it as Shaken (reroll).
+    Only that attack: it doesn't stop the target striking back later. Shots don't get it.
+  - AI: `pairGeometry`'s rough threat uses the same reroll conditions (`shakenVs`); the plan search goes through the
+    engine. Terrain tooltip (app.js) and rules page notes updated.
 - Rules variant `rules: 'v55'`, shown as V5.5 (experimental, designer 2026-12-03, chat only): V5.3 (no knockback)
   with two changes. `v53Rules(s)` is true for it, `v55Rules(s)` marks it.
   - Bid cards: `s.hands = { p1: [1..5], p2: [1..5] }` from `beginBattle`. `E.bidOptions(s, p)` is the hand (other
