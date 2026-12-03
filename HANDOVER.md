@@ -564,6 +564,11 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-03 (terrain twice as big): designer asked for terrain twice as big. app.js `terrainDiameterPx` is now twice a
+  unit card's long side (diameter doubled, ~6.9″ across), which the game passes to the engine as `tileSize`. The balance
+  and self-play tools (tools/balance/study*.js, tools/selfplay.js) still use one card's length (`SIZE.L[0]`), so their
+  results are for the old size until they are changed.
+
 - 2026-12-03 (V5.3+ terrain and Shaken): designer gave four new rules for V5.3 and later (v53, v53c, v54, v55, i.e.
   `v53Rules`): slowing terrain only slows the activation a unit enters it; any attack on a Shaken unit rerolls misses
   (replacing the flank reroll); a unit off high terrain counts as Shaken when struck from it or charged by a unit that

@@ -172,7 +172,7 @@ test('E2E UI Simulation: board controls, commands, deployment and challenger per
     global.window.spawnTerrain('forest');
     const terrain = tableEl.children.find(el => el.classList.contains('terrain'));
     assert.equal(terrain.style.width, terrain.style.height, 'Placed terrain has a circular footprint');
-    assert.equal(terrain.style.height, `${88 / 25.4 * 20}px`, 'Terrain diameter equals the long edge of a standard card');
+    assert.equal(terrain.style.height, `${2 * 88 / 25.4 * 20}px`, 'Terrain diameter is twice the long edge of a standard card');
     const countBeforeTyping = tableEl.children.length;
     windowHandlers.keydown.forEach(handler => handler({
         key: 'z', ctrlKey: true, target: { tagName: 'INPUT' }, preventDefault() {}

@@ -742,7 +742,8 @@ document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 const tableWidthPx = inchesToPx(TABLE_WIDTH_FT * 12);
 const tableHeightPx = inchesToPx(TABLE_DEPTH_FT * 12);
 const defaultUnitSizePx = getUnitSizePx({ Footprint: DEFAULT_UNIT_FOOTPRINT });
-const terrainDiameterPx = Math.max(defaultUnitSizePx.width, defaultUnitSizePx.height);
+// Terrain tiles: twice a unit card's long side across (designer, 2026-12-03; was once).
+const terrainDiameterPx = 2 * Math.max(defaultUnitSizePx.width, defaultUnitSizePx.height);
 
 function getUnitFootprint(stats) {
     const raw = ((stats && stats.Footprint) || DEFAULT_UNIT_FOOTPRINT).trim().toUpperCase();
