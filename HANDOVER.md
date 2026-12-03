@@ -564,8 +564,8 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
-- 2026-12-03 (terrain twice as big): designer asked for terrain twice as big. app.js `terrainDiameterPx` is now twice a
-  unit card's long side (diameter doubled, ~6.9″ across), which the game passes to the engine as `tileSize`. The balance
+- 2026-12-03 (terrain 1.5 times as big): designer asked for terrain twice as big, then 1.5 times the original instead.
+  app.js `terrainDiameterPx` is now 1.5 times a unit card's long side (~5.2″ across, was ~3.5″), which the game passes to the engine as `tileSize`. The balance
   and self-play tools (tools/balance/study*.js, tools/selfplay.js) still use one card's length (`SIZE.L[0]`), so their
   results are for the old size until they are changed.
 
