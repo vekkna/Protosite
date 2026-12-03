@@ -172,6 +172,8 @@ Rules interpretations worth checking
     overlap).
   - Army size: 16 units (and 16 terrain cards) is the default since the rules doc of 2026-11-27; 12 is the shorter
     option. Stored under the localStorage key `seize-the-day-army-size-v2`.
+  - Bid range (launch-page option, any rules): bids run 1 to the units left by default, or are capped at 4 or 6
+    whatever the army size (`s.bidCap`, `E.bidMax`; localStorage `seize-the-day-bid-cap`).
   - No Reform (`reformAction` is false).
   - Flank attack: a strike on the target's flank (`touchesFlank(target, striker)`) rerolls each miss once
     (`attackPreview` `reroll`/`rerollNote`, `strainDist(pool, tn, explode, reroll)`, `rerolls` in the attack event).

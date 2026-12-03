@@ -253,6 +253,8 @@ const SeizeEngine = (() => {
             ...(options.campDefence ? { campDefence: options.campDefence } : {}),
             // V5.2 loose-formation passage is on unless a study switches it off (tools/balance/study5.js --no-loose-passage).
             ...(options.loosePassage === false ? { noLoosePassage: true } : {}),
+            // Optional bid cap (launch-page choice, 4 or 6): bids run 1 to the smaller of this and the units left. None = units left.
+            ...(options.bidCap > 0 ? { bidCap: options.bidCap } : {}),
             phase: 'draft', firstPick: options.firstPick || 'p1',
             draft: { picker: options.firstPick || 'p1', step: 'pick', picked: null },
             round: 0, bids: { p1: null, p2: null }, master: null, turnStep: 0, commands: { p1: 0, p2: 0 },
@@ -437,9 +439,10 @@ const SeizeEngine = (() => {
     }
 
     // ---------- bidding and round flow ----------
+    const bidMax = (s, p) => Math.min(army(s, p).length, s.bidCap || Infinity);
     function bidAction(s, a) {
         if (a.type !== 'bid') fail('Both players must bid first.');
-        const max = army(s, a.player).length;
+        const max = bidMax(s, a.player);
         if (!['p1', 'p2'].includes(a.player) || !Number.isInteger(a.value) || a.value < 1 || a.value > max) fail(`Bid a whole number from 1 to ${max}.`);
         if (s.bids[a.player] !== null) fail('That bid is already set.');
         s.bids[a.player] = a.value;
@@ -1559,7 +1562,7 @@ const SeizeEngine = (() => {
                 for (let x = 8; x + u.w < s.width - 8; x += 12) if (!deployError(s, u, { x, y, angle })) out.push({ type: 'deploy', player: p, x, y, angle });
             }
         } else if (s.phase === 'bidding') {
-            for (const p of ['p1', 'p2']) if (s.bids[p] === null) for (let v = 1; v <= army(s, p).length; v++) out.push({ type: 'bid', player: p, value: v });
+            for (const p of ['p1', 'p2']) if (s.bids[p] === null) for (let v = 1; v <= bidMax(s, p); v++) out.push({ type: 'bid', player: p, value: v });
         } else if (s.phase === 'command') {
             const p = activePlayer(s);
             if (!s.activation) {
@@ -1598,7 +1601,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

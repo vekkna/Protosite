@@ -39,6 +39,15 @@ const GuidedPlay = (() => {
         try { localStorage.setItem(ARMY_KEY, String(armyChoice)); } catch (e) { /* private mode */ }
         if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('[data-army-choice]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.armyChoice) === armyChoice)));
     }
+    // Bid cap for new games: 0 = bids run to the number of units left (the rules), or 4 or 6 to cap them, even with 16 units.
+    const BID_CAP_KEY = 'seize-the-day-bid-cap';
+    const normalizeBidCap = n => ([4, 6].includes(Number(n)) ? Number(n) : 0);
+    let bidCapChoice = (() => { try { return normalizeBidCap(localStorage.getItem(BID_CAP_KEY)); } catch (e) { return 0; } })();
+    function setBidCap(n) {
+        bidCapChoice = normalizeBidCap(n);
+        try { localStorage.setItem(BID_CAP_KEY, String(bidCapChoice)); } catch (e) { /* private mode */ }
+        if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('[data-bid-cap-choice]').forEach(b => b.setAttribute('aria-pressed', String(normalizeBidCap(b.dataset.bidCapChoice) === bidCapChoice)));
+    }
     const reformGame = () => game && E.reformRules(game);
     let aiAction = '', chosenOrder = null;
     const previewsByState = new WeakMap();
@@ -63,7 +72,7 @@ const GuidedPlay = (() => {
             angle: parseFloat(el.dataset.angle) || 0, strain: Number(el.dataset.wounds) || 0, stats: getUnitStats(el).stats || {}
         }));
         const terrain = terrainEls().map(el => ({ id: getPieceId(el), type: el.dataset.subType, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: parseFloat(el.style.width) }));
-        const s = E.createGame({ units, terrain, terrainDeck, firstPick: biddingState.firstDraftPick || 'p1', width: tableWidthPx, height: tableHeightPx, tileSize: terrainDiameterPx, rules: rulesChoice });
+        const s = E.createGame({ units, terrain, terrainDeck, firstPick: biddingState.firstDraftPick || 'p1', width: tableWidthPx, height: tableHeightPx, tileSize: terrainDiameterPx, rules: rulesChoice, bidCap: bidCapChoice });
         if (s.phase === 'draft') {
             const done = { p1: army2(s, 'p1'), p2: army2(s, 'p2') };
             if (done.p1 !== done.p2) s.draft.picker = done.p1 > done.p2 ? 'p2' : 'p1';
@@ -220,7 +229,7 @@ const GuidedPlay = (() => {
     // ---------- bidding ----------
     function bid(p, value) {
         ensure();
-        const n = Number(value), max = army(p).length;
+        const n = Number(value), max = E.bidMax(game, p);
         if (onlineTable() && !connected()) return note('Connect your opponent before locking a bid.');
         if (game.phase !== 'bidding' || !controls(p) || biddingState[p].ready) return note('You can’t set that bid now.');
         if (!Number.isInteger(n) || n < 1 || n > max) return note(`Bid a whole number from 1 to ${max}.`);
@@ -1234,7 +1243,7 @@ const GuidedPlay = (() => {
                         lock.disabled = !bidChoices[p];
                         lock.textContent = bidChoices[p] ? `Lock bid · ${bidChoices[p]} command${bidChoices[p] === 1 ? '' : 's'}` : 'Lock bid';
                     };
-                    for (let n = 1; n <= army(p).length; n++) choices.push(button(String(n), () => { bidChoices[p] = n; refresh(); }, false, `Bid ${n}`, 'btn-grey gp-bid', r));
+                    for (let n = 1; n <= E.bidMax(g, p); n++) choices.push(button(String(n), () => { bidChoices[p] = n; refresh(); }, false, `Bid ${n}`, 'btn-grey gp-bid', r));
                     { const n = army(p).length, rows = Math.ceil(n / 7); r.style.gridTemplateColumns = `repeat(${Math.ceil(n / rows)}, minmax(30px, 1fr))`; }   // rows as even as possible
                     const lock = button('Lock bid', () => { const value = bidChoices[p]; delete bidChoices[p]; bid(p, value); });
                     refresh();
@@ -1396,7 +1405,7 @@ const GuidedPlay = (() => {
         render, ensure, reset, snapshot, restore, note, incoming, canDrag, drawsReach, constrainDrag, dropPiece, constrainRotation, dropRotation, rotate, tap,
         canUndo, isDeployPiece, aiPlayer: () => aiPlayer,
         deploy, positionForDeployment, pass, bid, reveal, attack, endActivation, nextReady, movePieceTo, visiblePose,
-        setAI, aiNote: () => aiNote, setRules, rules: () => rulesChoice, setArmySize, armySize: () => armyChoice, activeRules: () => game ? E.normalizeRules(game.rules) : rulesChoice,
+        setAI, aiNote: () => aiNote, setRules, rules: () => rulesChoice, setArmySize, armySize: () => armyChoice, setBidCap, bidCap: () => bidCapChoice, activeRules: () => game ? E.normalizeRules(game.rules) : rulesChoice,
         act: a => act(a), state: () => ensure(), counts: () => ({ p1: army('p1').length, p2: army('p2').length }),
         terrainAllowed, terrainDropError,
         terrainDrop({ x, y }, type) {
@@ -1416,6 +1425,6 @@ if (typeof document !== 'undefined') {
     // With no rules group on the page (the public version), new games always use V5.2; with no unit-count
     // buttons, always 16 units.
     const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g ? g.dataset.onlyRules.split(/\s+/).filter(Boolean) : document.querySelector('[data-rules-choice]') ? null : ['v5']; };
-    const syncRules = () => { const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(document.querySelector('[data-army-choice]') ? GuidedPlay.armySize() : 16); };
+    const syncRules = () => { const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(document.querySelector('[data-army-choice]') ? GuidedPlay.armySize() : 16); GuidedPlay.setBidCap(document.querySelector('[data-bid-cap-choice]') ? GuidedPlay.bidCap() : 0); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncRules); else syncRules();
 }

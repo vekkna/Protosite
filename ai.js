@@ -1066,16 +1066,17 @@ const SeizeAI = (() => {
     }
     function chooseBid(s, me, W, level, random) {
         const en = other(me), mine = army(s, me), theirs = army(s, en), cache = makeCache(s);
-        if (W.bidFixed) { const value = W.bidFixed < 0 ? Math.max(1, mine.length + 1 + W.bidFixed) : Math.min(W.bidFixed, mine.length); return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} (fixed)` }; }
+        const myMax = E.bidMax ? E.bidMax(s, me) : mine.length, theirMax = E.bidMax ? E.bidMax(s, en) : theirs.length;
+        if (W.bidFixed) { const value = W.bidFixed < 0 ? Math.max(1, myMax + 1 + W.bidFixed) : Math.min(W.bidFixed, myMax); return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} (fixed)` }; }
         const gains = (from, to) => from.map(a => Math.max(0, ...to.map(d => pairThreat(s, a, d, W, true, cache)))).sort((x, y) => y - x);
         const mineG = gains(mine, withCamp(s, en, theirs)), theirG = gains(theirs, withCamp(s, me, mine));   // V5.3 Camps: a camp is a target too
         const take = (list, k) => { let t = 0; for (let i = 0; i < k; i++) t += (list[i] || 0) * Math.pow(0.85, i) + W.maneuver; return t; };
         const holder = s.master || other(s.firstPick);
         const mtWorth = W.bidSmart ? masterWorth(s, me, mine, theirs, mineG, theirG, take, W, cache) : 0;
         const payoff = [];
-        for (let a = 1; a <= mine.length; a++) {
+        for (let a = 1; a <= myMax; a++) {
             const row = [];
-            for (let b = 1; b <= theirs.length; b++) {
+            for (let b = 1; b <= theirMax; b++) {
                 const mt = a === b ? holder : (a < b ? me : en);
                 // The Master Tactician can strike first and keeps the last move to escape or exploit.
                 if (W.bidSmart) { row.push(take(mineG, a) - take(theirG, b) + (mt === me ? mtWorth : -mtWorth) / 2); continue; }

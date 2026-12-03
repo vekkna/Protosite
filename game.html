@@ -44,6 +44,12 @@
                         <button type="button" data-rules-choice="v53" aria-pressed="false" onclick="GuidedPlay.setRules('v53')">V5.3</button>
                         <button type="button" data-rules-choice="v54" aria-pressed="false" onclick="GuidedPlay.setRules('v54')">V5.4</button>
                     </div>
+                    <div class="landing-rules" role="group" aria-label="Bid range for new games">
+                        <span class="landing-rules-label">Bids</span>
+                        <button type="button" data-bid-cap-choice="0" aria-pressed="true" onclick="GuidedPlay.setBidCap(0)" title="Bid 1 up to the number of units you have left">1–units</button>
+                        <button type="button" data-bid-cap-choice="4" aria-pressed="false" onclick="GuidedPlay.setBidCap(4)" title="Bid 1–4, however many units you have">1–4</button>
+                        <button type="button" data-bid-cap-choice="6" aria-pressed="false" onclick="GuidedPlay.setBidCap(6)" title="Bid 1–6, however many units you have">1–6</button>
+                    </div>
                     <p><a class="rules-link" href="rulebook/index.html" target="_blank" rel="noopener">V5.2 rulebook</a> · <a class="rules-link" href="rulebook/index-v5.3.html" target="_blank" rel="noopener">V5.3 rulebook</a></p>
                 </div>
                 <div class="setup-grid">

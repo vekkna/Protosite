@@ -89,6 +89,15 @@ test('bidding: the maximum bid is the number of units still on the battlefield',
     assert.throws(() => bid(s, 'p1', 2));
     assert.doesNotThrow(() => bid(s, 'p2', 2));
 });
+test('bidding: an optional bid cap limits bids below the number of units', () => {
+    const units = [U('a1', 'p1', 100, 640), U('a2', 'p1', 200, 640), U('a3', 'p1', 300, 640), U('b1', 'p2', 100, 40), U('b2', 'p2', 300, 40)];
+    const s = E.createGame({ units, bidCap: 2 });
+    assert.equal(E.bidMax(s, 'p1'), 2);
+    assert.throws(() => bid(s, 'p1', 3));
+    assert.doesNotThrow(() => bid(s, 'p1', 2));
+    assert.equal(E.bidMax(E.createGame({ units, bidCap: 6 }), 'p1'), 3, 'cap never exceeds units left');
+    assert.ok(E.legalActions(s).filter(a => a.type === 'bid' && a.player === 'p1').every(a => a.value <= 2));
+});
 test('round 1 tie goes to the player who picked second', () => {
     let s = bid(bid(threeEach('p1'), 'p1', 2), 'p2', 2);
     assert.equal(s.master, 'p2');

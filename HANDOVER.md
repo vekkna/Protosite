@@ -775,6 +775,9 @@ Run log
   Defeat rule (all variants): a side loses when down to 3 units or half its starting size, whichever is lower
   (`E.routsToLose`; 6 a side: 3 routs, as before; 8 a side: 5 routs). AI and the "routed x / y" display use it; rules pages updated.
   Bid buttons: a grid, fewest rows of at most 7, as even as possible.
+  Landing page "Bids" choice (2026-12-03): 1–units (the rules: up to the units left), 1–4 or 1–6, even with 16 units
+  (`GuidedPlay.setBidCap` / `bidCap()`, localStorage `seize-the-day-bid-cap`, 0 = no cap). Stored in the game as `s.bidCap`
+  (createGame option `bidCap`); `E.bidMax(s, p)` = min(units left, cap) is used by bidAction, legalActions, the AI's bid matrix and the bid buttons.
 - 2026-11-26: V5 rules added (see "Rules variant: V5"). Stats sheet synced: Heavy Infantry Melee 8, Light Infantry
   Drill 4, Light Cavalry 3/3/3/12 (now shoots), Crossbows 2*/18, Mounted Archers Quantity 0 (out of the pool);
   `FALLBACK_DEFAULT_UNITS` copied. `tools/selfplay.js` and `tools/balance/study.js` read Quantity 0 as 0 (it was 1).
