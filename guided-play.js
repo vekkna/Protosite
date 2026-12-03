@@ -18,6 +18,7 @@ const GuidedPlay = (() => {
         v3: 'Reform, plus Rally (remove one strain, even in contact). Pivot before moving and still charge. Pivots can turn through units, terrain and the edge but must end clear. Shoot if a clear line reaches the centre of a target edge facing the shooter. No dice modifiers; strike only enemies at your front; hills slow units entering them; units with 5+ strain can’t attack.',
         v5: 'V5.2. March: forwards up to Pace or back up to half, with Mobility pivots at any point (one more if it doesn’t move), touching nothing. A unit may March and Shoot in one activation, in either order, finishing one before starting the other (no extra pivot then). Charge: the line from your front to the target’s centre picks the one edge you may charge; march in, hinge flush, slide to the edge’s centre and strike (on a flank, misses are rerolled once). No Reform. Engaged units only Strike, or Withdraw if they are the Master Tactician’s and touch one enemy: face it, then march back as far as possible. Hills slow units entering them.',
         v53: 'V5.3 (experimental). As V5.2, except: a Charge just ends its move where it first touches the target, at whatever angle, with no lining up, sliding or pivoting afterwards; and a Withdraw is simply a March out of contact, any way you like (moves and pivots as usual, touching nothing new), by the Master Tactician’s units only.',
+        v55: 'V5.5 (experimental). As V5.3, except: each player bids with a hand of bid cards 1–5, playing one face down and discarding it once revealed; when only one card is left in hand, the discards return to it. And a side loses when it is down to 4 units.',
         v54: 'V5.4 (experimental). As V5.3, plus knockback: a unit that takes strain from shooting is driven that many inches directly away from the shooter, keeping its facing, and stops before it would hit another unit, impassable terrain or the battlefield’s edge.',
         v53c: 'V5.3 Camps (experimental). V5.3 where you win by destroying the enemy camp. Each camp is a card (Defence 4*, Loose Formation) centred against the back edge of its deployment zone. Units can’t touch a camp except by charging it; it can be charged, shot (always needing 6s) and struck, and at 7 strain it is destroyed and its side loses at once.',
         v4: 'V3 without Reform, Rally, the 5-strain limit or hill slowing. No bonus dice for 6s; a Pace asterisk does nothing. A pivot may not touch another unit or impassable terrain; a unit that doesn’t move may pivot once more. If the line from a charger’s front to the target’s centre crosses the target’s front edge, it can only charge that front. Range is measured to the centre of a target edge. A unit touching an enemy’s front can’t Manoeuvre unless it is the Master Tactician’s and moves backwards. Strike any touching enemy, but a unit is Shaken, and can’t strike, while an enemy’s front touches its flank (unless another of its side’s units touches that enemy).'
@@ -229,10 +230,10 @@ const GuidedPlay = (() => {
     // ---------- bidding ----------
     function bid(p, value) {
         ensure();
-        const n = Number(value), max = E.bidMax(game, p);
+        const n = Number(value), opts = E.bidOptions(game, p);
         if (onlineTable() && !connected()) return note('Connect your opponent before locking a bid.');
         if (game.phase !== 'bidding' || !controls(p) || biddingState[p].ready) return note('You can’t set that bid now.');
-        if (!Number.isInteger(n) || n < 1 || n > max) return note(`Bid a whole number from 1 to ${max}.`);
+        if (!opts.includes(n)) return note(game.hands ? `Bid one of your cards: ${opts.join(', ')}.` : `Bid a whole number from 1 to ${Math.max(...opts)}.`);
         privateBids[p] = n; biddingState[p] = { value: n, ready: true }; message = '';
         if (connected()) sendData({ type: 'GUIDED_BID_READY', player: p, round: game.round });
         if (biddingState.p1.ready && biddingState.p2.ready) return reveal();
@@ -1229,6 +1230,7 @@ const GuidedPlay = (() => {
             }
         } else if (g.phase === 'bidding') {
             add('p', 'Bid = how many units you can command this round. The lower bid becomes Master Tactician and acts first and last.', 'gp-sub');
+            if (g.hands) add('p', `Bid cards in hand · ${who('p1')} ${g.hands.p1.join(' ')}; ${who('p2')} ${g.hands.p2.join(' ')}. A played card is discarded; with one card left, the discards come back.`, 'gp-sub');
             const shared = !onlineTable() && !aiPlayer;
             if (shared) add('p', 'On a shared screen, bid one at a time while the other player looks away.', 'gp-sub');
             for (const p of ['p1', 'p2'].filter(controls)) {
@@ -1238,13 +1240,14 @@ const GuidedPlay = (() => {
                 else {
                     const r = row('gp-bids'), choices = [];
                     const refresh = () => {
-                        choices.forEach((b, i) => b.setAttribute('aria-pressed', String(bidChoices[p] === i + 1)));
+                        choices.forEach((b, i) => b.setAttribute('aria-pressed', String(bidChoices[p] === opts[i])));
                         document.getElementById('field-turn').textContent = fieldInstruction(g);
                         lock.disabled = !bidChoices[p];
                         lock.textContent = bidChoices[p] ? `Lock bid · ${bidChoices[p]} command${bidChoices[p] === 1 ? '' : 's'}` : 'Lock bid';
                     };
-                    for (let n = 1; n <= E.bidMax(g, p); n++) choices.push(button(String(n), () => { bidChoices[p] = n; refresh(); }, false, `Bid ${n}`, 'btn-grey gp-bid', r));
-                    { const n = army(p).length, rows = Math.ceil(n / 7); r.style.gridTemplateColumns = `repeat(${Math.ceil(n / rows)}, minmax(30px, 1fr))`; }   // rows as even as possible
+                    const opts = E.bidOptions(g, p);
+                    for (const n of opts) choices.push(button(String(n), () => { bidChoices[p] = n; refresh(); }, false, `Bid ${n}`, 'btn-grey gp-bid', r));
+                    { const n = opts.length, rows = Math.ceil(n / 7); r.style.gridTemplateColumns = `repeat(${Math.ceil(n / rows)}, minmax(30px, 1fr))`; }   // rows as even as possible
                     const lock = button('Lock bid', () => { const value = bidChoices[p]; delete bidChoices[p]; bid(p, value); });
                     refresh();
                 }

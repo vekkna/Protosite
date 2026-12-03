@@ -850,7 +850,7 @@ function openRulebook() {
     closeMatchupAnalysis();
     const frame = document.getElementById('rulebook-frame');
     const rules = GuidedPlay.activeRules();
-    const source = rules === 'v5' || rules === 'v53' || rules === 'v53c' || rules === 'v54' ? 'game-rules-v5.html' : rules === 'v4' ? 'game-rules-v4.html' : ['reform-variant', 'v3'].includes(rules) ? `game-rules.html?rules=${rules}` : 'game-rules.html';
+    const source = rules === 'v5' || rules === 'v53' || rules === 'v53c' || rules === 'v54' || rules === 'v55' ? 'game-rules-v5.html' : rules === 'v4' ? 'game-rules-v4.html' : ['reform-variant', 'v3'].includes(rules) ? `game-rules.html?rules=${rules}` : 'game-rules.html';
     if (frame.getAttribute('src') !== source) frame.setAttribute('src', source);
     setModalVisibility('rulebook-modal', true);
 }
@@ -1250,7 +1250,7 @@ function showTerrainTooltip(terrain) {
     // V4: no height dice, hills don't slow, and a Pace asterisk does nothing.
     const active = typeof GuidedPlay !== 'undefined' && GuidedPlay.activeRules ? GuidedPlay.activeRules() : 'classic';
     // V5: like V4, but hills slow units entering them again.
-    const v3 = active === 'v3', v4 = active === 'v4' || active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54', v5 = active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54';
+    const v3 = active === 'v3', v4 = active === 'v4' || active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54' || active === 'v55', v5 = active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54' || active === 'v55';
     const traits = base;
     const rules = [];
     if (traits.impassable) rules.push('Impassable: units cannot overlap, move or pivot through this feature.');

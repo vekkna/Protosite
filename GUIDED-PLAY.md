@@ -201,6 +201,19 @@ Rules interpretations worth checking
     plan sets exist behind weights, both off because they measured no gain: `v53Escape` (turn away from each touching
     enemy / about face, then forwards or back, full or just clear, then face the nearest) and `v53Aim` (more charge aims
     along each edge, also mid-March). See the HANDOVER run log, 2026-11-30 (V5.3 back on the site).
+- Rules variant `rules: 'v55'`, shown as V5.5 (experimental, designer 2026-12-03, chat only): V5.3 (no knockback)
+  with two changes. `v53Rules(s)` is true for it, `v55Rules(s)` marks it.
+  - Bid cards: `s.hands = { p1: [1..5], p2: [1..5] }` from `beginBattle`. `E.bidOptions(s, p)` is the hand (other
+    rules: 1..bidMax); `bidAction` rejects a card not in hand, and once both bids are in, removes each played card and,
+    if that leaves one card or fewer, refills the hand to 1-5 (log "Player N takes the discarded bid cards back into
+    hand."). The launch page's bid cap is ignored. Hands are public (not hidden by `observe`). A bid may exceed units
+    left; the spare commands go unused. Readings: "one card left" is checked right after discarding, so each cycle
+    plays four cards and the fifth carries over.
+  - Losing: `routsToLose` = starting − 4 (min 1), i.e. a side loses when down to 4 units.
+  - App: V5.5 button (`data-only-rules` and landing-simple.css), bid buttons show only cards in hand plus a line
+    listing both hands; notes in game-rules-v5.html (Winning, Bid). AI: `chooseBid` builds its matrix over
+    `bidOptions`, and subtracts `bidCardCost` (0.3 per point above the lowest card in hand, when more than two cards
+    are held) so it doesn't burn high cards lightly. Untuned.
 - Rules variant `rules: 'v54'`, shown as V5.4 (experimental, designer 2026-12-02, chat only; no rulebook yet): V5.3 plus
   knockback. `v53Rules(s)` is true for it, `v54Rules(s)` marks it. Rule as given: "When a unit suffers strain from
   shooting, it moves that many inches directly away from the shooter, without changing its orientation, stopping before

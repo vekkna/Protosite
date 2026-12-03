@@ -564,6 +564,11 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-03 (V5.5, bid cards, lose at 4 units): designer asked for V5.5 = V5.3 (no knockback) except (1) bids come
+  from a hand of cards 1-5: bid one simultaneously, discard it; only when one card is left in hand do the discards
+  return, and (2) a side loses when it is down to 4 units. Internal name `v55`, V5.5 button on the game page; details
+  in GUIDED-PLAY.md. 7 new tests (tests/v55-rules.test.js), 296 pass.
+
 - 2026-12-02 (V5.4, knockback): designer asked for a playtest rule set: V5.3 plus "when a unit suffers strain from
   shooting, it moves that many inches directly away from the shooter, without changing its orientation, stopping before
   it hits any obstacle". Internal name `v54`, V5.4 button on the game page; details and open readings in GUIDED-PLAY.md.

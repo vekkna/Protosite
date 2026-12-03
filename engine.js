@@ -49,7 +49,7 @@ const SeizeEngine = (() => {
     const label = p => (p === 'p1' ? 'Player 1' : 'Player 2');
     /** Copy of a state that `apply` may mutate. Terrain pieces are never changed in place, so they are shared. */
     const clone = s => ({ ...s, events: [], units: s.units.map(u => ({ ...u })), terrain: s.terrain.slice(), terrainDeck: s.terrainDeck.slice(),
-        draft: s.draft && { ...s.draft }, bids: { ...s.bids }, commands: { ...s.commands }, activation: s.activation && { ...s.activation },
+        draft: s.draft && { ...s.draft }, bids: { ...s.bids }, ...(s.hands ? { hands: { p1: s.hands.p1.slice(), p2: s.hands.p2.slice() } } : {}), commands: { ...s.commands }, activation: s.activation && { ...s.activation },
         starting: { ...s.starting }, routed: { ...s.routed }, log: s.log.slice() });
     const fail = msg => { throw new Error(msg); };
     const round2 = n => Math.round(n * 100) / 100;
@@ -230,10 +230,10 @@ const SeizeEngine = (() => {
                 .filter(k => spec[k] !== undefined).map(k => [k, spec[k]])) };
     }
     // 'skirmishers' was V3's name for its first day.
-    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c', 'v54'].includes(rules) ? rules : 'classic';
-    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c' || r === 'v54';
+    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c', 'v54', 'v55'].includes(rules) ? rules : 'classic';
+    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c' || r === 'v54' || r === 'v55';
     /** Name players see for each rule set. */
-    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps', v54: 'V5.4' };
+    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps', v54: 'V5.4', v55: 'V5.5' };
     const rulesName = rules => RULES_NAMES[normalizeRules(rules)];
 
     /**
@@ -279,6 +279,7 @@ const SeizeEngine = (() => {
     function beginBattle(s) {
         s.starting = { p1: army(s, 'p1').length, p2: army(s, 'p2').length };
         s.phase = 'bidding'; s.round = 1; s.draft = null; s.bids = { p1: null, p2: null };
+        if (v55Rules(s)) s.hands = { p1: BID_CARDS.slice(), p2: BID_CARDS.slice() };
         log(s, 'Deployment complete. Both players secretly bid for commands.');
     }
 
@@ -439,15 +440,24 @@ const SeizeEngine = (() => {
     }
 
     // ---------- bidding and round flow ----------
-    const bidMax = (s, p) => Math.min(army(s, p).length, s.bidCap || Infinity);
+    const bidMax = (s, p) => s.hands ? Math.max(...s.hands[p]) : Math.min(army(s, p).length, s.bidCap || Infinity);
+    /** The bids `p` may make now: V5.5, the cards in hand; otherwise 1 to bidMax. */
+    const bidOptions = (s, p) => s.hands ? s.hands[p].slice() : Array.from({ length: bidMax(s, p) }, (_, i) => i + 1);
     function bidAction(s, a) {
         if (a.type !== 'bid') fail('Both players must bid first.');
-        const max = bidMax(s, a.player);
-        if (!['p1', 'p2'].includes(a.player) || !Number.isInteger(a.value) || a.value < 1 || a.value > max) fail(`Bid a whole number from 1 to ${max}.`);
+        if (!['p1', 'p2'].includes(a.player)) fail('Unknown player.');
+        if (s.hands) { if (!s.hands[a.player].includes(a.value)) fail(`Bid one of the cards in hand: ${s.hands[a.player].join(', ')}.`); }
+        else { const max = bidMax(s, a.player); if (!Number.isInteger(a.value) || a.value < 1 || a.value > max) fail(`Bid a whole number from 1 to ${max}.`); }
         if (s.bids[a.player] !== null) fail('That bid is already set.');
         s.bids[a.player] = a.value;
         if (s.bids.p1 === null || s.bids.p2 === null) return;
         const { p1, p2 } = s.bids;
+        // V5.5: each bid card is discarded; with one card left in hand, the discards return to it.
+        if (s.hands) for (const p of ['p1', 'p2']) {
+            const hand = s.hands[p].filter(v => v !== s.bids[p]);
+            s.hands[p] = hand.length <= 1 ? BID_CARDS.slice() : hand;
+            if (hand.length <= 1) log(s, `${label(p)} takes the discarded bid cards back into hand.`);
+        }
         s.master = p1 === p2 ? (s.master || other(s.firstPick)) : (p1 < p2 ? 'p1' : 'p2');
         s.commands = { p1, p2 }; s.phase = 'command'; s.turnStep = 0; s.activation = null;
         log(s, `Round ${s.round}: bids ${p1} / ${p2}. ${label(s.master)} is Master Tactician.`);
@@ -508,11 +518,16 @@ const SeizeEngine = (() => {
     // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
     // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
     const v5Rules = s => isV5(s.rules);
-    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54';
+    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54' || s.rules === 'v55';
     // V5.4 (experimental, designer 2026-12-02; internal name 'v54'): V5.3 plus knockback. A unit that takes strain from
     // shooting moves that many inches directly away from the shooter, keeping its facing, stopping before it hits anything
     // (see knockback). v53Rules is true for it.
     const v54Rules = s => s.rules === 'v54';
+    // V5.5 (experimental, designer 2026-12-03; internal name 'v55'): V5.3 (no knockback) with two changes, so v53Rules is
+    // true for it. Bids come from a hand of bid cards 1-5: bid one, then discard it; when only one card is left in hand,
+    // the discards return to it (see bidOptions, bidAction). And a side loses when it is down to 4 units (routsToLose).
+    const v55Rules = s => s.rules === 'v55';
+    const BID_CARDS = [1, 2, 3, 4, 5];
     // V5.3 Camps (rulebook, designer 2026-11-30; internal name 'v53c'): V5.3 where you win by destroying the enemy camp
     // (see makeCamp). Routing no longer ends the battle, except that a side with no units left loses (app's reading).
     const campRules = s => s.rules === 'v53c';
@@ -1290,7 +1305,8 @@ const SeizeEngine = (() => {
     // ---------- command phase ----------
     /** Routs that lose the battle: a side loses when it is down to 3 units or half its starting size, whichever is lower. */
     // V5.3 Camps: routs don't decide the battle; only a side with no units left loses that way.
-    function routsToLose(s, p) { const n = s.starting[p]; return campRules(s) ? n : n - Math.min(3, Math.floor(n / 2)); }
+    // V5.5: a side loses when it is down to 4 units.
+    function routsToLose(s, p) { const n = s.starting[p]; return campRules(s) ? n : v55Rules(s) ? Math.max(1, n - 4) : n - Math.min(3, Math.floor(n / 2)); }
     function applyStrain(s, target, amount) {
         target.strain += amount;
         if (target.strain < ROUT_STRAIN) return;
@@ -1562,7 +1578,7 @@ const SeizeEngine = (() => {
                 for (let x = 8; x + u.w < s.width - 8; x += 12) if (!deployError(s, u, { x, y, angle })) out.push({ type: 'deploy', player: p, x, y, angle });
             }
         } else if (s.phase === 'bidding') {
-            for (const p of ['p1', 'p2']) if (s.bids[p] === null) for (let v = 1; v <= bidMax(s, p); v++) out.push({ type: 'bid', player: p, value: v });
+            for (const p of ['p1', 'p2']) if (s.bids[p] === null) for (const v of bidOptions(s, p)) out.push({ type: 'bid', player: p, value: v });
         } else if (s.phase === 'command') {
             const p = activePlayer(s);
             if (!s.activation) {
@@ -1601,7 +1617,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

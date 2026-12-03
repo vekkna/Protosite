@@ -57,6 +57,7 @@ const SeizeAI = (() => {
         bidStrike: 0.6,     // bidSmart: worth of the first blow when both sides can attack this round, per unit of the best such attack
         bidEscape: 0.5,     // bidSmart: worth of Withdraw (mine to use, theirs denied) for engaged units that are losing their fight
         bidClose: 0.08,     // bidSmart: per pair of enemies within two moves of a charge, in command markers (who gets in first next round)
+        bidCardCost: 0.3,   // V5.5: strain-equivalents per point a bid card is above the lowest in hand (it's gone until the hand refills)
         bidCap: 3,          // bidSmart: Master Tactician is never worth more than this many command markers (uncapped, it bid 1-3 too often and lost 27% to always-max)
         bidFixed: 0,        // experiments only: 0 = bid from the payoff matrix; -1 = always bid the most allowed, -2 one less, -3 two less; n > 0 = always bid n (or the most allowed)
         v5Aim: 1,           // V5: also aim charges at points along the one edge each enemy may be charged on, and plan Withdraws; 0 = as v12
@@ -1066,30 +1067,38 @@ const SeizeAI = (() => {
     }
     function chooseBid(s, me, W, level, random) {
         const en = other(me), mine = army(s, me), theirs = army(s, en), cache = makeCache(s);
-        const myMax = E.bidMax ? E.bidMax(s, me) : mine.length, theirMax = E.bidMax ? E.bidMax(s, en) : theirs.length;
-        if (W.bidFixed) { const value = W.bidFixed < 0 ? Math.max(1, myMax + 1 + W.bidFixed) : Math.min(W.bidFixed, myMax); return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} (fixed)` }; }
+        const range = n => Array.from({ length: n }, (_, i) => i + 1);
+        const myOpts = E.bidOptions ? E.bidOptions(s, me) : range(mine.length), theirOpts = E.bidOptions ? E.bidOptions(s, en) : range(theirs.length);
+        if (W.bidFixed) {   // V5.5: the nearest card in hand to the fixed bid
+            const want = W.bidFixed < 0 ? Math.max(1, Math.max(...myOpts) + 1 + W.bidFixed) : W.bidFixed;
+            const value = myOpts.reduce((b, v) => (Math.abs(v - want) < Math.abs(b - want) ? v : b), myOpts[0]);
+            return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} (fixed)` };
+        }
         const gains = (from, to) => from.map(a => Math.max(0, ...to.map(d => pairThreat(s, a, d, W, true, cache)))).sort((x, y) => y - x);
         const mineG = gains(mine, withCamp(s, en, theirs)), theirG = gains(theirs, withCamp(s, me, mine));   // V5.3 Camps: a camp is a target too
         const take = (list, k) => { let t = 0; for (let i = 0; i < k; i++) t += (list[i] || 0) * Math.pow(0.85, i) + W.maneuver; return t; };
         const holder = s.master || other(s.firstPick);
         const mtWorth = W.bidSmart ? masterWorth(s, me, mine, theirs, mineG, theirG, take, W, cache) : 0;
         const payoff = [];
-        for (let a = 1; a <= myMax; a++) {
+        // V5.5: a card played now is gone until the hand refills, so a high card costs a little of its later worth.
+        const cardCost = (opts, v) => (s.hands && opts.length > 2 ? W.bidCardCost * (v - Math.min(...opts)) : 0);
+        for (const a of myOpts) {
             const row = [];
-            for (let b = 1; b <= theirMax; b++) {
+            for (const b of theirOpts) {
                 const mt = a === b ? holder : (a < b ? me : en);
                 // The Master Tactician can strike first and keeps the last move to escape or exploit.
-                if (W.bidSmart) { row.push(take(mineG, a) - take(theirG, b) + (mt === me ? mtWorth : -mtWorth) / 2); continue; }
+                const cost = cardCost(myOpts, a) - cardCost(theirOpts, b);
+                if (W.bidSmart) { row.push(take(mineG, a) - take(theirG, b) + (mt === me ? mtWorth : -mtWorth) / 2 - cost); continue; }
                 const mineV = take(mineG, a) * (mt === me ? 1.15 : 0.9), theirV = take(theirG, b) * (mt === en ? 1.15 : 0.9);
-                row.push(mineV - theirV);
+                row.push(mineV - theirV - cost);
             }
             payoff.push(row);
         }
         let mix = solveMatrix(payoff);
         if (level.temperature > 0.2) mix = mix.map(p => p + 0.5 / mix.length);   // easy: less disciplined
         const cut = mix.map(p => (p < 0.05 ? 0 : p)), total = cut.reduce((x, y) => x + y, 0) || 1;
-        let r = random() * total, value = 1;
-        for (let i = 0; i < cut.length; i++) { r -= cut[i]; if (r <= 0) { value = i + 1; break; } }
+        let r = random() * total, value = myOpts[0];
+        for (let i = 0; i < cut.length; i++) { r -= cut[i]; if (r <= 0) { value = myOpts[i]; break; } }
         return { actions: [{ type: 'bid', player: me, value }], note: `bid ${value} from mix ${mix.map(p => p.toFixed(2)).join(' ')}${W.bidSmart ? ` (MT worth ${mtWorth.toFixed(2)})` : ''}` };
     }
     /**
