@@ -1,5 +1,6 @@
 // V5.5 rules (experimental, designer 2026-12-03; internal name 'v55'): V5.3 with two changes. Bids come from a hand of
-// bid cards 1-5: bid one, then discard it; when only one card is left in hand, the discards return to it. And a side
+// bid cards 1-5: bid one, then discard it; at the end of a round in which you bid your 1, the discards return to your
+// hand (designer, 2026-12-04). And a side
 // loses when it is down to 4 units.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,13 +10,14 @@ const AI = require('../ai');
 const U = (id, owner, x, y, o = {}) => ({ id, owner, x, y, w: 60, h: 40, angle: owner === 'p1' ? 0 : 180, pace: 6, mobility: 1, melee: 3, shoot: 0, range: 0, defence: 4, ...o });
 const army = n => [...Array.from({ length: n }, (_, i) => U(`a${i}`, 'p1', 20 + i * 70, 650)), ...Array.from({ length: n }, (_, i) => U(`b${i}`, 'p2', 20 + i * 70, 30))];
 const game = (rules = 'v55', n = 8, extra = {}) => E.createGame({ units: army(n), seed: 1, rules, ...extra });
-/** Both players bid, then go straight back to bidding (as if the round had been played). */
+/** Both players bid, then pass through the round to its clean-up. */
 function round(s, p1, p2) {
-    s = E.apply(s, { type: 'bid', player: 'p1', value: p1 });
-    s = E.apply(s, { type: 'bid', player: 'p2', value: p2 });
-    s = JSON.parse(JSON.stringify(s)); s.phase = 'bidding'; s.bids = { p1: null, p2: null }; s.round += 1;
+    s = bids(s, p1, p2);
+    for (let i = 0; s.phase === 'command' && i < 20; i++) s = E.apply(s, { type: 'pass', player: E.activePlayer(s) });
+    assert.equal(s.phase, 'bidding');
     return s;
 }
+const bids = (s, p1, p2) => E.apply(E.apply(s, { type: 'bid', player: 'p1', value: p1 }), { type: 'bid', player: 'p2', value: p2 });
 
 test('V5.5: is its own rule set, called V5.5, built on V5.3 without knockback', () => {
     assert.equal(E.normalizeRules('v55'), 'v55');
@@ -38,17 +40,22 @@ test('V5.5: a played card is discarded and can’t be bid again until the hand r
     assert.deepEqual(s.hands, { p1: [1, 2, 3, 4], p2: [1, 3, 4, 5] });
     assert.throws(() => E.apply(s, { type: 'bid', player: 'p1', value: 5 }), /cards in hand/);
     assert.throws(() => E.apply(s, { type: 'bid', player: 'p1', value: 6 }), /cards in hand/);
-    s = round(s, 4, 1);
-    s = round(s, 3, 3);
-    assert.deepEqual(s.hands, { p1: [1, 2], p2: [4, 5] });
+    s = round(s, 4, 3);
+    s = round(s, 3, 4);
+    assert.deepEqual(s.hands, { p1: [1, 2], p2: [1, 5] });
 });
 
-test('V5.5: with one card left in hand, the discards return to it', () => {
+test('V5.5: the discards return at the end of a round in which you bid your 1, not before', () => {
     let s = game();
-    for (const [a, b] of [[5, 1], [4, 2], [3, 3]]) s = round(s, a, b);
-    s = round(s, 2, 4);   // p1 is left with 1, p2 with 5: both take their discards back
-    assert.deepEqual(s.hands, { p1: [1, 2, 3, 4, 5], p2: [1, 2, 3, 4, 5] });
-    assert.match(s.log.join('\n'), /Player 1 takes the discarded bid cards back/);
+    for (const [a, b] of [[5, 2], [4, 3], [3, 4], [2, 5]]) s = round(s, a, b);
+    assert.deepEqual(s.hands, { p1: [1], p2: [1] }, 'one card left: no refill yet');
+    s = bids(s, 1, 1);
+    assert.deepEqual(s.hands, { p1: [], p2: [] }, 'during the round the 1 is discarded too');
+    s = round(game(), 1, 3);
+    assert.deepEqual(s.hands, { p1: [1, 2, 3, 4, 5], p2: [1, 2, 4, 5] }, 'bidding 1 early refills, at clean-up');
+    assert.match(s.log.join('\n'), /Player 1 bid 1 this round, so takes the discarded bid cards back/);
+    s = round(round(s, 5, 1), 4, 2);
+    assert.deepEqual(s.hands, { p1: [1, 2, 3], p2: [1, 3, 4, 5] }, 'p2 refilled after bidding 1, then bid 2');
 });
 
 test('V5.5: commands equal the card played, and the lower card is Master Tactician', () => {

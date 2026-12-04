@@ -564,6 +564,10 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-04 (V5.5 refill): designer changed when V5.5 bid cards come back: instead of when one card is left in hand,
+  a player picks up all discards at the end of a round in which they bid their 1 (engine `nextTurn`). Tests in
+  tests/v55-rules.test.js now play rounds through to clean-up.
+
 - 2026-12-03 (terrain 1.5 times as big): designer asked for terrain twice as big, then 1.5 times the original instead.
   app.js `terrainDiameterPx` is now 1.5 times a unit card's long side (~5.2″ across, was ~3.5″), which the game passes to the engine as `tileSize`. The balance
   and self-play tools (tools/balance/study*.js, tools/selfplay.js) still use one card's length (`SIZE.L[0]`), so their

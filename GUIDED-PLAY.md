@@ -218,11 +218,13 @@ Rules interpretations worth checking
 - Rules variant `rules: 'v55'`, shown as V5.5 (experimental, designer 2026-12-03, chat only): V5.3 (no knockback)
   with two changes. `v53Rules(s)` is true for it, `v55Rules(s)` marks it.
   - Bid cards: `s.hands = { p1: [1..5], p2: [1..5] }` from `beginBattle`. `E.bidOptions(s, p)` is the hand (other
-    rules: 1..bidMax); `bidAction` rejects a card not in hand, and once both bids are in, removes each played card and,
-    if that leaves one card or fewer, refills the hand to 1-5 (log "Player N takes the discarded bid cards back into
-    hand."). The launch page's bid cap is ignored. Hands are public (not hidden by `observe`). A bid may exceed units
-    left; the spare commands go unused. Readings: "one card left" is checked right after discarding, so each cycle
-    plays four cards and the fifth carries over.
+    rules: 1..bidMax); `bidAction` rejects a card not in hand, and once both bids are in, removes each played card.
+    Refill (designer, 2026-12-04, replacing "when one card is left"): at the end of a round in which a player bid 1,
+    `nextTurn`'s clean-up refills that player's hand to 1-5 (log "Player N bid 1 this round, so takes the discarded
+    bid cards back into hand."). So the 1 is a reset card: play it early to get everything back, or hold it and play
+    5, 4, 3, 2 before being forced to play it. A hand is never empty when bidding. During a round in which you bid 1
+    the hand shows empty or short until clean-up. The launch page's bid cap is ignored. Hands are public (not hidden
+    by `observe`). A bid may exceed units left; the spare commands go unused.
   - Losing: `routsToLose` = starting − 4 (min 1), i.e. a side loses when down to 4 units.
   - App: V5.5 button (`data-only-rules` and landing-simple.css), bid buttons show only cards in hand plus a line
     listing both hands; notes in game-rules-v5.html (Winning, Bid). AI: `chooseBid` builds its matrix over

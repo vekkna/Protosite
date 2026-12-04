@@ -454,12 +454,8 @@ const SeizeEngine = (() => {
         s.bids[a.player] = a.value;
         if (s.bids.p1 === null || s.bids.p2 === null) return;
         const { p1, p2 } = s.bids;
-        // V5.5: each bid card is discarded; with one card left in hand, the discards return to it.
-        if (s.hands) for (const p of ['p1', 'p2']) {
-            const hand = s.hands[p].filter(v => v !== s.bids[p]);
-            s.hands[p] = hand.length <= 1 ? BID_CARDS.slice() : hand;
-            if (hand.length <= 1) log(s, `${label(p)} takes the discarded bid cards back into hand.`);
-        }
+        // V5.5: each bid card is discarded (picked up again at the end of a round in which its owner bid 1: nextTurn).
+        if (s.hands) for (const p of ['p1', 'p2']) s.hands[p] = s.hands[p].filter(v => v !== s.bids[p]);
         s.master = p1 === p2 ? (s.master || other(s.firstPick)) : (p1 < p2 ? 'p1' : 'p2');
         s.commands = { p1, p2 }; s.phase = 'command'; s.turnStep = 0; s.activation = null;
         log(s, `Round ${s.round}: bids ${p1} / ${p2}. ${label(s.master)} is Master Tactician.`);
@@ -471,6 +467,11 @@ const SeizeEngine = (() => {
         delete s.awaitingTurnEnd;
         if (s.turnStep < 2) { s.turnStep += 1; return; }
         s.units.forEach(u => { u.activated = false; });
+        // V5.5 (designer, 2026-12-04): at the end of a round in which you bid your 1, pick up all your discarded bid cards.
+        if (s.hands) for (const p of ['p1', 'p2']) if (s.bids[p] === 1) {
+            s.hands[p] = BID_CARDS.slice();
+            log(s, `${label(p)} bid 1 this round, so takes the discarded bid cards back into hand.`);
+        }
         s.round += 1; s.phase = 'bidding'; s.bids = { p1: null, p2: null }; s.commands = { p1: 0, p2: 0 }; s.turnStep = 0;
         log(s, 'Clean up: command markers removed. Bid for the next round.');
         emit(s, { type: 'cleanup' });
@@ -526,8 +527,9 @@ const SeizeEngine = (() => {
     // (see knockback). v53Rules is true for it.
     const v54Rules = s => s.rules === 'v54';
     // V5.5 (experimental, designer 2026-12-03; internal name 'v55'): V5.3 (no knockback) with two changes, so v53Rules is
-    // true for it. Bids come from a hand of bid cards 1-5: bid one, then discard it; when only one card is left in hand,
-    // the discards return to it (see bidOptions, bidAction). And a side loses when it is down to 4 units (routsToLose).
+    // true for it. Bids come from a hand of bid cards 1-5: bid one, then discard it; at the end of a round in which you
+    // bid your 1, the discards return to your hand (designer, 2026-12-04; was: when one card is left) (see bidOptions,
+    // bidAction, nextTurn). And a side loses when it is down to 4 units (routsToLose).
     const v55Rules = s => s.rules === 'v55';
     const BID_CARDS = [1, 2, 3, 4, 5];
     // V5.3 Camps (rulebook, designer 2026-11-30; internal name 'v53c'): V5.3 where you win by destroying the enemy camp
