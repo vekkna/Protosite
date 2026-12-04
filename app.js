@@ -1018,10 +1018,10 @@ const STATS_SNAPSHOT_URL = 'unit-cards-source.csv';
 // unit-cards-source.csv (tests/roles-stats.test.js checks this).
 const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Infantry", Speed: "6", Drill: "2", Melee: "4", Ranged: "-", Def: "5", Footprint: "L", Quantity: "3" },
-    { Unit: "Spears", Speed: "6", Drill: "2", Melee: "3", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
+    { Unit: "Spears", Speed: "6", Drill: "1", Melee: "3", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
     { Unit: "Cavalry", Speed: "12", Drill: "1", Melee: "4", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Archers", Speed: "4*", Drill: "1", Melee: "1", Ranged: "3/18", Def: "2", Footprint: "L", Quantity: "2" },
-    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "2*/18", Def: "3", Footprint: "L", Quantity: "2" },
+    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "2*/22", Def: "3", Footprint: "L", Quantity: "2" },
     { Unit: "Light Infantry", Speed: "7*", Drill: "4", Melee: "3", Ranged: "2/6", Def: "4*", Footprint: "L", Quantity: "2" },
     { Unit: "Halberds", Speed: "5", Drill: "1", Melee: "3*", Ranged: "-", Def: "5", Footprint: "L", Quantity: "2" },
     { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
@@ -1029,11 +1029,10 @@ const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Lancers", Speed: "11", Drill: "1", Melee: "3*", Ranged: "-", Def: "3", Footprint: "P", Quantity: "2" },
     { Unit: "Light Cavalry", Speed: "14", Drill: "3", Melee: "3", Ranged: "-", Def: "3*", Footprint: "P", Quantity: "2" },
     { Unit: "Mounted Archers", Speed: "10", Drill: "2", Melee: "1", Ranged: "3/8", Def: "2", Footprint: "P", Quantity: "2" },
-    { Unit: "Blunderbusses", Speed: "4", Drill: "0", Melee: "1", Ranged: "8/8", Def: "3", Footprint: "L", Quantity: "1" },
-    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "1" },
-    { Unit: "Bombard", Speed: "2", Drill: "0", Melee: "1", Ranged: "2*/20", Def: "2", Footprint: "P", Quantity: "1" },
+    { Unit: "Handgunners", Speed: "4", Drill: "0", Melee: "1", Ranged: "8/8", Def: "3", Footprint: "L", Quantity: "1" },
+    { Unit: "Fanatics", Speed: "7*", Drill: "2", Melee: "5*", Ranged: "-", Def: "2", Footprint: "L", Quantity: "2" },
     { Unit: "Volley Gun", Speed: "2", Drill: "0", Melee: "1", Ranged: "4*/12", Def: "2", Footprint: "P", Quantity: "1" },
-    { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "2", Ranged: "2*/10", Def: "6", Footprint: "P", Quantity: "1" }
+    { Unit: "War Wagon", Speed: "5", Drill: "0", Melee: "1", Ranged: "2*/10", Def: "6", Footprint: "P", Quantity: "1" }
 ];
 
 // Initialize with cached stats if present, or fallback default units immediately
