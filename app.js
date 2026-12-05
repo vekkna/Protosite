@@ -1256,11 +1256,10 @@ function showTerrainTooltip(terrain) {
     const rules = [];
     if (traits.impassable) rules.push('Impassable: units cannot overlap, move or pivot through this feature.');
     if (traits.concealing) rules.push('Concealing: blocks shooting line of sight.');
-    if (traits.slowing) rules.push(v53 ? 'Slowing: a Move that enters it is limited to 4″ in total (not one that starts in it). Rough: a unit in it is Shaken (can’t strike, and attacks on it reroll misses). Units with a Pace asterisk ignore both.'
+    if (traits.slowing) rules.push(v53 ? 'Slowing: a Move that enters it is limited to 4″ in total (not one that starts in it). Units with a Pace asterisk ignore this.'
         : `Slowing: a Move that enters or starts here is limited to 4″ in total.${v4 ? '' : ' Units with a Pace asterisk ignore this.'}`);
     if (traits.elevated) rules.push(`Elevated: blocks sight between units outside it. Shooters here see over units, but not terrain.${v3 || v4 ? '' : ' Higher ground gives +1 attack die; attacking uphill gives −1 die.'}`);
     if (v5 && traits.elevated) rules.push('Slowing to units entering it: a Move that enters a hill is limited to 4″ in total. A unit that starts its Move on the hill isn’t slowed by it.');
-    if (v53 && traits.elevated) rules.push('High ground: a unit off the hill counts as Shaken (misses rerolled) when struck by a unit on it, or charged by one that started its activation on it.');
     if (traits.impassable && v5) rules.push('No unit may touch it, while moving or pivoting.');
     if (v3 && traits.elevated) rules.push('Slowing to units entering it: a Move that enters a hill is limited to 4″ in total. A unit that starts its Move on the hill isn’t slowed by it. Units with a Pace asterisk ignore this.');
     tooltip.replaceChildren();

@@ -519,7 +519,8 @@ const SeizeEngine = (() => {
     const v4Only = s => s.rules === 'v4';
     // V5.3 (experimental, designer 2026-11-29; internal name 'v53') is V5.2 except for two things, so v5Rules is true for it:
     // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
-    // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
+    // out of contact, any way the unit likes (the Master Tactician's units, or since 2026-12-05 any unit not touching an
+    // enemy's front). See chargeAt and freeWithdraw.
     const v5Rules = s => isV5(s.rules);
     const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54' || s.rules === 'v55';
     // V5.4 (experimental, designer 2026-12-02; internal name 'v54'): V5.3 plus knockback. A unit that takes strain from
@@ -678,9 +679,13 @@ const SeizeEngine = (() => {
      * nothing new) until it is out of contact; the first move or pivot it makes while engaged starts the Withdraw
      * (act.withdraw), and the activation can't end until it touches no enemy (withdrawUnfinished; Undo to back out).
      * True while that is open to it: it hasn't done anything else yet, or it is already withdrawing.
+     * Designer, 2026-12-05: only a unit touching an enemy's front is trapped. A unit of either side that touches enemies
+     * only on their flanks or rears may March out of contact the same way.
      */
-    const freeWithdraw = (s, u, act) => v53Rules(s) && u.owner === s.master
-        && (Boolean(act.withdraw) || (!act.action && !(act.moved > 0) && !act.pivots && !act.shot));
+    const freeWithdraw = (s, u, act) => v53Rules(s) && (Boolean(act.withdraw)
+        || ((u.owner === s.master || !frontHeld(s, u)) && !act.action && !(act.moved > 0) && !act.pivots && !act.shot));
+    const engagedText = (s, u) => (v53Rules(s) ? 'Engaged: this unit touches an enemy’s front, so it can only Strike (only the Master Tactician’s units can March away).'
+        : u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
     /**
      * V5.1 (rules 2026-11-27; internal name still 'v5'). A Move is a March, a Charge or a Withdraw:
      * - March: straight forwards up to Pace or backwards up to half Pace, with up to Mobility pivots at any point (after
@@ -707,7 +712,7 @@ const SeizeEngine = (() => {
         if (act.dir && act.dir !== dir) return none('A March can’t switch between forwards and backwards.');
         if (extraPivotUsed(s, u, act)) return none('This unit used the extra pivot for not moving, so it can’t move this activation.');
         const stuck = enemiesTouching(s, u), withdrawing = Boolean(act.withdraw) || stuck.length > 0;
-        if (stuck.length && !act.withdraw && !freeWithdraw(s, u, act)) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
+        if (stuck.length && !act.withdraw && !freeWithdraw(s, u, act)) return none(engagedText(s, u));
         const f = forwardOf(u), sign = backwards ? -1 : 1, me = rect(u);
         let { budget, stop, blocker, slowAt } = slowBudget(s, u, act, backwards);
         if (budget <= 1e-6) return { max: 0, reason: stop === 'slow' ? 'Slowing terrain limits this Move to 4 inches.' : 'No movement left.', charge: null, stop, blocker, slowAt: slowAt / PX };
@@ -972,7 +977,7 @@ const SeizeEngine = (() => {
         if (v5Rules(s)) {
             // V5.1: an engaged unit (touching any enemy) can only Strike, or Withdraw.
             // V5.3: or March out of contact (freeWithdraw), which may turn away from what it touches.
-            if (contact.length && !freeWithdraw(s, u, act)) return none(u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
+            if (contact.length && !freeWithdraw(s, u, act)) return none(engagedText(s, u));
         } else if (v4Rules(s)) {
             // Held by an enemy's front: no Manoeuvre, except the Master Tactician's moving backwards, which may pivot as
             // usual where it has room (designer, 2026-11-25). Contact with flanks or rears doesn't stop a pivot (turning
@@ -1208,14 +1213,12 @@ const SeizeEngine = (() => {
      */
     const flankShaken = (s, u) => v4Rules(s) && enemiesTouching(s, u).some(y => flanksWithFront(y, u)
         && !live(s).some(o => o.owner === u.owner && o.id !== u.id && !o.camp && touching(o, y)));
-    /** V5.3+ (designer, 2026-12-03): a unit in rough (slowing) terrain is Shaken, unless its Pace has an asterisk. */
-    const roughShaken = (s, u) => v53Rules(s) && !u.camp && !u.paceStar && inTrait(s, u, 'slowing');
-    const shaken = (s, u) => roughShaken(s, u) || flankShaken(s, u);
+    // V5.3+ (designer, 2026-12-03) made a unit in rough (slowing) terrain Shaken; withdrawn 2026-12-05.
+    const shaken = (s, u) => flankShaken(s, u);
     /** V4: an enemy's front edge (corners included) touches this unit. */
     const frontHeld = (s, u) => enemiesTouching(s, u).some(e => touchesFront(e, u));
     const SHAKEN_TEXT = 'This unit is Shaken: an enemy’s front is touching its flank, so it can’t strike.';
-    const ROUGH_SHAKEN_TEXT = 'This unit is Shaken: it is in rough terrain, so it can’t strike.';
-    const shakenText = (s, u) => (flankShaken(s, u) ? SHAKEN_TEXT : ROUGH_SHAKEN_TEXT);
+    const shakenText = () => SHAKEN_TEXT;
     function outflanked(s, a) {
         return enemiesTouching(s, a).some(e => touchesFlank(a, e) && !live(s).some(o => o.owner === a.owner && o.id !== a.id && !o.camp && touching(o, e)));
     }
@@ -1254,13 +1257,11 @@ const SeizeEngine = (() => {
         // V5 (designer, 2026-11-26, replacing "needs 3s"): striking the target's flank (anything but its front edge and
         // front corners) rerolls each miss once.
         // V5.3+ (designer, 2026-12-03, replacing the flank reroll): any attack, shot or strike, on a Shaken target rerolls
-        // each miss once. A target not on high terrain counts as Shaken when struck by a unit that is, or by a charger that
-        // started its activation on high terrain (startHigh, passed for a charge's free strike).
+        // each miss once. (From 2026-12-03 to 12-05 a target below a striker on high ground also counted as Shaken.)
         let reroll, rerollNote = '';
         if (v53Rules(s)) {
-            const below = !shooting && !inTrait(s, v, 'elevated') && (inTrait(s, u, 'elevated') || startHigh === true);
-            reroll = shaken(s, v) || below;
-            if (reroll) rerollNote = `Target ${below && !shaken(s, v) ? 'attacked from high ground, so counts as Shaken' : 'Shaken'}: misses rerolled once`;
+            reroll = shaken(s, v);
+            if (reroll) rerollNote = 'Target Shaken: misses rerolled once';
         } else {
             reroll = !shooting && v5Rules(s) && touchesFlank(v, u);
             if (reroll) rerollNote = 'Flank attack: misses rerolled once';
@@ -1299,7 +1300,6 @@ const SeizeEngine = (() => {
             if (u.activated) return off('Already activated this round.');
             if (s.commands[p] < 1) return off('No commands left.');
             act = newActivation(u.id);
-            if (v53Rules(s)) act.startHigh = inTrait(s, u, 'elevated');
         }
         return optionsWith(s, u, act);
     }
@@ -1464,7 +1464,6 @@ const SeizeEngine = (() => {
             if (u.activated) fail('That unit has already been activated this round.');
             if (s.commands[p] < 1) fail('No commands left.');
             s.commands[p] -= 1; u.activated = true; s.activation = newActivation(u.id);
-            if (v53Rules(s)) s.activation.startHigh = inTrait(s, u, 'elevated');   // V5.3+: a charge from high ground
             emit(s, { type: 'activate', unitId: u.id });
             return;
         }
@@ -1639,7 +1638,7 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, roughShaken, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
         geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },

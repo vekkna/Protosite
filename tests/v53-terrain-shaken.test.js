@@ -1,9 +1,8 @@
 // V5.3+ terrain and Shaken rules (designer, 2026-12-03), for V5.3, V5.3 Camps, V5.4 and V5.5:
 //  - a unit is only slowed by slowing terrain the activation it enters it;
-//  - any attack on a Shaken unit rerolls misses (replacing the flank reroll);
-//  - a unit not on high terrain counts as Shaken when struck by a unit on high terrain, or charged by one that started
-//    its activation there;
-//  - a unit in rough (slowing) terrain is Shaken, unless its Pace has an asterisk.
+//  - any attack on a Shaken unit rerolls misses (replacing the flank reroll).
+// Two more from that day (rough terrain makes a unit Shaken; high ground makes the target count as Shaken) were
+// withdrawn by the designer on 2026-12-05; the tests below check they are gone.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../engine');
@@ -34,29 +33,19 @@ test('V5.3+: a unit entering slowing terrain is still slowed', () => {
     assert.ok(Math.abs(E.unitOptions(s, 'a').forward.max - 4) < 1e-6);
 });
 
-test('V5.3+: a unit in rough terrain is Shaken and can’t strike, unless its Pace has an asterisk', () => {
-    const forest = [T('f', 'forest', 400, 420)];
-    const units = star => [U('a', 'p1', 370, 400, { paceStar: star }), U('b', 'p2', 370, 360), far()];
-    const s = battle(units(false), forest);
-    assert.ok(E.roughShaken(s, s.units.find(u => u.id === 'a')));
-    assert.ok(E.shaken(s, s.units.find(u => u.id === 'a')));
-    const o = E.unitOptions(s, 'a');
-    assert.equal(o.strike.length, 0);
-    assert.ok(o.shaken && /rough terrain/.test(o.shakenReason));
-    assert.throws(() => E.apply(E.apply(s, { type: 'activate', unitId: 'a' }), { type: 'strike', targetId: 'b' }), /rough terrain/);
-    const star = battle(units(true), forest);
-    assert.ok(!E.shaken(star, star.units.find(u => u.id === 'a')), 'Pace* is not Shaken');
-    assert.equal(E.unitOptions(star, 'a').strike.length, 1, 'Pace* can strike from the forest');
-    const v5 = battle(units(false), forest, 'v5');
-    assert.ok(!E.shaken(v5, v5.units.find(u => u.id === 'a')), 'V5.2 unchanged');
+test('V5.3+: a unit in rough terrain isn’t Shaken and can strike (rule withdrawn 2026-12-05)', () => {
+    const s = battle([U('a', 'p1', 370, 400), U('b', 'p2', 370, 360), far()], [T('f', 'forest', 400, 420)]);
+    assert.ok(!E.shaken(s, s.units.find(u => u.id === 'a')));
+    assert.equal(E.unitOptions(s, 'a').strike.length, 1);
+    assert.ok(!preview(s, 'b', 'a').reroll, 'no reroll against a unit just for being in a forest');
 });
 
-test('V5.3+: any attack on a Shaken unit rerolls misses, shots included', () => {
-    const s = battle([U('a', 'p1', 370, 600, { shoot: 2, range: 20 }), U('b', 'p2', 370, 380), far()], [T('f', 'field', 400, 400)]);
-    const p = preview(s, 'a', 'b', 'shoot');
+test('V5.3+: any attack on a Shaken unit rerolls misses', () => {
+    // a's front touches b's flank and nothing of b's side touches a, so b is Shaken.
+    const s = battle([U('a', 'p1', 300, 400), U('b', 'p2', 330, 350, { angle: 90 }), far()]);
+    assert.ok(E.shaken(s, s.units.find(u => u.id === 'b')), 'setup: b is Shaken');
+    const p = preview(s, 'a', 'b');
     assert.ok(p.reroll && /Shaken/.test(p.rerollNote));
-    const open = battle([U('a', 'p1', 370, 600, { shoot: 2, range: 20 }), U('b', 'p2', 370, 380), far()]);
-    assert.ok(!preview(open, 'a', 'b', 'shoot').reroll);
 });
 
 test('V5.3+: striking a flank no longer rerolls by itself (V5.2 still does)', () => {
@@ -69,22 +58,8 @@ test('V5.3+: striking a flank no longer rerolls by itself (V5.2 still does)', ()
     assert.ok(preview(v5, 'a', 'b').reroll);
 });
 
-test('V5.3+: a unit off the hill counts as Shaken when struck from a hill', () => {
-    const hill = [T('h', 'hills', 400, 440)];
-    const s = battle([U('a', 'p1', 370, 400), U('b', 'p2', 370, 360), far()], hill);
-    // a stands on the hill; b, just above it, is off it (the hill disc spans y 400-480).
-    const p = preview(s, 'a', 'b');
-    assert.ok(p.reroll && /high ground/.test(p.rerollNote));
-    assert.ok(!preview(s, 'b', 'a').reroll, 'striking up the hill gets nothing');
-    const both = battle([U('a', 'p1', 370, 400), U('b', 'p2', 370, 360), far()], [T('h', 'hills', 400, 400, 160)]);
-    assert.ok(!preview(both, 'a', 'b').reroll, 'both on the hill: no reroll');
-});
-
-test('V5.3+: a charger that started its activation on a hill makes its target count as Shaken', () => {
-    const s = battle([U('a', 'p1', 370, 440), U('b', 'p2', 370, 300), far()], [T('h', 'hills', 400, 460)]);
-    const act = E.apply(s, { type: 'activate', unitId: 'a' });
-    assert.equal(act.activation.startHigh, true);
-    assert.ok(preview(s, 'a', 'b', 'strike', true).reroll, 'the free strike of a charge from the hill');
-    const moved = battle([U('a', 'p1', 370, 340), U('b', 'p2', 370, 300), far()], [T('h', 'hills', 400, 460)]);
-    assert.ok(!preview(moved, 'a', 'b', 'strike', false).reroll, 'a strike from off the hill, not after a charge from it');
+test('V5.3+: high ground doesn’t make the target count as Shaken (rule withdrawn 2026-12-05)', () => {
+    const s = battle([U('a', 'p1', 370, 400), U('b', 'p2', 370, 360), far()], [T('h', 'hills', 400, 440)]);
+    assert.ok(!preview(s, 'a', 'b').reroll, 'struck from the hill');
+    assert.ok(!preview(s, 'a', 'b', 'strike', true).reroll, 'free strike of a charge from the hill');
 });

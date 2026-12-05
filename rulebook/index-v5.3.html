@@ -704,7 +704,7 @@
               you command more units.</p>
             <h3>Components</h3>
             <p>30 unit cards · 16 terrain tiles · 30 strain markers · 16 command markers · 1 measuring stick · 10
-              six-sided dice · 2 eight-sided dice · 2 overview cards</p>
+              six-sided dice · 2 overview cards</p>
           </div>
         </div>
       </section>
@@ -780,9 +780,8 @@
             <ol>
               <li>Randomly decide which player uses the dark side of the unit cards. The other player uses the light
                 side. The two sides differ only in colour, to distinguish the armies.</li>
-              <li>Choose 16 unit cards at random (or use 12 for a shorter game). Lay them out in an evenly spaced grid
-                between the deployment zones, 4 cards across and 4 (or 3 with 12) deep. No card may touch a deployment
-                zone.</li>
+              <li>Choose 16 unit cards at random. Lay them out in an evenly spaced grid between the deployment zones, 4
+                cards across and 4 deep. No card may touch a deployment zone.</li>
               <li>Shuffle the terrain tiles so that it’s random which side of each tile is up, then stack them. Players
                 may look at the top tile but not at the ones beneath it.</li>
               <li>Randomly choose who picks first.</li>
@@ -841,8 +840,8 @@
             <h3>Bid for Master Tactician</h3>
             <p>The Master Tactician controls the timing of the round, but usually commands fewer units.</p>
             <ol>
-              <li>Each player secretly chooses a bid, from 1 up to the number of units he or she has on the battlefield.
-                Set a die to your bid and keep it covered with your hand.</li>
+              <li>Each player secretly chooses a bid from 1 to 6, but no more than the number of units he or she has on
+                the battlefield. Set a die to your bid and keep it covered with your hand.</li>
               <li>Reveal both bids at the same time.</li>
               <li>Each player takes as many command markers as he or she bid.</li>
               <li>The player with the lower bid is the Master Tactician for this round. If the bids are equal, last
@@ -852,7 +851,7 @@
           </div>
           <div>
             <div class="ex"><strong>Example</strong>
-              <p>Lev secretly sets an eight-sided die to 4, Matilda secretly sets one to 2. They reveal them at the same
+              <p>Lev secretly sets a die to 4, Matilda secretly sets one to 2. They reveal them at the same
                 time. Lev gets 4 command markers, Matilda 2. Matilda becomes the Master Tactician.</p>
               <div class="bids" id="bids"></div>
             </div>
@@ -930,7 +929,7 @@
               </li>
               <li>If it <strong>is engaged</strong>, choose one: <ul>
                   <li>Strike</li>
-                  <li>Withdraw (only if you are the Master Tactician)</li>
+                  <li>Withdraw (only if you are the Master Tactician, or if the unit isn’t touching any enemy’s front)</li>
                 </ul>
               </li>
             </ol>
@@ -939,6 +938,9 @@
             <h3>Movement basics</h3>
             <ul>
               <li><b>Engaged:</b> A unit touching any enemy is engaged; otherwise it is unengaged.</li>
+              <li><b>Trapped:</b> An engaged unit touching an enemy’s front is trapped: it can only Strike, unless it
+                belongs to the Master Tactician. A unit touching enemies only on their flanks or rear isn’t trapped
+                and may Withdraw.</li>
               <li><b>Pivoting:</b> To pivot, rotate the unit in place around its centre by up to 90°.</li>
               <li><b>Obstacles:</b> Units may not make contact with other units, impassable terrain or the battlefield
                 edge. Exception: a charging unit can make contact with its declared target.</li>
@@ -1032,7 +1034,8 @@
         <h2>Withdraw</h2>
         <div class="row wide">
           <div class="text">
-            <p>Only the Master Tactician’s units may Withdraw.</p>
+            <p>The Master Tactician’s units may Withdraw. So may any unit that isn’t touching an enemy’s front: one whose
+              enemies all touch it with their flanks or rear.</p>
             <p>March out of contact with the enemy, following the usual March rules. It must end its activation touching
               no enemy; if it can’t, it may not withdraw. A unit that withdraws may not Shoot or Charge in the same
               activation.</p>
@@ -1040,6 +1043,8 @@
               <p>Enemy Spears charged the Infantry’s right flank. In the Master Tactician’s turn, the Infantry
                 withdraws: it marches 4″ forwards, clear of the Spears, then uses both pivots of its Drill 2 to turn and
                 face them, so its flank is no longer open to them.</p>
+              <p>The Spears touch only the Infantry’s flank, not its front, so they aren’t trapped: in their own
+                player’s turn they could Withdraw too, even though that player isn’t the Master Tactician.</p>
             </div>
           </div>
           <div class="pair stacked">
@@ -1101,8 +1106,8 @@
                 Defence, whichever is lower.</li>
               <li><b>Loose formation:</b> When shooting at a unit with an asterisk after its Defence, you always need
                 6s. This overrides Armour-piercing.</li>
-              <li><b>Flank attack:</b> If you are striking the target’s flank, reroll any misses. The second results
-                stand.</li>
+              <li><b>Shaken target:</b> If the target is shaken, reroll any misses once, whether you are shooting or
+                striking. The second results stand.</li>
             </ul>
             <p>Add a strain marker to the target for each strain dealt. If it now has 7 or more strain, it routs: remove
               the unit from the battlefield.</p>
@@ -1120,10 +1125,10 @@
             <ul>
               <li><b>Impassable:</b> Units can’t enter impassable terrain.</li>
               <li><b>Concealing:</b> Concealing terrain blocks line of sight.</li>
-              <li><b>Slowing:</b> If a unit is in slowing terrain at any point during its activation, including at the
-                start, it can’t move more than 4 inches. So, a unit that has already moved more than 4 inches can’t
-                enter slowing terrain. Units with an asterisk after their Pace stat are skirmishers ignore this effect.
-              </li>
+              <li><b>Slowing:</b> If a unit enters slowing terrain during its activation, it can’t move more than 4 inches
+                that activation. So, a unit that has already moved more than 4 inches can’t enter slowing terrain. A
+                unit that starts its activation in slowing terrain isn’t slowed by that feature. Units with an asterisk
+                after their Pace stat are skirmishers and ignore this effect.</li>
               <li><b>Elevated:</b> Concealing between units that are both outside it. A shooter in elevated terrain can
                 see over other units, but not over concealing terrain. Elevated terrain counts as slowing to units
                 entering it.</li>
@@ -1265,17 +1270,16 @@
           const fill = state === 'hit' ? '#f2b705' : state === 'gone' ? 'transparent' : 'var(--bg)';
           const stroke = state === 'gone' ? 'var(--rule)' : 'currentColor';
           const dot = state === 'hit' ? '#16201f' : state === 'gone' ? 'var(--rule)' : 'currentColor';
-          return `<svg viewBox="0 0 100 100" role="img" aria-label="${n}${state === 'hit' ? ', hit' : state === 'gone' ? ', rerolled' : ', miss'}"><rect x="5" y="5" width="90" height="90" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="6"/>${pip[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${dot}"/>`).join('')}</svg>`;
+          return `<svg viewBox="0 0 100 100" role="img" aria-label="${n}${state === 'hit' ? ', hit' : state === 'gone' ? ', rerolled' : state === 'bid' ? '' : ', miss'}"><rect x="5" y="5" width="90" height="90" rx="16" fill="${fill}" stroke="${stroke}" stroke-width="6"/>${pip[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${dot}"/>`).join('')}</svg>`;
         };
-        // Bids are set on eight-sided dice: a d8 seen face-on, the number on its front triangle.
-        const d8 = n => `<svg viewBox="0 0 100 100" role="img" aria-label="Eight-sided die showing ${n}"><g fill="var(--bg)" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><polygon points="50,5 92,70 50,96 8,70"/><polygon points="50,5 92,70 8,70"/></g><text x="50" y="62" text-anchor="middle" font-size="40" font-weight="700" fill="currentColor" font-family="'Source Sans 3', sans-serif">${n}</text></svg>`;
+        // Bids are set on ordinary dice (1-6).
         document.getElementById('bids').innerHTML = [['Lev', 4, 'Bids 4: 4 command markers'], ['Matilda', 2, 'Bids 2: 2 markers, Master Tactician']]
-          .map(([who, n, t]) => `<figure><div class="dice" style="justify-content:center">${d8(n)}</div><b>${who}</b><br>${t}</figure>`).join('');
+          .map(([who, n, t]) => `<figure><div class="dice" style="justify-content:center">${die(n, 'bid')}</div><b>${who}</b><br>${t}</figure>`).join('');
         const rolls = [
           { head: 'Archers shoot Infantry', need: 'Shoot 4 against Defence 5: 5s and 6s hit', dice: [[6, 'hit'], [5, 'hit'], [3], [2]], res: '2 strain' },
           { head: 'Crossbows shoot Heavy Infantry', need: 'Shoot 3* against Defence 5: armour-piercing, so 3s are enough', dice: [[3, 'hit'], [4, 'hit'], [1]], res: '2 strain' },
           { head: 'Crossbows shoot Light Cavalry', need: 'Shoot 3* against Defence 3*: Loose Formation, so only 6s hit', dice: [[5], [3], [6, 'hit']], res: '1 strain' },
-          { head: 'Cavalry strikes Infantry in the flank', need: 'Melee 3 against Defence 5, misses rerolled once', dice: [[6, 'hit'], [2, 'gone'], [4, 'gone']], then: [[5, 'hit'], [1]], res: '2 strain' }
+          { head: 'Cavalry strikes shaken Infantry', need: 'Melee 3 against Defence 5, target shaken: misses rerolled once', dice: [[6, 'hit'], [2, 'gone'], [4, 'gone']], then: [[5, 'hit'], [1]], res: '2 strain' }
         ];
         document.getElementById('rolls').innerHTML = rolls.map(r => `<div class="roll"><div class="head">${r.head}</div><div class="need">${r.need}</div>
     <div class="dice">${r.dice.map(([n, s]) => die(n, s || 'miss')).join('')}${r.then ? `<span class="arrow">reroll →</span>${r.then.map(([n, s]) => die(n, s || 'miss')).join('')}` : ''}</div>

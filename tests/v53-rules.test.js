@@ -1,6 +1,7 @@
 // V5.3 (experimental, designer 2026-11-29; internal name 'v53'): V5.2 with two changes.
 // - Charge: the charger just ends its move where it first touches the target. No hinge, no slide, no pivot afterwards.
-// - Withdraw: an engaged unit of the Master Tactician simply Marches out of contact, any way it likes (moves and pivots
+// - Withdraw: an engaged unit of the Master Tactician (or, since 2026-12-05, any unit not touching an enemy's front)
+//   simply Marches out of contact, any way it likes (moves and pivots
 //   as usual, touching nothing new); the activation can't end while it still touches an enemy.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -115,4 +116,23 @@ test('V5.3: an engaged unit may start its Withdraw with a pivot where it has roo
     assert.ok(touching(start, 'a', 'e'));
     const lim = E.unitOptions(start, 'a').pivot;
     assert.ok(lim.remaining > 0, lim.reason);
+});
+
+test('V5.3 (2026-12-05): only touching an enemy’s front traps a unit; touching just its flank doesn’t', () => {
+    // a's front lies along e's lower flank (e faces right); e's front touches nothing.
+    const units = [U('a', 'p1', 400, 400), U('e', 'p2', 420, 350, { angle: 90 })];
+    const notMT = battle(units, 'v53', 'p2'); notMT.turnStep = 1;   // p1 acts, but p2 is Master Tactician
+    let s = run(notMT, activate('a'));
+    assert.ok(touching(s, 'a', 'e'), 'setup: in contact');
+    assert.ok(!E.frontHeld(s, unit(s, 'a')), 'setup: a touches only e’s flank');
+    const o = E.unitOptions(s, 'a');
+    assert.ok(o.withdrawFree && o.backward.max > 0, 'a may March away though not the Master Tactician');
+    assert.equal(o.strike.length, 1, 'or Strike');
+    s = E.apply(s, { type: 'move', inches: 3, backwards: true });
+    assert.ok(!touching(s, 'a', 'e'));
+    // e, whose flank a's front touches, is trapped unless its side is Master Tactician.
+    const eTurn = battle(units, 'v53', 'p1'); eTurn.turnStep = 1;
+    const held = E.unitOptions(run(eTurn, activate('e')), 'e');
+    assert.ok(!held.withdrawFree && held.backward.max === 0 && held.pivot.remaining === 0);
+    assert.match(held.backward.reason, /enemy’s front/);
 });

@@ -119,6 +119,8 @@ change can be measured against it:
     tools/baselines/ai-v11.js  v10 + V4 extra-pivot turns in plansFor (2026-11-25); the AI before pivotMove/fixedShots
     tools/baselines/ai-v12.js  v11 + pivotMove + fixedShots (2026-11-25 work, frozen 2026-11-26); the AI before V5 support
     tools/baselines/ai-v14.js  the AI as of 2026-11-30 (V5.2 tuning, draftMix, bidSmart...); the AI before V5.3 Camps support
+    tools/baselines/ai-v15.js  the AI as of 2026-12-04 (V5.3 Camps, V5.5 bidCardCost); the AI before V5.5 hand values (bidHands)
+    tools/baselines/ai-v16.js  v15 + V5.5 bid-card hand values (bidHands, bidLaterMin 0.5), 2026-12-04
 
 Rules:
 
@@ -563,6 +565,42 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 
 Run log
 -------
+
+- 2026-12-05 (V5.3+: only a front traps): designer: "A unit that touches an enemy's front is trapped, unless you are
+  the MT. Touching only an enemy's flank does not trap you." `freeWithdraw` now also lets a non-MT unit March out of
+  contact when `!frontHeld(s, u)` (no enemy's front touches it); the trapped message is `engagedText`. The AI's
+  `escapes53` already keys off `withdrawFree`, so it uses this with no change. New test in tests/v53-rules.test.js.
+  Illustrated V5.3 rulebook (rulebook/index-v5.3.html) brought up to date: Trapped bullet, Withdraw text and example,
+  Shaken-target reroll instead of flank attack (and the dice example), slowing only on entry, 16-card pool only, bids
+  1–6 on ordinary dice (no d8s). No new pictures. PDF rebuilt (11 pages). 304 of 305 tests pass (CSV fallback check).
+
+- 2026-12-05 (two 12-03 rules withdrawn): designer removed "a unit in rough terrain is Shaken" and "a unit off a hill
+  counts as Shaken when struck from one / charged by a unit that started on one". Left from 12-03: slowing only on entry,
+  and attacks on a Shaken unit reroll misses. Engine, AI threat estimate, terrain tooltip, rules notes page and the
+  V5.3 description updated; tests rewritten to check the two rules are gone. Note: V5.x has no height dice, so hills now
+  only block sight and slow units entering them. 303 of 304 pass (the CSV fallback check, as below).
+
+- 2026-12-05 (home page is V5.3 only): designer asked for one game on the home page: V5.3, bids 1–6, 8 units a side
+  (16-card draft), 1.5x terrain, and no choice but AI difficulty. game.html wraps the Rules and Bids buttons in a hidden
+  `#landing-options`; guided-play.js `syncRules` then forces v53, bid cap 6 (still never above the units you have left,
+  `E.bidMax`) and 16 units. `game.html?options` shows the block again and offers V5.2, V5.3, V5.4 and V5.5. The landing
+  page's rulebook link now goes only to the V5.3 rulebook. The designer also restated "a unit attacking a Shaken unit may
+  reroll all misses once": already in since 2026-12-03 (below), but rulebook/index-v5.3.html still has the old flank
+  reroll and none of the 12-03 terrain rules. Checked in the browser: home page shows difficulty only; a solo game
+  starts V5.3 with 16 cards and a bid max of 6. 304 of 305 tests pass; the fail is the fallback-stats-vs-CSV check,
+  from the uncommitted unit-cards-source.csv edit that was already in the working tree.
+
+- 2026-12-04 (V5.5 AI understands bid cards, v16): v15's flat `bidCardCost` made it bid 1 nearly every round (one
+  command a round, always Master Tactician). New `bidHands` in `chooseBid`: each bid pair also gets the worth of the
+  hands left (`handValues`, value iteration over all hand pairs; see GUIDED-PLAY.md), scaled by a command's worth now,
+  floored at `bidLaterMin` (0.5) so cards aren't spent freely while the armies are still apart. A typical cycle is
+  5, 4 or 3, then the 1 to refill. Hard level, V5.5, 16 units:
+    bidHands, bidLaterMin 0 vs v15                 47-53   (47% +-10)   seeds 7101-7150
+    bidHands, bidLaterMin 0 vs hard:bidFixed=1     40-19   (68% +-12)   seeds 7201-7230
+    bidLaterMin 0.5 vs v15                         37-23 and 59-40, pooled 96-63 (60% +-8)   seeds 7301-7330, 7401-7450
+    bidLaterMin 0.5 vs bidLaterMin 0               55-44   (56% +-10)   seeds 7501-7550
+  The hand model is very sensitive to `bidHandMT` (Master Tactician's worth in a later round): at 2 it opens with 3 or
+  5, at 4 it opens with the 1 nearly half the time. Untuned; the next thing to try. Results in `tmp/ai/v55-*.txt`.
 
 - 2026-12-04 (V5.5 refill): designer changed when V5.5 bid cards come back: instead of when one card is left in hand,
   a player picks up all discards at the end of a round in which they bid their 1 (engine `nextTurn`). Tests in

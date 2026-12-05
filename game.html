@@ -38,7 +38,10 @@
                     </div>
                 </div>
                 <div class="setup-rules">
-                    <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v5 v53 v54 v55">
+                    <!-- Test options: hidden on the home page, which always starts V5.3 with bids 1-6. Open game.html?options
+                         to show them (and offer V5.2, V5.4 and V5.5). -->
+                    <div id="landing-options" hidden>
+                    <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v53">
                         <span class="landing-rules-label">Rules</span>
                         <button type="button" data-rules-choice="v5" aria-pressed="true" onclick="GuidedPlay.setRules('v5')">V5.2</button>
                         <button type="button" data-rules-choice="v53" aria-pressed="false" onclick="GuidedPlay.setRules('v53')">V5.3</button>
@@ -51,7 +54,8 @@
                         <button type="button" data-bid-cap-choice="4" aria-pressed="false" onclick="GuidedPlay.setBidCap(4)" title="Bid 1–4, however many units you have">1–4</button>
                         <button type="button" data-bid-cap-choice="6" aria-pressed="false" onclick="GuidedPlay.setBidCap(6)" title="Bid 1–6, however many units you have">1–6</button>
                     </div>
-                    <p><a class="rules-link" href="rulebook/index.html" target="_blank" rel="noopener">V5.2 rulebook</a> · <a class="rules-link" href="rulebook/index-v5.3.html" target="_blank" rel="noopener">V5.3 rulebook</a></p>
+                    </div>
+                    <p><a class="rules-link" href="rulebook/index-v5.3.html" target="_blank" rel="noopener">Rulebook (V5.3)</a></p>
                 </div>
                 <div class="setup-grid">
                     <section class="setup-solo">

@@ -204,17 +204,14 @@ Rules interpretations worth checking
 - V5.3+ terrain and Shaken (designer 2026-12-03, chat only), for every rule set where `v53Rules(s)` holds:
   - Slowing only on entry: `hillsOf` also records the slowing features a unit is in when its move starts
     (`act.startHills`), and `slows` skips them, as it already did for hills. Entering another feature still slows.
-  - Rough terrain: read as slowing terrain (forest, field); "rough" isn't a term in the rulebook, confirm with the
-    designer. `roughShaken(s, u)`: in slowing terrain, not Pace*, not a camp. `shaken` = rough or the flank rule
-    (`flankShaken`). Shaken units can't strike, so a unit that charges into a forest or field gets no free strike
-    (confirmed by the designer, 2026-12-03: intended; Pace* units are unaffected and can strike). Options carry `shakenReason`.
+  - Rough terrain Shaken and high-ground Shaken: both withdrawn by the designer 2026-12-05 (`roughShaken`, the
+    `below` reroll and the V5.3-only `startHigh` at activation are gone). Shaken in V5.3+ is the flank rule only.
+  - Trapping (designer 2026-12-05): only a unit touching an enemy's front (`frontHeld`) is trapped unless it is the
+    Master Tactician's. `freeWithdraw` lets any other engaged unit March out of contact, either side.
   - Reroll: in `attackPreview`, V5.3+ rerolls misses when the target is Shaken (shots and strikes), and no longer for a
     flank strike as such. `rerollNote` says why; the log says "rerolling misses (target Shaken)".
-  - High ground: a strike from a unit on a hill, or a charge's free strike by a unit that started its activation on
-    one (`act.startHigh`, now set at activation for V5.3+), on a target not on a hill counts it as Shaken (reroll).
-    Only that attack: it doesn't stop the target striking back later. Shots don't get it.
-  - AI: `pairGeometry`'s rough threat uses the same reroll conditions (`shakenVs`); the plan search goes through the
-    engine. Terrain tooltip (app.js) and rules page notes updated.
+  - AI: `pairGeometry`'s rough threat uses the same reroll condition (`shakenVs` = target Shaken); the plan search goes
+    through the engine. Tests: tests/v53-terrain-shaken.test.js.
 - Rules variant `rules: 'v55'`, shown as V5.5 (experimental, designer 2026-12-03, chat only): V5.3 (no knockback)
   with two changes. `v53Rules(s)` is true for it, `v55Rules(s)` marks it.
   - Bid cards: `s.hands = { p1: [1..5], p2: [1..5] }` from `beginBattle`. `E.bidOptions(s, p)` is the hand (other
@@ -228,8 +225,10 @@ Rules interpretations worth checking
   - Losing: `routsToLose` = starting − 4 (min 1), i.e. a side loses when down to 4 units.
   - App: V5.5 button (`data-only-rules` and landing-simple.css), bid buttons show only cards in hand plus a line
     listing both hands; notes in game-rules-v5.html (Winning, Bid). AI: `chooseBid` builds its matrix over
-    `bidOptions`, and subtracts `bidCardCost` (0.3 per point above the lowest card in hand, when more than two cards
-    are held) so it doesn't burn high cards lightly. Untuned.
+    `bidOptions`. Since 2026-12-04 (`bidHands`) each cell also gets the worth of the two hands left after those bids
+    (`handValues`: value iteration over all 256 hand pairs, each round a matrix game: commands bid plus half of
+    `bidHandMT` to the lower bid, later rounds at `bidGamma`), scaled by what a command is worth in the position.
+    The old flat `bidCardCost` (still used with `bidHands=0`) made it bid 1 nearly every round.
 - Rules variant `rules: 'v54'`, shown as V5.4 (experimental, designer 2026-12-02, chat only; no rulebook yet): V5.3 plus
   knockback. `v53Rules(s)` is true for it, `v54Rules(s)` marks it. Rule as given: "When a unit suffers strain from
   shooting, it moves that many inches directly away from the shooter, without changing its orientation, stopping before
@@ -239,7 +238,7 @@ Rules interpretations worth checking
     impassable terrain or the edge AND closer than it started, so a unit flush against a friend can still slide along or
     away from it. A routed unit is already gone. Logs "X is driven back N″" (with "blocked after" when short) and emits
     `{ type: 'knockback', unitId, inches, wanted, from, to, x, y }`.
-  - App: V5.4 button on the landing page (`data-only-rules="v5 v53 v54"`, landing-simple.css shows it); the rules
+  - App: V5.4 button on the landing page, now only with `game.html?options` (the home page is V5.3 only since 2026-12-05); the rules
     page is game-rules-v5.html (V5.4 note under Shoot); a "Driven back N″" float label (guided-play.js `showEvents`).
   - AI: no special code. Its plan search runs every shot through the engine (typical-dice outcomes via forcedStrain),
     so it sees where targets end up; its rough threat estimate doesn't foresee a push. Tests: tests/v54-rules.test.js.

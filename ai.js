@@ -58,6 +58,10 @@ const SeizeAI = (() => {
         bidEscape: 0.5,     // bidSmart: worth of Withdraw (mine to use, theirs denied) for engaged units that are losing their fight
         bidClose: 0.08,     // bidSmart: per pair of enemies within two moves of a charge, in command markers (who gets in first next round)
         bidCardCost: 0.3,   // V5.5: strain-equivalents per point a bid card is above the lowest in hand (it's gone until the hand refills)
+        bidHands: 1,        // V5.5: value the hands both sides keep after this bid (handValues); 0 = only bidCardCost, as v15
+        bidGamma: 0.8,      // bidHands: weight of each later round against this one (game ends, positions change)
+        bidHandMT: 2,       // bidHands: Master Tactician's worth in a typical later round, in command markers
+        bidLaterMin: 0.5,   // bidHands: a later round's command is worth at least this (strain-equivalents), even while the armies are apart
         bidCap: 3,          // bidSmart: Master Tactician is never worth more than this many command markers (uncapped, it bid 1-3 too often and lost 27% to always-max)
         bidFixed: 0,        // experiments only: 0 = bid from the payoff matrix; -1 = always bid the most allowed, -2 one less, -3 two less; n > 0 = always bid n (or the most allowed)
         v5Aim: 1,           // V5: also aim charges at points along the one edge each enemy may be charged on, and plan Withdraws; 0 = as v12
@@ -203,9 +207,8 @@ const SeizeAI = (() => {
         // V3 has no combat modifiers, so height and flanks add nothing there.
         const v3 = E.v3Rules(s), high = v3 ? 0 : cache.high.get(att.id) - cache.high.get(def.id), g = { melee: null, shoot: null, flank: false };
         const v5t = planW.v5Threat && E.v5Rules(s);
-        // V5.3+: misses are rerolled against a Shaken target (any attack), and against one below a striker on high ground
-        // (here: the attacker is on a hill now, for a strike or a charge) instead of on a flank.
-        const v53 = E.v53Rules(s), shakenVs = v53 && (E.shaken(s, def) || (cache.high.get(att.id) > 0 && !(cache.high.get(def.id) > 0)));
+        // V5.3+: misses are rerolled against a Shaken target (any attack) instead of on a flank.
+        const v53 = E.v53Rules(s), shakenVs = v53 && E.shaken(s, def);
         if (contact.length) {
             // Already fighting: it can strike what it touches (in V3, only what touches its front; in V4, not while Shaken).
             if (contact.includes(def.id) && E.canStrikeAt(s, att, def) && !E.shaken(s, att)) g.melee = high;
@@ -1068,6 +1071,50 @@ const SeizeAI = (() => {
         }
         return rowCount.map(x => x / 4000);
     }
+    /** Value of a zero-sum matrix game for the row player, by fictitious play (mean of its upper and lower bounds). */
+    function matrixValue(payoff, iters = 600) {
+        const n = payoff.length, m = payoff[0].length, rowSum = Array(n).fill(0), colSum = Array(m).fill(0);
+        let r = 0, c = 0;
+        for (let it = 1; it <= iters; it++) {
+            for (let i = 0; i < n; i++) rowSum[i] += payoff[i][c];
+            for (let j = 0; j < m; j++) colSum[j] += payoff[r][j];
+            r = rowSum.indexOf(Math.max(...rowSum)); c = colSum.indexOf(Math.min(...colSum));
+            if (it === iters) return (rowSum[r] + colSum[c]) / 2 / iters;
+        }
+        return 0;
+    }
+    // V5.5 bid cards. A player always holds the 1 when bidding (playing it refills the hand at clean-up), so a hand is
+    // the 1 plus some of 2-5.
+    const handKey = hand => [...hand].sort((x, y) => x - y).join('');
+    const afterBid = (hand, v) => (v === 1 ? (E.BID_CARDS || [1, 2, 3, 4, 5]).slice() : hand.filter(x => x !== v));
+    const handTables = new Map();
+    /**
+     * bidHands: what the hands are worth over the rounds still to come, for every pair (mine|theirs), in command
+     * markers for the first player: a round's worth is the commands bid (each a little less than the one before, as in
+     * `take`) plus half of bidHandMT to whoever bids lower (nothing on a tie), and later rounds count bidGamma as much.
+     * Solved once per weight set by value iteration over the 256 pairs, each round a matrix game.
+     */
+    function handValues(W) {
+        const id = `${W.bidGamma}|${W.bidHandMT}`;
+        if (handTables.has(id)) return handTables.get(id);
+        const cards = (E.BID_CARDS || [1, 2, 3, 4, 5]).slice(), hands = [];
+        for (let mask = 0; mask < 1 << (cards.length - 1); mask++) hands.push([cards[0], ...cards.slice(1).filter((_, i) => mask & (1 << i))]);
+        const f = k => { let t = 0; for (let i = 0; i < k; i++) t += Math.pow(0.85, i); return t; };
+        let V = new Map();
+        for (const x of hands) for (const y of hands) V.set(handKey(x) + '|' + handKey(y), 0);
+        for (let pass = 0; pass < 40; pass++) {
+            const next = new Map();
+            for (const x of hands) for (const y of hands) {
+                const payoff = x.map(a => y.map(b => f(a) - f(b) + (a === b ? 0 : (a < b ? 1 : -1) * W.bidHandMT / 2)
+                    + W.bidGamma * V.get(handKey(afterBid(x, a)) + '|' + handKey(afterBid(y, b)))));
+                next.set(handKey(x) + '|' + handKey(y), matrixValue(payoff));
+            }
+            V = next;
+        }
+        // Only differences between hands matter to a bid; keep the table as it is (V(x|x) is about 0 by symmetry).
+        handTables.set(id, V);
+        return V;
+    }
     function chooseBid(s, me, W, level, random) {
         const en = other(me), mine = army(s, me), theirs = army(s, en), cache = makeCache(s);
         const range = n => Array.from({ length: n }, (_, i) => i + 1);
@@ -1084,13 +1131,23 @@ const SeizeAI = (() => {
         const mtWorth = W.bidSmart ? masterWorth(s, me, mine, theirs, mineG, theirG, take, W, cache) : 0;
         const payoff = [];
         // V5.5: a card played now is gone until the hand refills, so a high card costs a little of its later worth.
-        const cardCost = (opts, v) => (s.hands && opts.length > 2 ? W.bidCardCost * (v - Math.min(...opts)) : 0);
+        const useHands = s.hands && W.bidHands;
+        const cardCost = (opts, v) => (s.hands && !useHands && opts.length > 2 ? W.bidCardCost * (v - Math.min(...opts)) : 0);
+        // bidHands: the hands left after this bid, valued over the later rounds (handValues, in command markers),
+        // scaled by what a command is worth in this position.
+        let later = () => 0;
+        if (useHands) {
+            const table = handValues(W), n = Math.max(1, Math.min(mine.length, theirs.length));
+            const per = list => Math.max(W.maneuver, take(list, Math.min(n, 3)) / Math.min(n, 3));
+            const cmd = W.bidHands * Math.max(W.bidLaterMin, (per(mineG) + per(theirG)) / 2);
+            later = (a, b) => cmd * W.bidGamma * table.get(handKey(afterBid(s.hands[me], a)) + '|' + handKey(afterBid(s.hands[en], b)));
+        }
         for (const a of myOpts) {
             const row = [];
             for (const b of theirOpts) {
                 const mt = a === b ? holder : (a < b ? me : en);
                 // The Master Tactician can strike first and keeps the last move to escape or exploit.
-                const cost = cardCost(myOpts, a) - cardCost(theirOpts, b);
+                const cost = cardCost(myOpts, a) - cardCost(theirOpts, b) - later(a, b);
                 if (W.bidSmart) { row.push(take(mineG, a) - take(theirG, b) + (mt === me ? mtWorth : -mtWorth) / 2 - cost); continue; }
                 const mineV = take(mineG, a) * (mt === me ? 1.15 : 0.9), theirV = take(theirG, b) * (mt === en ? 1.15 : 0.9);
                 row.push(mineV - theirV - cost);
@@ -1449,6 +1506,6 @@ const SeizeAI = (() => {
     }
     const play = (state, player, options) => carryOut(state, choose(state, player, options).actions);
 
-    return { choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
+    return { _handValues: w => handValues({ ...DEFAULTS, ...(w || {}) }), choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
 })();
 if (typeof module !== 'undefined') module.exports = SeizeAI;

@@ -18,8 +18,8 @@
     .campaign-hero p { max-width: none; }
     .setup-grid { margin-top: 18px; }
 }
-/* Public version: only V5.2, V5.3, V5.4 and V5.5 are offered (game.html marks the group data-only-rules="v5 v53 v54 v55"),
-   and the tagline and rules summary are hidden. */
+/* The rules and bid buttons are hidden unless game.html?options (then V5.2, V5.3, V5.4 and V5.5 are offered);
+   the tagline and rules summary are always hidden. */
 .landing-rules [data-rules-choice]:not([data-rules-choice="v5"]):not([data-rules-choice="v53"]):not([data-rules-choice="v54"]):not([data-rules-choice="v55"]) { display: none; }
 .setup-rules .rules-link { color: inherit; }
 .campaign-hero p, #rules-description { display: none; }

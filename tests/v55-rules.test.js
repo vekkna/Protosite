@@ -79,3 +79,23 @@ test('V5.5: the AI bids only cards it holds', () => {
         assert.ok(s.hands.p1.includes(r.actions[0].value), `bid ${r.actions[0].value} from ${s.hands.p1}`);
     }
 });
+
+test('V5.5: the AI values the hands left after a bid (a 5 kept is worth more than a 2, a bare 1 least)', () => {
+    const V = AI._handValues();
+    assert.ok(Math.abs(V.get('12345|12345')) < 0.05);
+    assert.ok(Math.abs(V.get('1345|12345') + V.get('12345|1345')) < 0.05, 'zero-sum');
+    assert.ok(V.get('1345|12345') > V.get('1234|12345'), 'losing the 2 costs less than losing the 5');
+    assert.ok(V.get('1|12345') < V.get('1234|12345'), 'a bare 1 is the worst hand');
+});
+
+test('V5.5: the AI cycles its cards instead of always bidding 1', () => {
+    let s = game(), played = [];
+    for (let r = 0; r < 8; r++) {
+        const a = AI.choose(s, 'p1', { level: 'normal', random: () => 0.5 }).actions[0].value;
+        const b = AI.choose(s, 'p2', { level: 'normal', random: () => 0.5 }).actions[0].value;
+        played.push(a);
+        s = round(s, a, b);
+    }
+    assert.ok(played.filter(v => v > 1).length >= 4, `bids ${played}`);
+    assert.ok(played.includes(1), `bids ${played}: never refilled`);
+});
