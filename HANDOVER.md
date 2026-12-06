@@ -5,7 +5,7 @@ Read this first if you are picking the project up. `GUIDED-PLAY.md` has the
 architecture and the rules interpretations; this file has the current state,
 how to measure things, what has been tried, and what to do next.
 
-Last updated: 2026-11-30 (V5.2 and V5.3 are playable on game.html; V5.3 Camps kept in code, hidden. See the run log). Branch `codex/rules-guided-play`. The rules-engine /
+Last updated: 2026-12-06 (AI unused commands: passBest, lastTurnMargin; see the run log. V5.3 is the home-page game). Branch `codex/rules-guided-play`. The rules-engine /
 AI / guided-play work is committed; the card-maker and PDF work is not.
 
 What exists
@@ -121,6 +121,7 @@ change can be measured against it:
     tools/baselines/ai-v14.js  the AI as of 2026-11-30 (V5.2 tuning, draftMix, bidSmart...); the AI before V5.3 Camps support
     tools/baselines/ai-v15.js  the AI as of 2026-12-04 (V5.3 Camps, V5.5 bidCardCost); the AI before V5.5 hand values (bidHands)
     tools/baselines/ai-v16.js  v15 + V5.5 bid-card hand values (bidHands, bidLaterMin 0.5), 2026-12-04
+    tools/baselines/ai-v17.js  the AI as of 2026-12-05 (V5.3 trapping rule etc.); the AI before passBest / lastTurnMargin
 
 Rules:
 
@@ -201,7 +202,8 @@ How the AI works
    - The top `probe` (8) and the pass option are re-scored: the evaluation's
      rough threat term is replaced by `replyThreat`, which generates the
      enemy's real attack plans with the engine from the resulting position.
-   - It passes if nothing beats passing by `passMargin`.
+   - It passes if its best option doesn't beat passing by `passMargin` (on its last turn of the round, by
+     `lastTurnMargin`, 0); normal and easy then sample only among options that beat passing (`passBest`).
    - `comboChallenger` (`combos: 1`): if two or more commands remain, the
      best attack by each unit on each target that another unit can also
      attack (frontal and flank contact kept apart) challenges the choice.
@@ -565,6 +567,43 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 
 Run log
 -------
+
+- 2026-12-06 (V5.3+: flank-only trapping reverted): designer reverted the 2026-12-05 rule: a unit touching only an
+  enemy's flank is trapped too, unless it is the Master Tactician's. Only the MT's units can Withdraw (March out of
+  contact). `freeWithdraw` is back to `u.owner === s.master`; `engagedText` (V5.3) now reads "Engaged: this unit can
+  only Strike (only the Master Tactician’s units can March away)." Updated: the V5.3 summary in guided-play.js, the
+  game-rules-v5.html note, tests/v53-rules.test.js (the flank-only unit is now trapped when not MT, free when MT),
+  GUIDED-PLAY.md. Rulebook (rulebook/index-v5.3.html): the last old-rule reference removed (engaged-unit choices), and
+  every "may" changed to "can" (designer: clearer and consistent); PDF not rebuilt. The AI needed no change
+  (current ai.js has no frontHeld check; tools/baselines/ai-dev.js still skips flank-only units in bid valuation,
+  as a frozen copy). 304 of 305 tests pass (CSV fallback check: the designer's uncommitted stat edits in
+  unit-cards-source.csv aren't yet in app.js's FALLBACK_DEFAULT_UNITS). Self-play V5.3 normal v normal, 6 games: 3-3,
+  none unfinished.
+
+- 2026-12-06 (unused commands, V5.3 home set-up): designer: "the computer player often passes with plenty of commands;
+  either it is mistaken in passing, or it should have bid lower." Measured with `tools/unused.js` (bids 1-6, 1.5x
+  terrain, 16 units). Before: normal and hard both leave ~1.4-1.6 commands a round unused, in ~80% of rounds.
+  Breakdown (normal, 12 games, scratch script): 1.18 a round are chosen passes on the last turn of the round; bids above
+  the units left 0.06; units that can do nothing 0.12. Causes found:
+  1. Normal-level bug: the temperature-sampled option was compared with passing, so it passed in rounds where its best
+     option clearly beat passing. Fixed (`passBest: 1`): decide pass-or-act on the best option, sample only among
+     options that beat passing. vs v17@normal 49-51 (100 games, offset 23000), unused 1.39 -> 1.25.
+  2. Most remaining passes are near-ties: non-attacking moves score within ~0.02 of passing (positional terms are tiny;
+     units behind impassable terrain see no gain from walking round it, as the pull is straight-line). New
+     `lastTurnMargin: 0`: on its last turn of the round (not MT, or MT's second turn) an option need only beat
+     passing, not passing + passMargin. Normal, 100 games each vs normal: margin 0 51-48 (unused 1.23 -> 0.94);
+     -0.3 41-57; always act (-99) 51-48 (0.69). So spending the commands neither helps nor hurts this AI: they are
+     worth ~nothing to it, because it can't yet turn quiet moves into a better position.
+  3. Bidding lower is worse: `maneuver` (bid value of a command with no attack) 0.02: 46-50; 0: avg bid 2.3 instead of
+     4.7, unused 0.36, but 43-55. Kept at 0.08. (Agrees with the designer's earlier ruling: fix play, not bids.)
+  Hard (play-out level; temperature 0, so only lastTurnMargin applies): new hard vs v17 32-26 (60 games, offset 23600),
+  unused 1.60 -> 1.52: hard's passes come from its round play-out, which values passing higher by real margins.
+  Hard forced to act on its last turn (`hard:lastTurnMargin=-99`) vs hard: 28-30 (60 games, offset 23700), unused
+  1.55 -> 0.75. Neutral again, so hard's passes aren't costing it games either. Kept: passBest 1, lastTurnMargin 0.
+  Not frozen as v18 (no measured strength change); v17 is the baseline. Scratch scripts (pass log, round-end breakdown)
+  were not kept; `tools/unused.js` is the measure.
+  The real fix is positional: an evaluation that rewards quiet moves (path distance round impassable terrain, moving
+  units up together, flanking set-ups) so commands have something to buy.
 
 - 2026-12-05 (V5.3+: only a front traps): designer: "A unit that touches an enemy's front is trapped, unless you are
   the MT. Touching only an enemy's flank does not trap you." `freeWithdraw` now also lets a non-MT unit March out of

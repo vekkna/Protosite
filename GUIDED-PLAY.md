@@ -206,8 +206,9 @@ Rules interpretations worth checking
     (`act.startHills`), and `slows` skips them, as it already did for hills. Entering another feature still slows.
   - Rough terrain Shaken and high-ground Shaken: both withdrawn by the designer 2026-12-05 (`roughShaken`, the
     `below` reroll and the V5.3-only `startHigh` at activation are gone). Shaken in V5.3+ is the flank rule only.
-  - Trapping (designer 2026-12-05): only a unit touching an enemy's front (`frontHeld`) is trapped unless it is the
-    Master Tactician's. `freeWithdraw` lets any other engaged unit March out of contact, either side.
+  - Trapping: only the Master Tactician's engaged units can March out of contact (`freeWithdraw`); any other engaged
+    unit can only Strike, whatever it touches. (2026-12-05 to 12-06 a unit touching only enemy flanks or rears could
+    also get away; the designer reverted that on 2026-12-06.)
   - Reroll: in `attackPreview`, V5.3+ rerolls misses when the target is Shaken (shots and strikes), and no longer for a
     flank strike as such. `rerollNote` says why; the log says "rerolling misses (target Shaken)".
   - AI: `pairGeometry`'s rough threat uses the same reroll condition (`shakenVs` = target Shaken); the plan search goes

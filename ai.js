@@ -52,6 +52,8 @@ const SeizeAI = (() => {
         deployRandom: 0,    // experiments only: 1 = deploy at a random legal spot (draft and terrain unchanged)
         deployLane: 1,      // deployment: cost per unit-width of lane ahead that undrafted cards could fill with terrain (deploy in the gaps between them; designer request 2026-11-27); 0 = as v13
         passMargin: 0.02,
+        lastTurnMargin: 0,  // the margin an option must beat passing by on my last turn of the round (negative = act even if a little worse); NaN or null = passMargin, as v17 (passBest=0,lastTurnMargin=NaN). 0 (2026-12-06): 51-48 vs passMargin, unused commands 1.23 -> 0.94 a round; -0.3 41-57; always act 51-48
+        passBest: 1,       // 1 = pass only if the best option doesn't beat passing by passMargin, and sample (normal, easy) only among options that do; 0 = compare the sampled option with passing, as v17
         bidSmart: 1,        // bidding: value Master Tactician from the position (bidTiming); 0 = flat 1.15 / 0.9 multipliers, as v13
         bidMT: 1.6,         // bidSmart: Master Tactician's base worth, in command markers (round-robin of fixed bids, 2026-11-28: worth one to three)
         bidStrike: 0.6,     // bidSmart: worth of the first blow when both sides can attack this round, per unit of the best such attack
@@ -111,6 +113,64 @@ const SeizeAI = (() => {
         for (const o of s.units) if (o.owner && o.id !== a.id && o.id !== b.id && segmentHitsCircle(ca, cb, centre(o), Math.min(o.w, o.h) * 0.45)) return true;
         for (const t of s.terrain) if (E.TERRAIN[t.type].impassable && segmentHitsCircle(ca, cb, centre(t), t.w / 2)) return true;
         return false;
+    }
+
+    /**
+     * pathPull (2026-12-06): walking distance between two points round impassable terrain, in pixels. The straight-line
+     * pull left a unit behind a swamp with nothing to gain from walking round it, so it passed. Each impassable disc is
+     * widened by half a card (PATH_CLEAR) and ringed by PATH_K waypoints just outside it; a gap narrower than a card is
+     * closed. Waypoint-to-waypoint distances (Floyd) are kept per terrain layout, and from each target point its
+     * distance to every waypoint, so a query is one pass over the waypoints the start point can see. Units are not
+     * obstacles (they move). A point inside a widened disc ignores that disc. Board edges: waypoints off the board are
+     * dropped.
+     */
+    const PATH_K = 12, PATH_CLEAR = 1.3 * PX;
+    const pathGraphs = new Map();
+    function pathGraph(s) {
+        const walls = s.terrain.filter(t => E.TERRAIN[t.type] && E.TERRAIN[t.type].impassable);
+        const key = walls.map(t => `${t.x},${t.y},${t.w}`).join('|') + `|${s.width},${s.height}`;
+        let g = pathGraphs.get(key);
+        if (g) return g;
+        const discs = walls.map(t => ({ c: centre(t), r: t.w / 2 + PATH_CLEAR }));
+        const nodes = [];
+        for (const d of discs) {
+            const R = (d.r + 1) / Math.cos(Math.PI / PATH_K);   // the ring's chords stay outside the widened disc
+            for (let i = 0; i < PATH_K; i++) {
+                const a = 2 * Math.PI * i / PATH_K, p = { x: d.c.x + R * Math.cos(a), y: d.c.y + R * Math.sin(a) };
+                if (p.x < 0 || p.y < 0 || p.x > s.width || p.y > s.height) continue;
+                if (discs.some(o => dist(p, o.c) < o.r)) continue;
+                nodes.push(p);
+            }
+        }
+        const n = nodes.length, D = Array.from({ length: n }, () => new Float64Array(n).fill(Infinity));
+        for (let i = 0; i < n; i++) { D[i][i] = 0; for (let j = i + 1; j < n; j++) if (pathClear(discs, nodes[i], nodes[j])) D[i][j] = D[j][i] = dist(nodes[i], nodes[j]); }
+        for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) { const dik = D[i][k]; if (dik === Infinity) continue; for (let j = 0; j < n; j++) if (dik + D[k][j] < D[i][j]) D[i][j] = dik + D[k][j]; }
+        g = { discs, nodes, D, toPoint: new Map() };
+        if (pathGraphs.size > 20) pathGraphs.clear();
+        pathGraphs.set(key, g);
+        return g;
+    }
+    function pathClear(discs, a, b, skip) {
+        for (const d of discs) if (d !== skip && segmentHitsCircle(a, b, d.c, d.r - 0.5) && !(dist(a, d.c) < d.r || dist(b, d.c) < d.r)) return false;
+        return true;
+    }
+    function pathDist(s, a, b) {
+        const g = pathGraph(s);
+        if (!g.discs.length || pathClear(g.discs, a, b)) return dist(a, b);
+        const bk = `${Math.round(b.x)},${Math.round(b.y)}`;
+        let hb = g.toPoint.get(bk);
+        if (!hb) {
+            // hb[i]: shortest distance from waypoint i to b.
+            const n = g.nodes.length, last = new Float64Array(n);
+            for (let j = 0; j < n; j++) last[j] = pathClear(g.discs, g.nodes[j], b) ? dist(g.nodes[j], b) : Infinity;
+            hb = new Float64Array(n).fill(Infinity);
+            for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = g.D[i][j] + last[j]; if (v < hb[i]) hb[i] = v; }
+            if (g.toPoint.size > 4000) g.toPoint.clear();
+            g.toPoint.set(bk, hb);
+        }
+        let best = Infinity;
+        for (let i = 0; i < g.nodes.length; i++) if (hb[i] < Infinity && pathClear(g.discs, a, g.nodes[i])) best = Math.min(best, dist(a, g.nodes[i]) + hb[i]);
+        return best === Infinity ? dist(a, b) * 2 : best;   // no way round found (boxed in): treat as far
     }
 
     // ---------- valuation ----------
@@ -885,12 +945,19 @@ const SeizeAI = (() => {
             if (passed) passScore = refine(passed, passValue);
         }
         let pick = options[0];
+        // passBest (2026-12-06): decide pass-or-act on the best option, then sample only among options that beat
+        // passing. Before, the randomly sampled option was compared with passing, so normal passed in about half the
+        // rounds in which its best option beat passing by more than the margin.
+        // On my last turn of the round (not the Master Tactician, or its second turn) commands I don't use are lost.
+        const lastTurn = me !== s.master || s.turnStep === 2;
+        const passBar = passScore + (lastTurn && Number.isFinite(W.lastTurnMargin) ? W.lastTurnMargin : W.passMargin);
+        if (W.passBest && pick.value <= passBar) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})` };
         if (level.temperature > 0) {
-            const pool = options.slice(0, 8), weights = pool.map(c => Math.exp((c.value - pool[0].value) / level.temperature));
+            const pool = options.slice(0, 8).filter(c => !W.passBest || c.value > passBar), weights = pool.map(c => Math.exp((c.value - pool[0].value) / level.temperature));
             let r = random() * weights.reduce((a, b) => a + b, 0);
             for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { pick = pool[i]; break; } }
         }
-        if (pick.value <= passScore + W.passMargin) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})` };
+        if (pick.value <= (W.passBest ? passBar : passScore + W.passMargin)) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})` };
         let combo = '';
         if (level.depth > 1 && level.probe && W.combos && !late(0.7)) { const c = comboChallenger(s, me, usePlayout ? W : { ...W, playout: 0 }, scored, pick); if (c) { pick = c.pick; combo = ` combo ${c.note}`; } }
         const actions = pick.plan.actions.slice();

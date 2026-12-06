@@ -1,7 +1,6 @@
 // V5.3 (experimental, designer 2026-11-29; internal name 'v53'): V5.2 with two changes.
 // - Charge: the charger just ends its move where it first touches the target. No hinge, no slide, no pivot afterwards.
-// - Withdraw: an engaged unit of the Master Tactician (or, since 2026-12-05, any unit not touching an enemy's front)
-//   simply Marches out of contact, any way it likes (moves and pivots
+// - Withdraw: an engaged unit of the Master Tactician simply Marches out of contact, any way it likes (moves and pivots
 //   as usual, touching nothing new); the activation can't end while it still touches an enemy.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -118,7 +117,7 @@ test('V5.3: an engaged unit may start its Withdraw with a pivot where it has roo
     assert.ok(lim.remaining > 0, lim.reason);
 });
 
-test('V5.3 (2026-12-05): only touching an enemy’s front traps a unit; touching just its flank doesn’t', () => {
+test('V5.3 (designer, 2026-12-06): touching only an enemy’s flank still traps a unit unless it is the Master Tactician’s', () => {
     // a's front lies along e's lower flank (e faces right); e's front touches nothing.
     const units = [U('a', 'p1', 400, 400), U('e', 'p2', 420, 350, { angle: 90 })];
     const notMT = battle(units, 'v53', 'p2'); notMT.turnStep = 1;   // p1 acts, but p2 is Master Tactician
@@ -126,13 +125,13 @@ test('V5.3 (2026-12-05): only touching an enemy’s front traps a unit; touching
     assert.ok(touching(s, 'a', 'e'), 'setup: in contact');
     assert.ok(!E.frontHeld(s, unit(s, 'a')), 'setup: a touches only e’s flank');
     const o = E.unitOptions(s, 'a');
-    assert.ok(o.withdrawFree && o.backward.max > 0, 'a may March away though not the Master Tactician');
-    assert.equal(o.strike.length, 1, 'or Strike');
+    assert.ok(!o.withdrawFree && o.backward.max === 0 && o.forward.max === 0 && o.pivot.remaining === 0, 'a can’t March away: not the Master Tactician');
+    assert.equal(o.strike.length, 1, 'it can Strike');
+    assert.match(o.backward.reason, /only Strike/);
+    // The same unit can March away when its side is Master Tactician.
+    const mt = battle(units, 'v53', 'p1');
+    s = run(mt, activate('a'));
+    assert.ok(E.unitOptions(s, 'a').withdrawFree);
     s = E.apply(s, { type: 'move', inches: 3, backwards: true });
     assert.ok(!touching(s, 'a', 'e'));
-    // e, whose flank a's front touches, is trapped unless its side is Master Tactician.
-    const eTurn = battle(units, 'v53', 'p1'); eTurn.turnStep = 1;
-    const held = E.unitOptions(run(eTurn, activate('e')), 'e');
-    assert.ok(!held.withdrawFree && held.backward.max === 0 && held.pivot.remaining === 0);
-    assert.match(held.backward.reason, /enemy’s front/);
 });

@@ -519,8 +519,7 @@ const SeizeEngine = (() => {
     const v4Only = s => s.rules === 'v4';
     // V5.3 (experimental, designer 2026-11-29; internal name 'v53') is V5.2 except for two things, so v5Rules is true for it:
     // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
-    // out of contact, any way the unit likes (the Master Tactician's units, or since 2026-12-05 any unit not touching an
-    // enemy's front). See chargeAt and freeWithdraw.
+    // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
     const v5Rules = s => isV5(s.rules);
     const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54' || s.rules === 'v55';
     // V5.4 (experimental, designer 2026-12-02; internal name 'v54'): V5.3 plus knockback. A unit that takes strain from
@@ -679,12 +678,12 @@ const SeizeEngine = (() => {
      * nothing new) until it is out of contact; the first move or pivot it makes while engaged starts the Withdraw
      * (act.withdraw), and the activation can't end until it touches no enemy (withdrawUnfinished; Undo to back out).
      * True while that is open to it: it hasn't done anything else yet, or it is already withdrawing.
-     * Designer, 2026-12-05: only a unit touching an enemy's front is trapped. A unit of either side that touches enemies
-     * only on their flanks or rears may March out of contact the same way.
+     * (From 2026-12-05 to 12-06 a unit touching enemies only on their flanks or rears could also do this; the designer
+     * reverted that: only the Master Tactician's units can.)
      */
-    const freeWithdraw = (s, u, act) => v53Rules(s) && (Boolean(act.withdraw)
-        || ((u.owner === s.master || !frontHeld(s, u)) && !act.action && !(act.moved > 0) && !act.pivots && !act.shot));
-    const engagedText = (s, u) => (v53Rules(s) ? 'Engaged: this unit touches an enemy’s front, so it can only Strike (only the Master Tactician’s units can March away).'
+    const freeWithdraw = (s, u, act) => v53Rules(s) && u.owner === s.master
+        && (Boolean(act.withdraw) || (!act.action && !(act.moved > 0) && !act.pivots && !act.shot));
+    const engagedText = (s, u) => (v53Rules(s) ? 'Engaged: this unit can only Strike (only the Master Tactician’s units can March away).'
         : u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
     /**
      * V5.1 (rules 2026-11-27; internal name still 'v5'). A Move is a March, a Charge or a Withdraw:
