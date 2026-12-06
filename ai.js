@@ -21,6 +21,9 @@ const SeizeAI = (() => {
         threatNow: 0.9,     // enemy attacks that can still happen this round
         chanceNow: 0.6,     // my attacks that can still happen this round
         nextRound: 0.35,    // either side's attacks next round
+        focus: 0,           // 1 = threatTotal assigns attacks one at a time, each valued against the strain already expected on its target (focusTotal: multi-unit coordination); 0 = each attacker's best blow alone, as v18
+        focusDecay: 0.85,   // focus: discount on each later attack
+        focusReply: 0,      // 1 = the same for the enemy's engine-checked replies (replyThreat); 0 = each enemy unit's best attack alone, as v18
         nextAttacks: 3,     // how many of each side's best attacks next round count (in assess and replyThreat). 5 (bids average ~4.7): 96-100 v v18 at normal, so 3
         approach: 0.012,    // per inch closer to the nearest enemy, per unit
         standoff: 0.1,      // replaces the plain pull to the nearest enemy (designer, 2026-12-02: the AI should go after what each unit counters, and archers shouldn't walk at foot): see standoffCost. 0 = the plain pull, as before 2026-12-02. Normal v normal, V5.3: 0.03 55%, 0.1 55% over 480 games (z 2.1), 0.3 44%
@@ -256,14 +259,21 @@ const SeizeAI = (() => {
      * Rough value of the best attack `att` could make on `def` with one activation, or 0 if it can't reach.
      * `fresh` = assume a new round (no command markers anywhere).
      */
-    function pairThreat(s, att, def, W, fresh, cache) {
+    function pairThreat(s, att, def, W, fresh, cache, how = null) {
         // Not memoised: assess asks for each pair (and freshness) once per position.
         const g = pairGeometry(s, att, def, cache), unmarked = E.unmarkedStrikeDice(s, !fresh && def.activated);
         let best = 0;
         // V3: a unit with E.SPENT_STRAIN or more strain can't attack at all.
         if (!E.spent(s, att)) {
-            if (g.melee !== null) best = attackValue(s, def, att.melee + unmarked + g.melee, targetNumber(att, def, false), W, g.flank);
-            if (g.shoot !== null) best = Math.max(best, attackValue(s, def, att.shoot + g.shoot, targetNumber(att, def, true), W, planW.v5Threat && E.v53Rules(s) && E.shaken(s, def)));
+            if (g.melee !== null) {
+                const pool = att.melee + unmarked + g.melee, tn = targetNumber(att, def, false);
+                best = attackValue(s, def, pool, tn, W, g.flank);
+                if (how) { how.pool = pool; how.tn = tn; how.reroll = g.flank; }
+            }
+            if (g.shoot !== null) {
+                const pool = att.shoot + g.shoot, tn = targetNumber(att, def, true), reroll = planW.v5Threat && E.v53Rules(s) && E.shaken(s, def), v = attackValue(s, def, pool, tn, W, reroll);
+                if (v > best) { best = v; if (how) { how.pool = pool; how.tn = tn; how.reroll = reroll; } }
+            }
         }
         return best;
     }
@@ -350,10 +360,50 @@ const SeizeAI = (() => {
     /** Best total of `k` attacks from `attackers` on `defenders`, each attacker used once. */
     function threatTotal(s, attackers, defenders, k, W, fresh, cache) {
         if (k <= 0 || !attackers.length || !defenders.length) return 0;
+        if (W.focus && k > 1 && attackers.length > 1) return focusTotal(s, attackers, defenders, k, W, fresh, cache);
         const best = attackers.map(a => { let m = 0; for (const d of defenders) m = Math.max(m, pairThreat(s, a, d, W, fresh, cache)); return m; }).sort((x, y) => y - x);
         let total = 0;
         // Later attacks are discounted: they pile onto the same victims and the position will have changed.
         for (let i = 0; i < Math.min(k, best.length); i++) total += best[i] * Math.pow(0.85, i);
+        return total;
+    }
+    /**
+     * focus (2026-12-06, multi-unit coordination): threatTotal with the attacks assigned one at a time, best first, each
+     * valued against the strain the attacks already assigned to its target are expected to cause (their exact
+     * distribution, carried per target). So two units that can both reach one enemy are worth their combined chance
+     * of routing it, not two separate first blows, and a target already expected to rout draws nothing more. Each
+     * attacker is used once; later attacks keep the 0.85 discount (the position will have changed), or focusDecay.
+     */
+    function focusTotal(s, attackers, defenders, k, W, fresh, cache) {
+        const explode = E.explodingSixes(s), acc = new Map(), used = new Set(), decay = W.focusDecay ?? 0.85;
+        const base = new Map();   // attacker -> [{ v, how }] per defender, against its strain now
+        for (const a of attackers) base.set(a, defenders.map(d => { const how = {}; return { v: pairThreat(s, a, d, W, fresh, cache, how), how }; }));
+        // Value of `a` on defender index j, given the strain distribution already expected on it.
+        const shadows = new Map();
+        const shadow = (d, x) => { const key = d.id + '+' + x; let u = shadows.get(key); if (!u) shadows.set(key, u = { ...d, strain: d.strain + x }); return u; };
+        const valueOn = (a, j) => {
+            const d = defenders[j], dist = acc.get(d);
+            if (!dist) return base.get(a)[j].v;
+            let v = 0;
+            for (let x = 0; x < dist.length; x++) if (dist[x] > 1e-4 && d.strain + x < ROUT) v += dist[x] * (x ? pairThreat(s, a, shadow(d, x), W, fresh, cache) : base.get(a)[j].v);
+            return v;
+        };
+        let total = 0;
+        for (let i = 0; i < Math.min(k, attackers.length); i++) {
+            let best = 0, ba = null, bj = -1;
+            for (const a of attackers) {
+                if (used.has(a)) continue;
+                for (let j = 0; j < defenders.length; j++) { const v = valueOn(a, j); if (v > best) { best = v; ba = a; bj = j; } }
+            }
+            if (!ba) break;
+            used.add(ba);
+            total += best * Math.pow(decay, i);
+            // Fold this attack's strain into its target's distribution (capped at a rout).
+            const d = defenders[bj], how = base.get(ba)[bj].how, sd = E.strainDist(Math.max(1, how.pool), how.tn, explode, how.reroll);
+            const prev = acc.get(d) || [1], cap = Math.max(1, ROUT - d.strain), next = Array(cap + 1).fill(0);
+            prev.forEach((p, x) => { if (p) sd.forEach((q, y) => { next[Math.min(cap, x + y)] += p * q; }); });
+            acc.set(d, next);
+        }
         return total;
     }
     /**
@@ -770,20 +820,51 @@ const SeizeAI = (() => {
             k = Math.min(W.nextAttacks, army(q, en).length); weight = W.nextRound / W.threatNow;
             q.phase = 'command'; q.master = q.master || en; q.turnStep = en === q.master ? 0 : 1; q.commands = { ...q.commands, [en]: k };
         }
-        const best = [];
+        const best = [], byUnit = [];
         for (const u of army(q, en)) {
             if (u.activated) continue;
             let top = 0;
+            const per = new Map();   // focusReply: this unit's best attack on each target
             for (const plan of plansFor(q, u, en, true)) {
                 const target = plan.state.units.find(x => x.id === plan.pending.targetId); if (!target) continue;
                 let v = 0; plan.pending.dist.forEach((p, j) => { if (j > 0 && p > 1e-4) v += p * lossFrom(plan.state, target, j, W); });
                 if (v > top) top = v;
+                if (W.focusReply && (!per.has(target.id) || per.get(target.id).v < v)) per.set(target.id, { v, dist: plan.pending.dist, target, st: plan.state });
             }
             best.push(top);
+            if (per.size) byUnit.push(per);
         }
-        best.sort((a, b) => b - a);
         let total = 0;
-        for (let i = 0; i < Math.min(k, best.length); i++) total += best[i] * Math.pow(0.85, i);
+        if (W.focusReply && k > 1 && byUnit.length > 1) {
+            // As focusTotal: assign the attacks one at a time, each valued against the strain already expected on its target.
+            const acc = new Map(), used = new Set();
+            const gain = (a, x) => {   // value of attack a on top of x strain already there
+                const t = a.target, need = ROUT - t.strain;
+                if (x >= need) return 0;
+                if (!x) return a.v;
+                let v = 0; a.dist.forEach((p, j) => { if (j > 0 && p > 1e-4) v += p * (lossFrom(a.st, t, Math.min(need, x + j), W) - lossFrom(a.st, t, x, W)); });
+                return v;
+            };
+            for (let i = 0; i < Math.min(k, byUnit.length); i++) {
+                let top = 0, pick = null, pu = -1;
+                byUnit.forEach((per, ui) => {
+                    if (used.has(ui)) return;
+                    for (const [id, a] of per) {
+                        const d = acc.get(id); let v = 0;
+                        if (!d) v = a.v; else d.forEach((p, x) => { if (p > 1e-4) v += p * gain(a, x); });
+                        if (v > top) { top = v; pick = a; pu = ui; }
+                    }
+                });
+                if (!pick) break;
+                used.add(pu); total += top * Math.pow(0.85, i);
+                const id = pick.target.id, prev = acc.get(id) || [1], cap = Math.max(1, ROUT - pick.target.strain), next = Array(cap + 1).fill(0);
+                prev.forEach((p, x) => { if (p) pick.dist.forEach((r, y) => { next[Math.min(cap, x + y)] += p * r; }); });
+                acc.set(id, next);
+            }
+        } else {
+            best.sort((a, b) => b - a);
+            for (let i = 0; i < Math.min(k, best.length); i++) total += best[i] * Math.pow(0.85, i);
+        }
         return (1 - (urgency[me] || 0)) * weight * W.threatNow * total;
     }
 

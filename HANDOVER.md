@@ -901,7 +901,7 @@ Run log
   second session's preview.
   Rulebook for it: `rulebook/index-v5.3.html` (copy of the V5.2 rulebook; Activating, Charge and Withdraw rewritten;
   hinge/slide pictures replaced by `img/v53-charge-angle.webp` (a whole charge: march, pivot round a swamp, stop on corner contact), Withdraw pictures by
-  `img/v53-withdraw*.webp`, all from `tools/rulebook/scenes6.js`). Published as a private artifact (https://claude.ai/artifact/7wvJFgw7fZjd3AGQR5eVKD, separate from the V5.2 one). PDF: `rulebook/Seize-the-Day-Rulebook-V5.3.pdf` (10 pages, ~3.8 MB; `node tools/rulebook/print-pdf.mjs <url of index-v5.3.html> <out>`, then the pypdf JPEG step).
+  `img/v53-withdraw*.webp`, all from `tools/rulebook/scenes6.js`). Published as a private artifact (https://claude.ai/artifact/7wvJFgw7fZjd3AGQR5eVKD, separate from the V5.2 one). PDF: `rulebook/Seize-the-Day-Rulebook-V5.3.pdf` (10 pages, ~3.8 MB; `node tools/rulebook/print-pdf.mjs <url of index-v5.3.html> <out>`, then `python tools/rulebook/shrink-pdf.py <raw> <out>`).
 - 2026-11-29: Landing page made plain for pitching to publishers: no hero illustration (`images/campaign-valley.webp`) and
   no wordmark icon. Done only by `landing-simple.css`, linked last in index.html; field-interface.css and the images are
   untouched. To bring the art back, delete that `<link>`.
@@ -1387,3 +1387,8 @@ then hard AI seeds 50001-50200). study5.js now records `rejected`/`rejectedWhy` 
   clears a chosen order or target (guided-play.js keydown, which yields while a tool mode is on), then deselects.
 - Considered and dropped by the designer: Q/E to turn, Shift as the coarse step, number keys for orders/bids, M for
   Ruler, Shift+N for previous unit, changing mouse-wheel rotation.
+
+- 2026-12-06 (V5.3 PDF rebuilt): `rulebook/Seize-the-Day-Rulebook-V5.3.pdf` reprinted from index-v5.3.html (10 pages,
+  3.1 MB, with today's withdraw and hill pictures; reprinted again after the designer removed the unit cards). New `tools/rulebook/shrink-pdf.py` replaces the old pypdf JPEG step:
+  pictures scaled to 300 dpi at printed size (several were printed at 400-500 dpi), JPEG q88 4:4:4, card alpha kept as
+  a mask (the old step dropped it). Worst picture PSNR against the raw print: 37.8 dB.

@@ -28,8 +28,9 @@ page and the board refits.
 
 PDF: with the site on 8174 and Edge on 9333, `node tools/rulebook/print-pdf.mjs` prints
 `rulebook/index.html` (A4, print styles at the end of its `<style>`) to `rulebook/Seize-the-Day-Rulebook.pdf`.
-Chrome embeds the pictures losslessly (about 20 MB); re-save them as JPEG with pypdf to get it to about 3 MB:
-`for page in w.pages: for img in page.images: img.replace(img.image.convert('RGB'), quality=85)`.
+Chrome embeds the pictures losslessly (about 23 MB). Shrink it with `python tools/rulebook/shrink-pdf.py <raw.pdf> <out.pdf>`:
+each picture is scaled to at most 300 dpi at its printed size and saved as JPEG quality 88 with full colour detail
+(4:4:4, so red and gold labels stay sharp); the unit cards keep their transparent corners. The V5.3 PDF comes to 3.1 MB.
 
 Unit cards section: `rulebook/img/cards/*.webp` are the card maker's blue canvases (`#blue` in
 `card-maker/index.html`), one per roster button, scaled to 640 px and saved as WebP. In print the cards use
