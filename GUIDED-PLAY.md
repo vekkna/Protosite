@@ -202,8 +202,8 @@ Rules interpretations worth checking
     enemy / about face, then forwards or back, full or just clear, then face the nearest) and `v53Aim` (more charge aims
     along each edge, also mid-March). See the HANDOVER run log, 2026-11-30 (V5.3 back on the site).
 - V5.3+ terrain and Shaken (designer 2026-12-03, chat only), for every rule set where `v53Rules(s)` holds:
-  - Slowing only on entry: `hillsOf` also records the slowing features a unit is in when its move starts
-    (`act.startHills`), and `slows` skips them, as it already did for hills. Entering another feature still slows.
+  - Slowing only on entry (2026-12-03): reverted by the designer 2026-12-06. Slowing terrain slows a unit in it whether
+    it starts there or enters; `hillsOf` records only hills again (a hill slows only a unit entering it, as in V5.2).
   - Rough terrain Shaken and high-ground Shaken: both withdrawn by the designer 2026-12-05 (`roughShaken`, the
     `below` reroll and the V5.3-only `startHigh` at activation are gone). Shaken in V5.3+ is the flank rule only.
   - Trapping: only the Master Tactician's engaged units can March out of contact (`freeWithdraw`); any other engaged

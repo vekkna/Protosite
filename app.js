@@ -1256,8 +1256,7 @@ function showTerrainTooltip(terrain) {
     const rules = [];
     if (traits.impassable) rules.push('Impassable: units cannot overlap, move or pivot through this feature.');
     if (traits.concealing) rules.push('Concealing: blocks shooting line of sight.');
-    if (traits.slowing) rules.push(v53 ? 'Slowing: a Move that enters it is limited to 4″ in total (not one that starts in it). Units with a Pace asterisk ignore this.'
-        : `Slowing: a Move that enters or starts here is limited to 4″ in total.${v4 ? '' : ' Units with a Pace asterisk ignore this.'}`);
+    if (traits.slowing) rules.push(`Slowing: a Move that enters or starts here is limited to 4″ in total.${v4 ? '' : ' Units with a Pace asterisk ignore this.'}`);
     if (traits.elevated) rules.push(`Elevated: blocks sight between units outside it. Shooters here see over units, but not terrain.${v3 || v4 ? '' : ' Higher ground gives +1 attack die; attacking uphill gives −1 die.'}`);
     if (v5 && traits.elevated) rules.push('Slowing to units entering it: a Move that enters a hill is limited to 4″ in total. A unit that starts its Move on the hill isn’t slowed by it.');
     if (traits.impassable && v5) rules.push('No unit may touch it, while moving or pivoting.');

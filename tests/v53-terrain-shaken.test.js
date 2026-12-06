@@ -1,5 +1,6 @@
 // V5.3+ terrain and Shaken rules (designer, 2026-12-03), for V5.3, V5.3 Camps, V5.4 and V5.5:
-//  - a unit is only slowed by slowing terrain the activation it enters it;
+//  - (until 2026-12-06) a unit was only slowed by slowing terrain the activation it entered it; reverted by the designer,
+//    so a unit starting in slowing terrain is slowed again (hills still spare a unit that starts on one);
 //  - any attack on a Shaken unit rerolls misses (replacing the flank reroll).
 // Two more from that day (rough terrain makes a unit Shaken; high ground makes the target count as Shaken) were
 // withdrawn by the designer on 2026-12-05; the tests below check they are gone.
@@ -20,12 +21,16 @@ function battle(units, terrain = [], rules = 'v53') {
 const far = () => U('z', 'p2', 800, 20);   // a distant enemy so the battle isn't over
 const preview = (s, a, b, kind = 'strike', startHigh = null) => E.attackPreview(s, a, b, kind, startHigh);
 
-test('V5.3+: a unit that starts in slowing terrain isn’t slowed by it', () => {
+test('V5.3+ (designer, 2026-12-06): a unit that starts in slowing terrain is slowed by it', () => {
     const units = [U('a', 'p1', 370, 380), far()], field = [T('f', 'field', 400, 400)];
     const opts = s => E.unitOptions(s, 'a');
-    assert.ok(opts(battle(units, field)).forward.max > 5.9, 'V5.3: full Pace out of the field it started in');
-    assert.ok(opts(battle(units, field, 'v55')).forward.max > 5.9, 'V5.5 too');
-    assert.ok(Math.abs(opts(battle(units, field, 'v5')).forward.max - 4) < 1e-6, 'V5.2 unchanged: capped at 4″');
+    for (const rules of ['v53', 'v55', 'v5']) assert.ok(Math.abs(opts(battle(units, field, rules)).forward.max - 4) < 1e-6, `${rules}: capped at 4″`);
+});
+
+test('V5.3+: a unit that starts on a hill isn’t slowed by it; one entering it is', () => {
+    const hill = [T('h', 'hills', 400, 400)];
+    assert.ok(E.unitOptions(battle([U('a', 'p1', 370, 380), far()], hill), 'a').forward.max > 5.9, 'starts on it: full Pace');
+    assert.ok(Math.abs(E.unitOptions(battle([U('a', 'p1', 370, 500), far()], hill), 'a').forward.max - 4) < 1e-6, 'enters it: 4″');
 });
 
 test('V5.3+: a unit entering slowing terrain is still slowed', () => {

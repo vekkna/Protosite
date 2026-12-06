@@ -183,11 +183,11 @@ const SeizeEngine = (() => {
     const trait = (t, name) => Boolean(TERRAIN[t.type] && TERRAIN[t.type][name]);
     // V3: a hill slows a unit entering it, but not one that started its Move on it.
     // The hills a unit stood on when its Move began (its current hills if the Move hasn't begun).
-    // V5.3+ (designer, 2026-12-03): a unit is only slowed by slowing terrain the activation it enters it, so the slowing
-    // features it started in are recorded with the hills and don't slow it either.
-    const hillsOf = (s, u) => s.terrain.filter(t => (trait(t, 'elevated') || (v53Rules(s) && trait(t, 'slowing'))) && inFeature(u, t)).map(t => t.id);
+    // (From 2026-12-03 to 12-06, V5.3+ also let a unit that started in slowing terrain move freely; the designer reverted
+    // that: slowing terrain slows a unit in it whether it starts there or enters, and only hills spare a unit starting on one.)
+    const hillsOf = (s, u) => s.terrain.filter(t => trait(t, 'elevated') && inFeature(u, t)).map(t => t.id);
     const startHills = (s, u, act) => (act && act.startHills) || hillsOf(s, u);
-    const slows = (s, t, hills) => (trait(t, 'slowing') && !(v53Rules(s) && hills.includes(t.id))) || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
+    const slows = (s, t, hills) => trait(t, 'slowing') || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
     const inSlowing = (s, u, hills) => s.terrain.some(t => slows(s, t, hills) && inFeature(u, t));
     const inFeature = (u, t) => centreGap(u, t) < 0 && overlapping(rect(u), disc(t));
     const inTrait = (s, u, name) => s.terrain.some(t => trait(t, name) && inFeature(u, t));

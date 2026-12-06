@@ -731,18 +731,18 @@
             <h3>Stats</h3>
             <p>A unit's capabilities are shown by its stats:</p>
             <ul class="statlist">
-              <li><i class="si si-move" aria-hidden="true"></i><span><b>Pace:</b> (first number) how far the unit can
+              <li><i class="si si-move" aria-hidden="true"></i><span><b>Pace:</b> (before the /) how far the unit can
                   move forwards, in inches.</span></li>
-              <li><i class="si si-move" aria-hidden="true"></i><span><b>Mobility:</b> (second number) how many pivots
-                  the unit can make when moving.</span></li>
+              <li><i class="si si-move" aria-hidden="true"></i><span><b>Mobility:</b> (after the /) how many pivots the
+                  unit can make when moving.</span></li>
               <li><i class="si si-strike" aria-hidden="true"></i><span><b>Melee:</b> how many dice the unit rolls when
                   it strikes.</span></li>
-              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Shoot:</b> (first number) how many dice the
+              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Shoot:</b> (before the /) how many dice the
                   unit rolls when it shoots. A unit with no Shoot value can’t shoot.</span></li>
-              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Range:</b> (second number) how far the unit can
+              <li><i class="si si-shoot" aria-hidden="true"></i><span><b>Range:</b> (after the /) how far the unit can
                   shoot, in inches.</span></li>
               <li><i class="si si-defence" aria-hidden="true"></i><span><b>Defence:</b> the score each enemy attack die
-                  needs to give the unit strain.</span></li>
+                  needs to deal the unit strain.</span></li>
             </ul>
             <p>There can be asterisks after certain stats; these are explained below.</p>
           </div>
@@ -766,9 +766,9 @@
             <h3>Prepare the battlefield</h3>
             <p>Play on an area 4 feet wide and 3 feet deep, with the players sitting opposite each other at the long
               edges.</p>
-            <p>Each player’s deployment zone is the strip along their edge, 6 inches deep. This leaves 24 inches between
-              the zones. On a different-sized table, make both zones the same depth and keep the gap between them as
-              close to 24 inches as you can.</p>
+            <p>Each player’s deployment zone is the strip along his or her edge, 6 inches deep. This leaves 24 inches
+              between the zones. On a different-sized table, make both zones the same depth and keep the gap between
+              them as close to 24 inches as you can.</p>
           </div>
           <figure class="fig">
             <img src="img/battlefield.webp"
@@ -781,12 +781,12 @@
           <div class="text">
             <h3>Prepare the draft pool</h3>
             <ol>
-              <li>Randomly decide which player uses the dark side of the unit cards. The other player uses the light
-                side. The two sides differ only in colour, to distinguish the armies.</li>
+              <li>Decide who uses the dark side of the unit cards and who uses the light side. The two sides differ only
+                in colour.</li>
               <li>Choose 16 unit cards at random. Lay them out in an evenly spaced grid between the deployment zones, 4
                 cards across and 4 deep. No card can touch a deployment zone.</li>
-              <li>Shuffle the terrain tiles so that it’s random which side of each tile is up, then stack them. Players
-                can look at the top tile but not at the ones beneath it.</li>
+              <li>Shuffle the terrain tiles, also ensuring that it’s random which side of each tile is up, then stack
+                them. Thus, players can see the top tile but not the ones beneath it.</li>
               <li>Randomly choose who picks first.</li>
             </ol>
             <p>If you have miniatures, you can choose the units to suit your collection instead of drawing them at
@@ -863,7 +863,7 @@
         <div class="row">
           <div class="text">
             <h3>Command units</h3>
-            <p>The command phase has up to three turns:</p>
+            <p>The command phase has three turns:</p>
             <ol>
               <li><b>The Master Tactician’s first turn.</b> The Master Tactician activates units one at a time. After
                 each activation, he or she chooses whether to activate another unit or pass. He or she can pass without
@@ -908,7 +908,7 @@
                 cavalry’s charge range.</li>
             </ul>
             <p>If you can’t resolve a dispute, roll a die to determine who’s right. You can use your overview cards as
-              hypothetical units to work out hypothetical moves before making them.</p>
+              hypothetical units to work out moves before making them.</p>
           </div>
           <div class="text">
             <h3>Clean up and end of round</h3>
@@ -920,15 +920,13 @@
         <h2>Activating units</h2>
         <div class="row">
           <div class="text">
-            <p>When it's your turn to activate a unit, follow these steps:</p>
+            <p>When activating a unit, follow these steps:</p>
             <ol>
               <li>Choose one of your units that doesn’t have a command marker on it and place one of your command
                 markers on it.</li>
               <li>If the unit is <strong>not engaged</strong>, choose one: <ul>
                   <li>Charge</li>
-                  <li>March, Shoot, or both, in either order (a unit can only Shoot if it has a Shoot value). A unit
-                    that Marches and Shoots in the same activation must finish one completely before starting the other.
-                  </li>
+                  <li>March, Shoot, or both, in either order. </li>
                 </ul>
               </li>
               <li>If it <strong>is engaged</strong>, choose one: <ul>
@@ -941,7 +939,7 @@
           <div class="text">
             <h3>Movement basics</h3>
             <ul>
-              <li><b>Engaged:</b> A unit touching any enemy is engaged; otherwise it is unengaged.</li>
+              <li><b>Engaged:</b> A unit touching an enemy is engaged; otherwise it is unengaged.</li>
               <li><b>Pivoting:</b> To pivot, rotate the unit in place around its centre by up to 90°.</li>
               <li><b>Obstacles:</b> Units can’t make contact with other units, impassable terrain or the battlefield
                 edge. Exception: a charging unit can make contact with its declared target.</li>
@@ -958,10 +956,11 @@
         <h2>March</h2>
         <div class="row">
           <div class="text">
-            <p>The unit moves in a straight line forwards up to Pace, or backwards up to half Pace (no switching between
-              the two). It can make up to Mobility pivots, each at any point during the March. After a pivot, it carries
-              on relative to its new facing.</p>
-            <p>If the unit neither moves nor shoots, add 1 to its Mobility for this activation.</p>
+            <p>The unit moves in a straight line forwards up to its Pace, or backwards up to half its Pace (no switching
+              between the two). It can make up to Mobility pivots, each at any point during the March. After a pivot, it
+              carries on relative to its new facing.</p>
+            <p>If the unit neither moves nor shoots, add 1 to its Mobility for this activation. (This is the only way
+              Mobility 0 units can pivot.)</p>
             <div class="ex"><strong>Example</strong>
               <p>Infantry has Pace 6 and Mobility 2. It marches 2½″, pivots 60° to the right, then carries on 3½″ in its
                 new facing: 6″ in all, with one pivot to spare.</p>
@@ -1000,10 +999,9 @@
               <li>Declare an enemy unit as your target, then draw a line from the centre of your front edge to the
                 centre of the target. If it passes through the target’s front edge, this is the only edge you are
                 allowed to charge. Otherwise, you can charge any edge you can reach.</li>
-              <li>Move forwards, as described in March above, into contact with an allowed edge only. You must make
-                contact while moving forwards - you can't pivot into contact. The charge ends where your unit first
-                touches the target: it does not line up, slide or pivot, and can end up touching at an angle or with
-                just a corner.</li>
+              <li>March forwards, as above, into contact with an allowed edge only. You must make contact while moving
+                forwards - you can't pivot into contact. The charge ends where your unit first touches the target: it
+                does not line up, slide or pivot, and can end up touching at an angle or with just a corner.</li>
               <li>Make a free Strike against the target.</li>
             </ol>
           </div>
@@ -1040,14 +1038,19 @@
               touching no enemy; if it can’t, it can’t withdraw. A unit that withdraws can’t Shoot or Charge in the same
               activation.</p>
             <div class="ex"><strong>Example</strong>
-              <p>Enemy Spears charged the Infantry’s right flank. In the Master Tactician’s turn, the Infantry
-                withdraws: it marches 4″ forwards, clear of the Spears, then uses both pivots of its Mobility 2 to turn
-                and face them, so its flank is no longer open to them.</p>
+              <p>The Spears can only Strike, as they aren’t the Master Tactician’s. In the Master Tactician’s turn, the
+                Infantry withdraws: it marches 3″ backwards, out of contact, then pivots 45°. Now the line from the
+                Spears’ front to the Infantry’s centre crosses the Infantry’s front, so the Spears can’t charge its
+                flank.</p>
             </div>
           </div>
           <div class="pair stacked">
-            <figure><img src="img/v53-withdraw.webp" alt="Infantry engaged by Spears touching its right flank."
+            <figure><img src="img/v53-withdraw.webp"
+                alt="Enemy Spears have charged the Master Tactician's Infantry at an angle, a corner touching its right flank. The Spears can only Strike; the Infantry can Strike or Withdraw."
                 width="1120" height="738" loading="lazy"><span>Before: engaged.</span></figure>
+            <figure><img src="img/v53-withdraw-after.webp"
+                alt="The Infantry has marched three inches backwards, out of contact, then pivoted 45 degrees. A dashed line from the Spears' front to the Infantry's centre now crosses the Infantry's front edge, marked gold, so the Spears can't charge its flank."
+                width="1120" height="738" loading="lazy"><span>After: the Infantry has withdrawn.</span></figure>
           </div>
         </div>
       </section>
@@ -1096,15 +1099,15 @@
             <p>Roll dice equal to the attacker’s Shoot value (when shooting) or Melee value (when striking).</p>
             <p>Each result that equals or beats the target’s Defence deals one strain.</p>
             <ul>
-              <li><b>Armour-piercing:</b> If the attack value you are using has an asterisk, you need 3s or the target’s
-                Defence, whichever is lower.</li>
+              <li><b>Armour-piercing:</b> If the attack value has an asterisk, you need 3s or the target’s Defence,
+                whichever is lower.</li>
               <li><b>Loose formation:</b> When shooting at a unit with an asterisk after its Defence, you always need
                 6s. This overrides Armour-piercing.</li>
               <li><b>Shaken target:</b> If the target is shaken, reroll any misses once, whether you are shooting or
                 striking. The second results stand.</li>
             </ul>
             <p>Add a strain marker to the target for each strain dealt. If it now has 7 or more strain, it routs: remove
-              the unit from the battlefield.</p>
+              it from the battlefield.</p>
           </div>
           <div class="rolls" id="rolls"></div>
         </div>
@@ -1119,13 +1122,11 @@
             <ul>
               <li><b>Impassable:</b> Units can’t enter impassable terrain.</li>
               <li><b>Concealing:</b> Concealing terrain blocks line of sight.</li>
-              <li><b>Slowing:</b> If a unit enters slowing terrain during its activation, it can’t move more than 4
-                inches that activation. So, a unit that has already moved more than 4 inches can’t enter slowing
-                terrain. A unit that starts its activation in slowing terrain isn’t slowed by that feature. Units with
+              <li><b>Slowing:</b> If a unit is in slowing terrain, it can’t move more than 4 inches that activation.
+                This means that a unit that has already moved more than 4 inches can’t enter slowing terrain. Units with
                 an asterisk after their Pace stat are skirmishers and ignore this effect.</li>
               <li><b>Elevated:</b> Concealing between units that are both outside it. A shooter in elevated terrain can
-                see over other units, but not over concealing terrain. Elevated terrain counts as slowing to units
-                entering it.</li>
+                see over other units, but not over concealing terrain.</li>
             </ul>
           </div>
           <div class="text">
@@ -1140,7 +1141,7 @@
               <tbody>
                 <tr>
                   <td>Hill</td>
-                  <td>Elevated</td>
+                  <td>Elevated; Slowing to units entering a hill (not to those that start on one)</td>
                 </tr>
                 <tr>
                   <td>Forest</td>
@@ -1167,8 +1168,8 @@
             <h3>Slowing</h3>
             <div class="ex"><strong>Example</strong>
               <p>Two units march at fields 2½″ ahead. The Infantry (Pace 6) enters the field, so it can go no more than
-                4″ this activation. The Light Infantry has Pace 7*, ignores slowing terrain and marches its full 7″
-                across.</p>
+                4″ this activation. It starts its next activation in the field, so it is limited to 4″ then too. The
+                Light Infantry has Pace 7*, ignores slowing terrain and marches its full 7″ across.</p>
             </div>
           </div>
           <figure class="fig">
@@ -1210,6 +1211,25 @@
               width="1528" height="1069" loading="lazy">
             <figcaption>Elevated terrain: seeing over units, and hiding units behind it.</figcaption>
           </figure>
+        </div>
+        <div class="row wide">
+          <div class="text">
+            <h3>Charging onto and off a hill</h3>
+            <div class="ex"><strong>Example</strong>
+              <p>Infantry stands on a hill, 5″ from enemy Cavalry. The Cavalry can’t charge it: to reach the Infantry it
+                must enter the hill, so it can move no more than 4″. In its next activation, the Infantry charges the
+                Cavalry: it starts on the hill, so the hill doesn’t slow it, and it charges the full 5″.</p>
+            </div>
+          </div>
+          <div class="pair stacked">
+            <figure><img src="img/v53-hill-charge.webp"
+                alt="Infantry on a hill, with enemy Cavalry 5 inches below it. A red outline 4 inches ahead of the Cavalry, at the hill's edge, shows the furthest it can go when entering the hill, short of the Infantry."
+                width="1171" height="774" loading="lazy"><span>The Cavalry can’t reach the Infantry on the hill.</span>
+            </figure>
+            <figure><img src="img/v53-hill-charge-after.webp"
+                alt="The Infantry has charged 5 inches down off the hill into the Cavalry's front." width="1171"
+                height="774" loading="lazy"><span>The Infantry charges off the hill.</span></figure>
+          </div>
         </div>
       </section>
       <section id="cards">

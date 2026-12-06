@@ -122,6 +122,7 @@ change can be measured against it:
     tools/baselines/ai-v15.js  the AI as of 2026-12-04 (V5.3 Camps, V5.5 bidCardCost); the AI before V5.5 hand values (bidHands)
     tools/baselines/ai-v16.js  v15 + V5.5 bid-card hand values (bidHands, bidLaterMin 0.5), 2026-12-04
     tools/baselines/ai-v17.js  the AI as of 2026-12-05 (V5.3 trapping rule etc.); the AI before passBest / lastTurnMargin
+    tools/baselines/ai-v18.js  v17 + passBest + lastTurnMargin 0 (2026-12-06); the AI before pathPull / flankSetup / stronger pull
 
 Rules:
 
@@ -568,6 +569,44 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-06 (positional work, v18 baseline): designer asked for the positional fix suggested by the unused-commands
+  study below. All normal v v18@normal, 200 games each (+-7), V5.3 home set-up (`tools/unused.js`, offsets 24000-25600).
+  The engine's V5.3 rules changed while these ran (trapping rule and slowing-on-entry reverted by the designer); both
+  sides always played the same engine.
+    pathPull 1 + flankSetup 1                 95-104   unused 0.93 v 0.95
+    pathPull only                              93-102
+    flankSetup only                            99-99
+    both + approach 0.012 (normal's is 0.006)  99-101   unused 0.90 v 0.94, games ~8% shorter
+    both + approach 0.024                     104-96    unused 0.85 v 1.02, games ~15% shorter
+    both + approach 0.048                      59-140   (too aggressive: a cliff between 0.024 and 0.048)
+    nextAttacks 5 (count 5 attacks next round, not 3)   96-100  (kept at 3)
+    support 0.15 (cost of a lone unit near a charging enemy)  88-105  (off)
+  - `pathPull` (ai.js `pathDist`/`pathGraph`): standoffCost measures centre distances round impassable terrain
+    (discs widened by 1.3", 12 waypoints each, Floyd per layout, gaps narrower than a card closed). 20,000 blocked
+    queries take ~35 ms.
+  - `flankSetup`: in V5.3 pairGeometry credits the Shaken reroll to a charge whose start line misses the target's
+    front (it can meet a flank, which Shakes the target). The geometry cache key now includes it, so two AIs with
+    different settings in one process don't share answers.
+    confirmation, both + approach 0.024, fresh seeds (offset 25600)  78-119  (pooled with the first run 182-215, 46%)
+  Nothing measured a gain, so pathPull, flankSetup and support are off by default (0) and nextAttacks stays 3: ai.js
+  plays exactly as v18. The code stays for later work. The hard-level check was stopped once the normal confirmation
+  failed. Reading: the AI's quiet moves aren't held back by where it thinks it should go; better distances, flank
+  credit, more counted attacks or a stronger pull don't turn spare commands into wins. What might: planning across
+  two rounds (where units stand when the next bid is unknown), or coordinating several units in one turn.
+  Astra could not be consulted: its Codex config names `gpt-6.2-sol`, which the Codex CLI refuses on the ChatGPT
+  account.
+
+- 2026-12-06 (V5.3+: slowing on entry reverted): designer reverted the 2026-12-03 rule: a unit in slowing terrain
+  (forest, field) is slowed whether it starts there or enters it. Hills, as in V5.2, slow only a unit entering one, not
+  one that starts on it. Engine: `hillsOf` records only elevated features again and `slows` no longer spares slowing
+  features a V5.3+ unit started in. Updated: app.js terrain tooltip (one text for all V5), the V5.3 summary in
+  guided-play.js, tests/v53-terrain-shaken.test.js (start-in-field is capped at 4″; new hill test), GUIDED-PLAY.md.
+  Rulebook: the designer's own edits (Slowing trait, hill row in the terrain table); I fixed the Slowing example
+  ("It can move its full Pace in its next activation" -> limited to 4″ then too) and added "Charging onto and off a
+  hill" (`v53-hill-charge*`, scenes6.js): Cavalry 5″ from Infantry on a hill can't charge (entering caps it at 4″);
+  the Infantry, starting on the hill, charges the full 5″. Engine-checked: Cavalry forward max 4 (stop 'slow'), Infantry
+  charge 5.03″. 305 of 306 tests pass (the CSV fallback check).
+
 - 2026-12-06 (V5.3+: flank-only trapping reverted): designer reverted the 2026-12-05 rule: a unit touching only an
   enemy's flank is trapped too, unless it is the Master Tactician's. Only the MT's units can Withdraw (March out of
   contact). `freeWithdraw` is back to `u.owner === s.master`; `engagedText` (V5.3) now reads "Engaged: this unit can
@@ -579,6 +618,12 @@ Run log
   as a frozen copy). 304 of 305 tests pass (CSV fallback check: the designer's uncommitted stat edits in
   unit-cards-source.csv aren't yet in app.js's FALLBACK_DEFAULT_UNITS). Self-play V5.3 normal v normal, 6 games: 3-3,
   none unfinished.
+  Withdraw pictures redone (`tools/rulebook/scenes6.js`, `./capture.sh v53-withdraw v53-withdraw-after`; designer: keep
+  it simple, one pivot): the Spears charge the MT's Infantry's flank at an angle (corner contact). "Before" labels the
+  Spears "Not the Master Tactician's: can only Strike" and the Infantry "can Strike or Withdraw"; "after" shows the
+  Infantry 3″ back, out of contact, then one 45° pivot, with the Spears' charge line (dashed) now crossing its front edge
+  (gold): no flank charge. Found by an engine search: backing off alone leaves the flank open (lineThroughFront false),
+  45° closes it. Example text gained a sentence on the charge line.
 
 - 2026-12-06 (unused commands, V5.3 home set-up): designer: "the computer player often passes with plenty of commands;
   either it is mistaken in passing, or it should have bid lower." Measured with `tools/unused.js` (bids 1-6, 1.5x

@@ -21,8 +21,12 @@ const SeizeAI = (() => {
         threatNow: 0.9,     // enemy attacks that can still happen this round
         chanceNow: 0.6,     // my attacks that can still happen this round
         nextRound: 0.35,    // either side's attacks next round
+        nextAttacks: 3,     // how many of each side's best attacks next round count (in assess and replyThreat). 5 (bids average ~4.7): 96-100 v v18 at normal, so 3
         approach: 0.012,    // per inch closer to the nearest enemy, per unit
         standoff: 0.1,      // replaces the plain pull to the nearest enemy (designer, 2026-12-02: the AI should go after what each unit counters, and archers shouldn't walk at foot): see standoffCost. 0 = the plain pull, as before 2026-12-02. Normal v normal, V5.3: 0.03 55%, 0.1 55% over 480 games (z 2.1), 0.3 44%
+        pathPull: 0,        // standoff: measure distances round impassable terrain (pathDist) instead of straight; 0 = straight, as v18. 2026-12-06, normal v v18: 93-102 alone, with flankSetup 95-104; with approach 0.024 104-96 then 78-119 on fresh seeds: no gain, so off
+        support: 0,         // standoff: cost (scaled by how close the nearest charging enemy is) of a unit with no friend within supportGap inches; 0 = off, as v18. 0.15: 88-105 v v18 at normal
+        supportGap: 5,      // support: centre-to-centre inches that count as a supporting friend
         counterMove: 4,     // standoff: inches of distance a unit will go out of its way per point of expected strain edge (edgeOf) to reach a better target. 2 and 8 measured no different (160 games each)
         maneuver: 0.08,     // bidding: value of an activation that makes no attack
         lookahead: 0.8,     // weight of the best follow-up activation
@@ -69,6 +73,7 @@ const SeizeAI = (() => {
         v5Aim: 1,           // V5: also aim charges at points along the one edge each enemy may be charged on, and plan Withdraws; 0 = as v12
         v53Escape: 0,       // V5.3: also plan Withdraws turned away from what it touches, forwards or back, as far as it can or just clear
         v53Aim: 0,          // V5.3: more charge aims along each edge (a charge ends at the angle it arrives at), also for mid-March charges
+        flankSetup: 0,      // V5.3: rough threat credits a charge that may meet a flank (it Shakes the target, so misses are rerolled); 0 = only a target already Shaken, as v18. 2026-12-06, normal v v18: 99-99, so off
         v5Threat: 1,        // V5: rough threat knows a flank strike rerolls misses and which edge a charge may meet; 0 = as v12
         pivotMove: 1,       // V4: after an opening pivot, go on to move or charge (v11 and earlier only did so where Reform existed); 0 = as v11
         fixedShots: 1,      // V4: a shooter can't pivot and shoot in one activation, so threat counts only shots from its current facing; 0 = as v11
@@ -150,8 +155,8 @@ const SeizeAI = (() => {
         pathGraphs.set(key, g);
         return g;
     }
-    function pathClear(discs, a, b, skip) {
-        for (const d of discs) if (d !== skip && segmentHitsCircle(a, b, d.c, d.r - 0.5) && !(dist(a, d.c) < d.r || dist(b, d.c) < d.r)) return false;
+    function pathClear(discs, a, b) {
+        for (const d of discs) if (segmentHitsCircle(a, b, d.c, d.r - 0.5) && !(dist(a, d.c) < d.r || dist(b, d.c) < d.r)) return false;
         return true;
     }
     function pathDist(s, a, b) {
@@ -229,15 +234,18 @@ const SeizeAI = (() => {
         let cost = 0;
         for (const u of mine) {
             const c = centre(u), shooter = isShooter(u), want = shooter ? u.range : 0;
-            let best = Infinity;
+            let best = Infinity, exposed = 0;
             for (const o of theirs) {
-                const d = Math.max(0, dist(c, centre(o)) / PX - 3);
+                const d = Math.max(0, (W.pathPull ? pathDist(s, c, centre(o)) : dist(c, centre(o))) / PX - 3);
                 best = Math.min(best, Math.max(0, d - want) + (shooter ? 0.5 * Math.max(0, want - d) : 0) - k * edgeOf(s, u, o));
                 if (o.melee > 0 && !isShooter(o)) {
                     const lose = duelMemo(s, o, u, 24, W), r = 2 * o.pace;
                     if (lose > 0 && d < r) cost += W.standoff * lose * (r - d) / r;
+                    if (d < r) exposed = Math.max(exposed, (r - d) / r);
                 }
             }
+            // support: a unit alone within two moves of an enemy that can charge it is the one that gets flanked (Shaken).
+            if (W.support && exposed > 0 && !mine.some(f => f !== u && dist(c, centre(f)) < W.supportGap * PX)) cost += W.support * exposed;
             cost += pull * best;
         }
         return cost;
@@ -294,7 +302,9 @@ const SeizeAI = (() => {
                 const f = G.forwardOf(def), front = { x: cd.x + f.x * def.h / 2, y: cd.y + f.y * def.h / 2 };
                 g.melee = (!v3 && (ca.x - front.x) * f.x + (ca.y - front.y) * f.y < -def.h * 0.25 ? 1 : 0) + high;
                 // V5: a start line that misses the front leaves the flank open to the charge.
-                if (v5t && (v53 ? shakenVs : E.chargeEdges(att, def).length > 1)) g.flank = true;   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
+                // V5.3: a charge onto a flank Shakes the target (the charger's front on its flank, touching nothing else), so
+                // the free strike rerolls misses (flankSetup; v18 credited only a target already Shaken).
+                if (v5t && (v53 ? shakenVs || (planW.flankSetup && E.chargeEdges(att, def).length > 1) : E.chargeEdges(att, def).length > 1)) g.flank = true;   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
             }
             const reform = E.reformAction(s), fixed = planW.fixedShots && E.v4Rules(s);   // V4: pivots are a Manoeuvre, so no turning to shoot
             const shotGap = d - att.h / 2 - Math.max(def.w, def.h) / 2;
@@ -363,7 +373,7 @@ const SeizeAI = (() => {
     function makeCache(s) {
         if (geoCache.size > 20000) geoCache.clear();
         if (shotCache.size > 50) shotCache.clear();
-        let terrain = (s.rules || 'classic') + ';';
+        let terrain = (s.rules || 'classic') + (planW.flankSetup ? 'f' : '') + ';';   // pairGeometry depends on flankSetup: two AIs in one process mustn't share answers
         for (const t of s.terrain) terrain += `${t.type}${t.x},${t.y},${t.w};`;
         const unitKey = new Map();
         let geo = terrain;
@@ -408,7 +418,7 @@ const SeizeAI = (() => {
         }
         // An attack that could happen this round or next is counted once, and always for less than
         // actually making it, so the AI prefers a blow struck to a blow threatened.
-        const guess = p => Math.min(3, army(s, p).length);
+        const guess = p => Math.min(W.nextAttacks, army(s, p).length);
         v += Math.max(myNow, W.nextRound * threatTotal(s, mine, theirsT, guess(me), W, true, cache));
         const theirThreat = Math.max(theirNow, W.nextRound * threatTotal(s, theirs, mineT, guess(en), W, true, cache));
         v -= keep * theirThreat;
@@ -757,7 +767,7 @@ const SeizeAI = (() => {
         else {
             // Next round: everyone is fresh and unmarked; assume a typical bid.
             for (const u of q.units) u.activated = false;
-            k = Math.min(3, army(q, en).length); weight = W.nextRound / W.threatNow;
+            k = Math.min(W.nextAttacks, army(q, en).length); weight = W.nextRound / W.threatNow;
             q.phase = 'command'; q.master = q.master || en; q.turnStep = en === q.master ? 0 : 1; q.commands = { ...q.commands, [en]: k };
         }
         const best = [];
@@ -1573,6 +1583,6 @@ const SeizeAI = (() => {
     }
     const play = (state, player, options) => carryOut(state, choose(state, player, options).actions);
 
-    return { _handValues: w => handValues({ ...DEFAULTS, ...(w || {}) }), choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
+    return { _pathDist: pathDist, _handValues: w => handValues({ ...DEFAULTS, ...(w || {}) }), choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
 })();
 if (typeof module !== 'undefined') module.exports = SeizeAI;
