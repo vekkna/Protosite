@@ -21,8 +21,8 @@ const SeizeAI = (() => {
         threatNow: 0.9,     // enemy attacks that can still happen this round
         chanceNow: 0.6,     // my attacks that can still happen this round
         nextRound: 0.35,    // either side's attacks next round
-        focus: 0,           // 1 = threatTotal assigns attacks one at a time, each valued against the strain already expected on its target (focusTotal: multi-unit coordination); 0 = each attacker's best blow alone, as v18
-        focusDecay: 0.85,   // focus: discount on each later attack
+        focus: 0,           // 1 = threatTotal assigns attacks one at a time, each valued against the strain already expected on its target (focusTotal: multi-unit coordination); 0 = each attacker's best blow alone, as v18. 2026-12-06, normal v v18: 203-189 over two runs, with focusReply 306-286; ~52%, unproven, so off
+        focusDecay: 0.85,   // focus: discount on each later attack (1: 100-97 v v18)
         focusReply: 0,      // 1 = the same for the enemy's engine-checked replies (replyThreat); 0 = each enemy unit's best attack alone, as v18
         nextAttacks: 3,     // how many of each side's best attacks next round count (in assess and replyThreat). 5 (bids average ~4.7): 96-100 v v18 at normal, so 3
         approach: 0.012,    // per inch closer to the nearest enemy, per unit
@@ -36,7 +36,7 @@ const SeizeAI = (() => {
         reply: 1.0,         // weight of the enemy's engine-checked replies (replaces the rough threat guess)
         probe: 8,           // how many of the best options get that check
         playLite: 0,        // play-outs choose from fewer plans (facings at the two nearest enemies, two move lengths): cheaper, rougher
-        thinkMs: null,      // hard: stop starting play-outs after this many ms (best-first; the leading option and passing always get one); null = the level's (hard 2500); 0 = no limit (reproducible, as before 2026-11-28)
+        thinkMs: null,      // hard: stop starting play-outs after this many ms (best-first; the leading option and passing always get one); null = the level's (hard 3000); 0 = no limit (reproducible, as before 2026-11-28)
         lookWidth: null,    // how many of the best options get the lookahead (their best follow-up activation); null = the level's (normal 0, hard 5)
         playout: 1,         // 1 = value leading options and passing by playing the round out (roundValue), at levels that allow it (hard); 0 = as v4
         rollouts: 0,        // play-outs per option; 0 = one play-out with typical dice from each exact result of the opening
@@ -92,14 +92,34 @@ const SeizeAI = (() => {
         // valuing camp strain much higher (20 / 60) or marching on the camp (campPull, campRace 0.3) loses units and games.
         campStrain: 12,     // value of a camp's strain, curved like a unit's: 7 strain is campStrain, but that ends the game (campWin)
         campWin: 40,        // extra value of the strain that destroys a camp (in threat estimates; a finished battle scores 1000)
+        probeSpread: 0,     // hard: also play out the best option of every unit, not only the overall leaders; 0 = as v18
+        nextPlay: 0,        // play-out leaves: weight of the next round played out (once each side as Master Tactician); 0 = as v18
+        nextMT: 3,          // nextPlay: commands for the Master Tactician of that round
+        nextOther: 5,       // ... and for the other side
+        fastDice: 0,        // play-outs: value each attack's dice in three bands plus a rout, not every result (faster, rougher); 0 = exact, as v18
+        stopAfter: 0,       // play-out: an option is worth at least itself followed by passing (my greedy follow-ups can't make it worse); 0 = as v18
+        playMax: 0,         // hard: play out at most this many options (0 = all, as v19)
+        tempo: 0,           // threat map over the next activations (tempoValue: terrain, facing, flanks, Drill 0 turns); 0 = off, as v18
+        tempo1: 0.5,        // tempo: weight of a threat one activation away
+        tempo2: 0.2,        // ... two activations away
+        tempo3: 0.06,       // ... three
+        tempoBack: 0.6, 
+        readyFrac: 0,       // tempoFar: count activations in fractions and aim Drill 0 turns along the first leg of the path; 0 = whole activations, straight at the target
+        tempoFar: 0,        // tempo: cost per activation each of my units needs before it can attack anything (readiness)
+        drill0Face: 0,      // plansFor: keep a Drill 0 unit's turn in place (it ends the activation; v18 dropped it); 0 = as v18
+        edgeMoves: 0,       // plansFor: also stop just outside the charge or shooting reach of each nearby enemy; 0 = as v18
+        terrainAim: 0,      // plansFor: also face towards nearby forests, fields and hills (to march into them); 0 = as v18    // tempo: share of the target's blow back taken off a frontal charge
         campRace: 0.05,     // per inch the enemy's nearest unit is further from my camp than my nearest unit is from theirs
         campPull: 0,        // per inch each of my units is from the enemy camp (a march on it; 0.02-0.05 measured worse)
         campGuard: 0.5      // per inch inside its reach (Pace + 2") that an enemy unit stands from my camp, when none of mine is nearer the camp
     };
     const LEVELS = { easy: { temperature: 0.35, depth: 1, probe: false, beam: 1, turnDepth: 1 }, normal: { temperature: 0.08, depth: 2, probe: true, beam: 3, turnDepth: 2, lookWidth: 0,
             weights: { approach: 0.006 } },   // approach 0.006 (2026-11-28): 163-135 against 0.012 over 298 games; Texel-fitted weights did no better (161-138)   // lookWidth 0 (2026-11-28): 132-125 against 5 over 260 games, at half the time
-        hard: { temperature: 0, depth: 2, probe: true, playout: true, beam: 6, turnDepth: 4, lookWidth: 5, thinkMs: 2500,
-            weights: { playLite: 1 } } };   // lite play-outs: about twice as fast, no weaker (23-17 and 21-18 vs full, 2026-11-28)   // thinkMs: designer wants hard to take at most about 3 s an activation (2026-11-28); a play-out already started may run past it
+        hard: { temperature: 0, depth: 2, probe: true, playout: true, beam: 6, turnDepth: 4, lookWidth: 5, thinkMs: 3000,
+            weights: { playLite: 1, stopAfter: 1, probeSpread: 1, drill0Face: 1, nextPlay: 0.5, probe: 16 } } };
+    // hard (2026-12-07, v19): stopAfter + probeSpread + drill0Face + nextPlay .5 + probe 16 at 20 s single-threaded beat
+    // v18 41-19. thinkMs 3000: the designer's maximum (2026-12-07). With the browser's helper workers (ai-worker.js) hard
+    // takes about 0.9 s a decision on average and rarely needs the whole 3 s.   // lite play-outs: about twice as fast, no weaker (23-17 and 21-18 vs full, 2026-11-28)   // thinkMs: designer wants hard to take at most about 3 s an activation (2026-11-28); a play-out already started may run past it
 
     // ---------- small geometry ----------
     const centre = u => ({ x: u.x + u.w / 2, y: u.y + u.h / 2 });
@@ -162,8 +182,10 @@ const SeizeAI = (() => {
         for (const d of discs) if (segmentHitsCircle(a, b, d.c, d.r - 0.5) && !(dist(a, d.c) < d.r || dist(b, d.c) < d.r)) return false;
         return true;
     }
+    let pathFirst = null;   // the first waypoint of the last pathDist answer (null = straight there)
     function pathDist(s, a, b) {
         const g = pathGraph(s);
+        pathFirst = null;
         if (!g.discs.length || pathClear(g.discs, a, b)) return dist(a, b);
         const bk = `${Math.round(b.x)},${Math.round(b.y)}`;
         let hb = g.toPoint.get(bk);
@@ -177,7 +199,7 @@ const SeizeAI = (() => {
             g.toPoint.set(bk, hb);
         }
         let best = Infinity;
-        for (let i = 0; i < g.nodes.length; i++) if (hb[i] < Infinity && pathClear(g.discs, a, g.nodes[i])) best = Math.min(best, dist(a, g.nodes[i]) + hb[i]);
+        for (let i = 0; i < g.nodes.length; i++) if (hb[i] < Infinity && pathClear(g.discs, a, g.nodes[i])) { const v = dist(a, g.nodes[i]) + hb[i]; if (v < best) { best = v; pathFirst = g.nodes[i]; } }
         return best === Infinity ? dist(a, b) * 2 : best;   // no way round found (boxed in): treat as far
     }
 
@@ -253,6 +275,159 @@ const SeizeAI = (() => {
         }
         return cost;
     }
+    /**
+     * tempo (2026-12-07): a threat map over the next few activations, so quiet moves have something to buy. The designer
+     * saw hard pass all 5 commands in round 2 (tools/scenes.js round2) because every non-attacking move scored within
+     * ~0.03 of every other: nothing in the evaluation knew that a forest stops a long charge and hides a unit from
+     * shooters, that a mountain covers a flank, or which way a unit faces. For every unit `a` and enemy `t` this works out
+     * how many of a's activations it takes to charge each open edge of t, or to shoot it, from the rules:
+     *  - distance round impassable terrain (pathDist), to where a's centre stands when its front meets that edge;
+     *  - an edge is closed if that spot is off the board, in impassable terrain or on one of t's friends;
+     *  - a March is capped at 4" if a starts in slowing terrain, or if the spot it charges from is in it (forests and
+     *    fields protect what stands in them from long charges), unless a ignores slowing; V5.3 Multi-Edge: only
+     *    slowing terrain a didn't start in caps it;
+     *  - Drill 0 units spend an activation to turn (more than 90 degrees: two);
+     *  - in one activation only the edges the start line allows (only the front if it crosses the front); a flank charge
+     *    Shakes the target (misses rerolled, no blow back), a frontal one is answered by t's own strike if it survives;
+     *  - shooting needs an edge of t whose centre is outside concealing terrain, and (Drill 0) t in front.
+     * Each threat is its value (attackValue, less the blow back) times tempoW[activations]; each unit counts its best
+     * threat, and the term is mine less theirs.
+     */
+    const tempoMemo = new Map();
+    function tempoValue(s, me, mine, theirs, W) {
+        const tw = [0, W.tempo1, W.tempo2, W.tempo3];
+        const walls = s.terrain.filter(t => E.TERRAIN[t.type] && E.TERRAIN[t.type].impassable);
+        const hides = s.terrain.filter(t => E.TERRAIN[t.type] && E.TERRAIN[t.type].concealing);
+        const contacts = new Map();
+        const all = [...mine, ...theirs];
+        for (const u of all) contacts.set(u.id, false);
+        for (const u of mine) for (const v of theirs) if (G.touching(u, v)) { contacts.set(u.id, true); contacts.set(v.id, true); }
+        let ready = 0;
+        const side = (atk, def, own) => {
+            let total = 0;
+            for (const a of atk) {
+                if (contacts.get(a.id)) continue;
+                let best = 0, soon = 12;
+                for (const t of def) {
+                    const r = tempoPair(s, a, t, def, atk, walls, hides, contacts.get(t.id), W, tw);
+                    if (r.v > best) best = r.v;
+                    if (r.k < soon) soon = r.k;
+                }
+                total += best;
+                if (own) ready += Math.min(soon, 10);
+            }
+            return total;
+        };
+        const v = side(mine, theirs, true) - side(theirs, mine, false);
+        // tempoFar (designer, 2026-12-07: a boxed-in Drill 0 unit should pivot or step back now so it can advance later):
+        // each of my units costs this much per activation it needs before it can attack anything.
+        return v - (W.tempoFar || 0) * ready;
+    }
+    const slowsEntering = (s, t) => { const T = E.TERRAIN[t.type]; return Boolean(T && (T.slowing || (T.elevated && E.hillsSlow(s)))); };
+    const NO_THREAT = { v: 0, k: 12 };
+    function tempoPair(s, a, t, friendsOfT, friendsOfA, walls, hides, tEngaged, W, tw) {
+        if (a.melee <= 0 && !(a.shoot > 0)) return NO_THREAT;
+        const ca0 = centre(a), lane = friendsOfA.filter(o => o.id !== a.id && dist(centre(o), ca0) < G.reach(o) + G.reach(a) + 2 * PX);
+        const key = `${s.rules}|${tEngaged ? 1 : 0}|${a.strain}|${t.strain}|${unitKeyOf(a)}|${unitKeyOf(t)}|${s.routed[t.owner]},${s.routed[a.owner]}|` + friendsOfT.filter(o => o.id !== t.id && dist(centre(o), centre(t)) < G.reach(o) + G.reach(t) + 2 * G.reach(a)).map(o => `${o.x},${o.y},${o.angle}`).join(';')
+            + '/' + lane.map(o => `${o.x},${o.y},${o.angle}`).join(';')
+            + (E.multiEdge(s) && tEngaged ? '/h' + E.multiEdgeHolders(s, t).map(h => h.edges.join('')).join(',') : '');   // V5.3 Multi-Edge: held edges change the value
+        let memo = tempoMemo.get(W);
+        if (!memo) tempoMemo.set(W, memo = new Map());
+        if (memo.size > 60000) memo.clear();
+        const hit = memo.get(key);
+        if (hit !== undefined) return hit;
+        const ca = ca0, ct = centre(t), fast = E.ignoresSlowing(s, a), pace = a.pace * PX, slow = E.SLOW_IN_PX || 4 * PX;
+        // V5.3 Multi-Edge (2026-12-09): slowing terrain doesn't slow a unit that starts its activation in it.
+        const startsIn = x => G.inFeature(a, x), meSlow = E.multiEdge(s);
+        const startCap = !fast && !meSlow && s.terrain.some(x => E.TERRAIN[x.type] && E.TERRAIN[x.type].slowing && startsIn(x)) ? Math.min(pace, slow) : pace;
+        const poly = G.rect(t), shakenNow = E.v53Rules(s) && E.shaken(s, t);
+        // Activations to cover `travel` when the last one is capped at `endCap`, plus any turning activations first.
+        const acts = (travel, endCap, turnActs) => {
+            const before = travel - endCap;
+            if (before <= 0) return 1 + turnActs;
+            const first = Math.min(startCap, pace);
+            return 1 + turnActs + (before <= first ? 1 : 1 + Math.ceil((before - first) / Math.max(1, pace)));
+        };
+        let best = 0, soon = 12;
+        // A friend standing in the way of the first leg: a Drill 0 unit must turn (an activation) to go round it.
+        const friendInLane = P => lane.some(o => segmentHitsCircle(ca, { x: ca.x + (P.x - ca.x) * Math.min(1, (G.reach(a) + G.reach(o) + PX) / Math.max(1, dist(ca, P))), y: ca.y + (P.y - ca.y) * Math.min(1, (G.reach(a) + G.reach(o) + PX) / Math.max(1, dist(ca, P))) }, centre(o), Math.min(o.w, o.h) * 0.5 + Math.min(a.w, a.h) * 0.4));
+        // readyFrac: a Drill 0 unit whose card can't slide a March (up to 4") straight on (impassable ground, a friend, the edge) must turn first.
+        let laneShut = false;
+        if (W.readyFrac && a.mobility <= 0) {
+            const f = G.forwardOf(a);
+            for (let d = 1; d <= Math.min(4, a.pace) + 1e-9; d++) {
+                const pose = { ...a, x: a.x + f.x * d * PX, y: a.y + f.y * d * PX }, pr = G.rect(pose);
+                if (pr.some(q => q.x < 0 || q.y < 0 || q.x > s.width || q.y > s.height) || walls.some(w => G.polyDist(pr, G.disc(w)) <= 0) || lane.some(o => G.polyDist(pr, G.rect(o)) <= 0)) { laneShut = true; break; }
+            }
+        }
+        if (a.melee > 0 && a.pace > 0) {
+            const me = E.multiEdge(s), np = E.noPivotCharge(s), held = me ? E.multiEdgeHolders(s, t) : null, frontOnly = !me && !np && E.lineThroughFront(a, t), depth = a.h / 2 + 1, half = Math.min(a.w, a.h) * 0.45;
+            for (let i = 0; i < 4; i++) {
+                const p = poly[i], q = poly[(i + 1) % 4], m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+                const nl = Math.hypot(m.x - ct.x, m.y - ct.y) || 1, n = { x: (m.x - ct.x) / nl, y: (m.y - ct.y) / nl };
+                const P = { x: m.x + n.x * depth, y: m.y + n.y * depth };
+                if (P.x < half || P.y < half || P.x > s.width - half || P.y > s.height - half) continue;
+                if (walls.some(w => dist(P, centre(w)) < w.w / 2 + half)) continue;
+                if (friendsOfT.some(o => o.id !== t.id && dist(P, centre(o)) < Math.min(o.w, o.h) / 2 + half)) continue;
+                const straight = dist(ca, P), travel = pathDist(s, ca, P), leg = W.readyFrac && pathFirst ? pathFirst : P;
+                const pose = { x: P.x - a.w / 2, y: P.y - a.h / 2, w: a.w, h: a.h, angle: bearing(P, m) };
+                const endCap = !fast && s.terrain.some(x => slowsEntering(s, x) && G.inFeature(pose, x) && !(meSlow && startsIn(x))) ? Math.min(pace, slow) : pace;
+                const turn = Math.abs(norm180(bearing(ca, leg) - a.angle));
+                let turnActs = 0;
+                if (a.mobility <= 0) turnActs = turn > 100 ? 2 : turn > 12 || laneShut || (!W.readyFrac && travel > straight * 1.05) || friendInLane(leg) ? 1 : 0;
+                else if (turn > 90 * a.mobility + 10) turnActs = 1;
+                // V5.3 No-Pivot Charge: the activation that charges can't turn, so a unit in reach but not facing that edge needs
+                // one more to turn first (further off, it turns on an earlier March). Only an edge facing it can be met.
+                if (np && travel <= endCap) {
+                    if ((ca.x - m.x) * n.x + (ca.y - m.y) * n.y <= 0) continue;
+                    if (turn > 12) turnActs = Math.max(turnActs, 1);
+                }
+                const k = acts(travel, Math.min(endCap, turnActs ? pace : Math.min(startCap, endCap)), turnActs);
+                // readyFrac: count the activations in fractions, so every step out of a dead end counts.
+                const kf = W.readyFrac ? 1 + turnActs + Math.max(0, travel - endCap) / Math.max(1, pace) : k;
+                if (kf < soon) soon = kf;
+                if (k > 3) continue;
+                // Only a charge next activation keeps the flank: given longer, the target turns to face.
+                // V5.3 Multi-Edge: a charge onto edge i Shakes the target only if a friend's front already holds it without touching edge i.
+                const flank = k === 1 && (me ? held.length > 0 && !held.every(h => h.edges.includes(i)) : i !== 0 && !frontOnly) && !(k === 1 && pathBlocked(s, a, t));
+                if (k === 1 && i !== 0 && frontOnly) continue;
+                const reroll = flank || shakenNow, gain = attackValue(s, t, a.melee, targetNumber(a, t, false), W, reroll);
+                let back = 0;
+                if (!flank && t.melee > 0) back = W.tempoBack * (1 - routChance(s, t, a.melee, targetNumber(a, t, false), reroll)) * attackValue(s, a, t.melee, targetNumber(t, a, false), W, false);
+                best = Math.max(best, tw[k] * (gain - back));
+            }
+        }
+        if (a.shoot > 0 && a.range > 0 && !tEngaged) {
+            const f = G.forwardOf(a), F = { x: ca.x + f.x * a.h / 2, y: ca.y + f.y * a.h / 2 }, range = a.range * PX;
+            let d = Infinity, ahead = false;
+            for (let i = 0; i < 4; i++) {
+                const p = poly[i], q = poly[(i + 1) % 4], m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+                if (hides.some(h => dist(m, centre(h)) < h.w / 2 - 1)) continue;   // that edge's centre is in the trees
+                const dd = dist(F, m);
+                if (dd < d) { d = dd; ahead = (m.x - F.x) * f.x + (m.y - F.y) * f.y > 0; }
+            }
+            if (d < Infinity) {
+                const inside = hides.some(h => dist(F, centre(h)) < h.w / 2);   // a shooter in the trees must step out
+                const blocked = hides.some(h => segmentHitsCircle(F, ct, centre(h), h.w / 2 - 2) && dist(ct, centre(h)) > h.w / 2 && dist(F, centre(h)) > h.w / 2);
+                const turnActs = a.mobility <= 0 && !ahead ? 1 : 0;
+                let k;
+                if (d <= range && !blocked && !inside && !turnActs) k = 1;
+                else k = acts(Math.max(0, d - range) + (blocked || inside ? 2 * PX : 0), startCap, turnActs);
+                if (k < soon) soon = k;
+                if (k <= 3) best = Math.max(best, tw[k] * attackValue(s, t, a.shoot, targetNumber(a, t, true), W, shakenNow));
+            }
+        }
+        const out = { v: best, k: soon };
+        memo.set(key, out);
+        return out;
+    }
+    const routMemo = new Map();
+    function routChance(s, t, pool, tn, reroll) {
+        const need = ROUT - t.strain, explode = E.explodingSixes(s), key = `${pool}|${tn}|${need}|${explode ? 1 : 0}|${reroll ? 1 : 0}`;
+        let r = routMemo.get(key);
+        if (r === undefined) { r = 0; E.strainDist(Math.max(1, pool), tn, explode, reroll).forEach((p, j) => { if (j >= need) r += p; }); routMemo.set(key, r); }
+        return r;
+    }
     const targetNumber = (att, def, shooting) => (shooting && def.defenceStar ? 6 : Math.max(2, Math.min(6, (shooting ? att.shootAP : att.meleeAP) ? Math.min(def.defence, 3) : def.defence)));
 
     /**
@@ -271,11 +446,17 @@ const SeizeAI = (() => {
                 if (how) { how.pool = pool; how.tn = tn; how.reroll = g.flank; }
             }
             if (g.shoot !== null) {
-                const pool = att.shoot + g.shoot, tn = targetNumber(att, def, true), reroll = planW.v5Threat && E.v53Rules(s) && E.shaken(s, def), v = attackValue(s, def, pool, tn, W, reroll);
+                const pool = att.shoot + g.shoot, tn = targetNumber(att, def, true), reroll = planW.v5Threat && E.v53Rules(s) && shakenIn(s, def, cache), v = attackValue(s, def, pool, tn, W, reroll);
                 if (v > best) { best = v; if (how) { how.pool = pool; how.tn = tn; how.reroll = reroll; } }
             }
         }
         return best;
+    }
+    /** E.shaken, kept per position: it depends only on which owned units touch which, all of which is in the geo key. */
+    function shakenIn(s, u, cache) {
+        let v = cache.shaken.get(u.id);
+        if (v === undefined) cache.shaken.set(u.id, v = E.shaken(s, u));
+        return v;
     }
     /** Which attacks `att` could make on `def`, as extra dice (null = none). Depends only on geometry, so kept by geoKey. */
     function pairGeometry(s, att, def, cache) {
@@ -286,10 +467,10 @@ const SeizeAI = (() => {
         const v3 = E.v3Rules(s), high = v3 ? 0 : cache.high.get(att.id) - cache.high.get(def.id), g = { melee: null, shoot: null, flank: false };
         const v5t = planW.v5Threat && E.v5Rules(s);
         // V5.3+: misses are rerolled against a Shaken target (any attack) instead of on a flank.
-        const v53 = E.v53Rules(s), shakenVs = v53 && E.shaken(s, def);
+        const v53 = E.v53Rules(s), shakenVs = v53 && shakenIn(s, def, cache);
         if (contact.length) {
             // Already fighting: it can strike what it touches (in V3, only what touches its front; in V4, not while Shaken).
-            if (contact.includes(def.id) && E.canStrikeAt(s, att, def) && !E.shaken(s, att)) g.melee = high;
+            if (contact.includes(def.id) && E.canStrikeAt(s, att, def) && !shakenIn(s, att, cache)) g.melee = high;
             // V5: striking a flank rerolls misses once.
             if (g.melee !== null && v5t && (v53 ? shakenVs : E.touchesFlank(def, att))) g.flank = true;
         } else {
@@ -298,10 +479,11 @@ const SeizeAI = (() => {
             const lane = Math.atan2(att.w / 2 + Math.max(def.w, def.h) / 2, Math.max(1, d)) * 180 / Math.PI;
             let canCharge = false;
             if (att.melee > 0) {
-                if (s.rules === 'reform-variant') {
+                if (s.rules === 'reform-variant' || E.noPivotCharge(s)) {   // no pivot and charge: only what is straight ahead
                     if (!cache.charges.has(att.id)) {
                         const limit = E.moveLimit(s, att, { moved: 0 }, false);
                         cache.charges.set(att.id, limit.charge?.targets || []);
+                        if (limit.charge && E.noPivotCharge(s)) cache.chargeEdge.set(att.id, limit.charge.edges || { [limit.charge.targets[0]]: limit.charge.edge });
                     }
                     canCharge = cache.charges.get(att.id).includes(def.id);
                 } else {
@@ -314,7 +496,7 @@ const SeizeAI = (() => {
                 // V5: a start line that misses the front leaves the flank open to the charge.
                 // V5.3: a charge onto a flank Shakes the target (the charger's front on its flank, touching nothing else), so
                 // the free strike rerolls misses (flankSetup; v18 credited only a target already Shaken).
-                if (v5t && (v53 ? shakenVs || (planW.flankSetup && E.chargeEdges(att, def).length > 1) : E.chargeEdges(att, def).length > 1)) g.flank = true;   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
+                if (v5t && (E.multiEdge(s) ? shakenVs || E.multiEdgeHolders(s, def).length > 0 : v53 ? shakenVs || (planW.flankSetup && (E.noPivotCharge(s) ? cache.chargeEdge.get(att.id)?.[def.id] > 0 : E.chargeEdges(att, def).length > 1)) : E.chargeEdges(att, def).length > 1)) g.flank = true;   // V5.3 Multi-Edge: a second front on another edge Shakes it   // flank-threat weight held at 1 although the rule is now +2: at 2 the AI over-fears flanks and passes up good charges (tested 2026-11-19)
             }
             const reform = E.reformAction(s), fixed = planW.fixedShots && E.v4Rules(s);   // V4: pivots are a Manoeuvre, so no turning to shoot
             const shotGap = d - att.h / 2 - Math.max(def.w, def.h) / 2;
@@ -420,29 +602,51 @@ const SeizeAI = (() => {
     const idNum = id => { let n = idNums.get(id); if (n === undefined) { n = idNums.size; idNums.set(id, n); } return n; };
     const pairKey = (a, b) => idNum(a.id) * 65536 + idNum(b.id);
     const unitKeyOf = u => `${u.id}${u.owner}${u.x},${u.y},${u.angle},${u.w},${u.h},${u.melee},${u.shoot},${u.range},${u.pace},${Boolean(u.paceStar)},${u.mobility},${u.strain >= E.SPENT_STRAIN ? 'spent' : ''}`;   // V3: 5+ strain can't shoot or charge
+    // A position's geometry as numbers (2026-12-07, speed: the text key cost about 8% of the play-outs). Every unit
+    // field the old text key held, plus the terrain and rules; a lookup hashes it and then compares it in full, so two
+    // positions share answers only when they are exactly the same, as before.
+    const sigF = new Float64Array(1), sigU = new Uint32Array(sigF.buffer), interned = new Map();
+    const intern = v => { let n = interned.get(v); if (n === undefined) { n = interned.size; interned.set(v, n); } return n; };
+    const sigNum = v => (typeof v === 'number' ? (v === v ? v : -7.7e300) : v === undefined ? -9.9e300 : v === null ? -8.8e300 : v === true ? -6.6e300 : v === false ? -5.5e300 : -4.4e300 - intern(v));
+    let sig = new Float64Array(512), sigLen = 0;
+    const sigPush = v => { if (sigLen === sig.length) { const b = new Float64Array(sig.length * 2); b.set(sig); sig = b; } sig[sigLen++] = sigNum(v); };
     function makeCache(s) {
         if (geoCache.size > 20000) geoCache.clear();
         if (shotCache.size > 50) shotCache.clear();
-        let terrain = (s.rules || 'classic') + (planW.flankSetup ? 'f' : '') + ';';   // pairGeometry depends on flankSetup: two AIs in one process mustn't share answers
-        for (const t of s.terrain) terrain += `${t.type}${t.x},${t.y},${t.w};`;
-        const unitKey = new Map();
-        let geo = terrain;
-        for (const u of s.units) if (u.owner) { const k = unitKeyOf(u); unitKey.set(u.id, k); geo += k + ';'; }
-        const cache = new Map();
-        let g = geoCache.get(geo);
+        sigLen = 0;
+        sigPush(intern(s.rules || 'classic')); sigPush(planW.flankSetup ? 1 : 0); sigPush(s.terrain.length);
+        for (const x of s.terrain) { sigPush(intern(x.type)); sigPush(x.x); sigPush(x.y); sigPush(x.w); }
+        for (const u of s.units) if (u.owner) {
+            sigPush(intern(u.id)); sigPush(intern(u.owner)); sigPush(u.x); sigPush(u.y); sigPush(u.angle); sigPush(u.w); sigPush(u.h); sigPush(u.melee);
+            sigPush(u.shoot); sigPush(u.range); sigPush(u.pace); sigPush(Boolean(u.paceStar)); sigPush(u.mobility); sigPush(u.strain >= E.SPENT_STRAIN);
+        }
+        let h = 2166136261;
+        for (let i = 0; i < sigLen; i++) { sigF[0] = sig[i]; h = Math.imul(h ^ sigU[0], 16777619); h = Math.imul(h ^ sigU[1], 16777619); }
+        let bucket = geoCache.get(h), g = null;
+        if (bucket) for (const e of bucket) {
+            const k = e.sig;
+            if (k.length !== sigLen) continue;
+            let i = 0;
+            while (i < sigLen && k[i] === sig[i]) i++;
+            if (i === sigLen) { g = e.g; break; }
+        }
         if (!g) {
+            let terrain = (s.rules || 'classic') + (planW.flankSetup ? 'f' : '') + ';';   // pairGeometry depends on flankSetup: two AIs in one process mustn't share answers
+            for (const x of s.terrain) terrain += `${x.type}${x.x},${x.y},${x.w};`;
+            const unitKey = new Map();
+            for (const u of s.units) if (u.owner) unitKey.set(u.id, unitKeyOf(u));
             if (!shotCache.has(terrain)) shotCache.set(terrain, new Map());
             const shots = shotCache.get(terrain);
             if (shots.size > 200000) shots.clear();
-            g = { contacts: new Map(), high: new Map(), pairs: new Map(), charges: new Map(), unitKey, shots };
+            g = { contacts: new Map(), high: new Map(), pairs: new Map(), charges: new Map(), chargeEdge: new Map(), shaken: new Map(), unitKey, shots };
             // Contact is symmetric: test each pair of opposing units once (the lists are only searched, so order doesn't matter).
             const live = s.units.filter(u => u.owner);
             for (const u of live) { g.contacts.set(u.id, []); g.high.set(u.id, E.inTrait(s, u, 'elevated') ? 1 : 0); }
             for (const u of live) for (const v of live) if (u.owner === 'p1' && v.owner === 'p2' && G.touching(u, v)) { g.contacts.get(u.id).push(v.id); g.contacts.get(v.id).push(u.id); }
-            geoCache.set(geo, g);
+            if (!bucket) geoCache.set(h, bucket = []);
+            bucket.push({ sig: sig.slice(0, sigLen), g });
         }
-        cache.contacts = g.contacts; cache.high = g.high; cache.pairs = g.pairs; cache.charges = g.charges; cache.unitKey = g.unitKey; cache.shots = g.shots;
-        return cache;
+        return { contacts: g.contacts, high: g.high, pairs: g.pairs, charges: g.charges, chargeEdge: g.chargeEdge, shaken: g.shaken, unitKey: g.unitKey, shots: g.shots };
     }
 
     /** Value of a position to `me`. Higher is better. Call with no activation in progress. */
@@ -456,6 +660,7 @@ const SeizeAI = (() => {
         const mineT = withCamp(s, me, mine), theirsT = withCamp(s, en, theirs);
         const keep = 1 - (urgency[me] || 0);
         let v = side(en) - keep * side(me), theirNow = 0, myNow = 0;
+        const parts = { strain: v };
         // Attacks that can still be made this round.
         if (s.phase === 'command') {
             const acting = E.activePlayer(s), left = { p1: 0, p2: 0 };
@@ -469,17 +674,22 @@ const SeizeAI = (() => {
         // An attack that could happen this round or next is counted once, and always for less than
         // actually making it, so the AI prefers a blow struck to a blow threatened.
         const guess = p => Math.min(W.nextAttacks, army(s, p).length);
-        v += Math.max(myNow, W.nextRound * threatTotal(s, mine, theirsT, guess(me), W, true, cache));
+        parts.mine = Math.max(myNow, W.nextRound * threatTotal(s, mine, theirsT, guess(me), W, true, cache));
+        v += parts.mine;
         const theirThreat = Math.max(theirNow, W.nextRound * threatTotal(s, theirs, mineT, guess(en), W, true, cache));
         v -= keep * theirThreat;
+        parts.theirs = -keep * theirThreat;
+        const before = v;
         // Mild pull towards the enemy so that armies close instead of waiting for each other.
         if (theirs.length) {
             const pull = W.approach * (1 + Math.max(0, s.round - 1) / 5);
             if (W.standoff) v -= standoffCost(s, mine, theirs, pull, W);
             else for (const u of mine) { let near = Infinity; const c = centre(u); for (const o of theirs) near = Math.min(near, dist(c, centre(o))); v -= pull * near / PX; }
         }
+        if (W.tempo && theirs.length) { parts.tempo = W.tempo * tempoValue(s, me, mine, theirs, W); v += parts.tempo; }
+        parts.position = v - before;
         if (campOf(s, me) && campOf(s, en)) v += campValue(s, me, mine, theirs, W);
-        return { total: v, theirs: keep * theirThreat };
+        return { total: v, theirs: keep * theirThreat, parts };
     }
 
     /**
@@ -558,16 +768,28 @@ const SeizeAI = (() => {
             }
             // V5: aim along each edge of each enemy that may be charged (chargeEdges, from here): only the front if the
             // start line crosses it, else any edge, of which only those facing this unit are worth aiming at.
-            if (planW.v5Aim && E.v5Rules(start) && u.melee > 0 && u.mobility > 0) for (const e of byRange.slice(0, lite ? 2 : 4)) {
+            if (planW.v5Aim && E.v5Rules(start) && !E.noPivotCharge(start) && u.melee > 0 && u.mobility > 0) for (const e of byRange.slice(0, lite ? 2 : 4)) {
                 if (dist(cu, centre(e)) > u.pace * PX + G.reach(u) + G.reach(e)) continue;
                 const t = G.rect(e), ce = centre(e);
                 const facing = i => ((t[i].x + t[(i + 1) % 4].x) / 2 - ce.x) * (cu.x - ce.x) + ((t[i].y + t[(i + 1) % 4].y) / 2 - ce.y) * (cu.y - ce.y) > 0;
-                for (const i of E.chargeEdges(u, e).filter(facing)) for (const k of lite ? [0.5] : planW.v53Aim && E.v53Rules(start) ? [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94] : [0.2, 0.5, 0.8]) consider(bearing(cu, { x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k }));
+                for (const i of E.chargeEdges(u, e, start).filter(facing)) for (const k of lite ? [0.5] : planW.v53Aim && E.v53Rules(start) ? [0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94] : [0.2, 0.5, 0.8]) consider(bearing(cu, { x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k }));
             }
             if (byRange.length) consider(bearing(centre(byRange[0]), cu));
             if (!lite) for (const d of [-90, -45, 45, 90]) consider(u.angle + d);
             // V5.3 Camps: head for the enemy camp however far it is, or back towards our own.
             for (const p of [other(me), me]) { const c = campOf(start, p); if (c) consider(bearing(cu, centre(c))); }
+            // readyFrac: along the first leg of the way round impassable ground to the nearest enemies (a Drill 0 unit must
+            // face it before it can march).
+            if (planW.readyFrac && !lite && !attacksOnly) for (const e of byRange.slice(0, 3)) { pathDist(s, cu, centre(e)); if (pathFirst) consider(bearing(cu, pathFirst)); }
+            // A Drill 0 unit can only turn in place: offer every 15 degrees, so it can find the open lane.
+            if (planW.readyFrac && !lite && !attacksOnly && u.mobility <= 0) for (let d = -90; d <= 90; d += 15) consider(u.angle + d);
+            // terrainAim (2026-12-07): towards forests, fields and hills within a March, to stand in them.
+            if (planW.terrainAim && !lite && !attacksOnly) for (const t of s.terrain) {
+                const T = E.TERRAIN[t.type];
+                if (!T || T.impassable || !(T.slowing || T.concealing || T.elevated)) continue;
+                const ct = centre(t), d = dist(cu, ct);
+                if (d > 1 && d < u.pace * PX + t.w / 2 + G.reach(u)) consider(bearing(cu, ct));
+            }
         }
         const nearestBearing = st => {
             const me2 = st.units.find(x => x.id === u.id); if (!me2 || !enemies.length) return null;
@@ -590,6 +812,9 @@ const SeizeAI = (() => {
                 const step = { type: 'pivot', degrees: turn, reform: true }, next = tryApply(start, step);
                 if (next) add('reform', [...first, step], next);
             }
+            // drill0Face (2026-12-07): a Drill 0 unit's turn in place (its one extra pivot for not moving) ends the
+            // activation, and that plan was dropped here, so the AI never turned a Drill 0 unit except to attack.
+            if (ok && !st.activation && turn !== 0 && planW.drill0Face && !attacksOnly) { add('face', acts, st); continue; }
             if (!ok || !st.activation) continue;
             const o = E.unitOptions(st, u.id);
             if (!o.canAct) continue;
@@ -604,13 +829,30 @@ const SeizeAI = (() => {
             const moveStarted = (o.reform || (planW.pivotMove && E.v4Rules(st))) && o.activation.action === 'move' && o.activation.moved === 0;
             if (!o.actionFree && !moveStarted) continue;
             const moves = [];
-            if (o.forward.max > 0.3 || (planW.closeCharge && o.forward.charge)) for (const f of attacksOnly ? (o.forward.charge ? [1] : ms ? [1, 0.5] : []) : o.forward.charge ? (lite ? [1, 0.5] : [1, 0.6, 0.3]) : lite ? [1, 0.5] : [1, 0.75, 0.5, 0.25]) moves.push({ inches: f === 1 ? o.forward.max : o.forward.max * f, backwards: false, charge: f === 1 && Boolean(o.forward.charge) });
+            if (o.forward.max > 0.3 || (planW.closeCharge && o.forward.charge)) for (const f of attacksOnly ? (o.forward.charge ? [1] : ms ? [1, 0.5] : []) : o.forward.charge ? (lite ? [1, 0.5] : [1, 0.6, 0.3]) : lite ? [1, 0.5] : [1, 0.75, 0.5, 0.25]) moves.push({ inches: f === 1 ? o.forward.max : (o.forward.chargeBeyond ?? o.forward.max) * f, backwards: false, charge: f === 1 && Boolean(o.forward.charge) });   // V5.3 Straight Charge: a March stops at chargeBeyond
+            // V5.3 Placed Charge: a corner charge may be placed against either legal edge; try each.
+            if (o.forward.charge?.options && moves.some(m => m.charge)) for (const c of o.forward.charge.options.slice(1)) moves.push({ inches: o.forward.max, backwards: false, charge: true, chargeEdge: c.edge });
             if (!attacksOnly && turn === 0 && o.backward.max > 0.3) for (const f of lite ? [1] : [1, 0.5]) moves.push({ inches: f === 1 ? o.backward.max : o.backward.max * f, backwards: true });
+            // edgeMoves (2026-12-07): stop just outside each nearby enemy's reach next activation (its Pace to charge, Pace
+            // plus Range to shoot), the place a careful player advances to.
+            if (planW.edgeMoves && !lite && !attacksOnly && o.forward.max > 0.6) {
+                const me2 = st.units.find(x => x.id === u.id), f = G.forwardOf(me2), c2 = centre(me2);
+                const near = enemies.filter(e => !e.camp).sort((a, b) => dist(c2, centre(a)) - dist(c2, centre(b))).slice(0, 4);
+                for (const e of near) {
+                    const reachIn = Math.max(e.melee > 0 ? e.pace : 0, e.shoot > 0 && e.range > 0 ? e.range + e.pace : 0) + 0.25;
+                    const gapAt = x => G.polyDist(G.rect({ ...me2, x: me2.x + f.x * x * PX, y: me2.y + f.y * x * PX }), G.rect(e)) / PX;
+                    if (gapAt(0) < reachIn) continue;
+                    let x = 0;
+                    const marchMax = o.forward.chargeBeyond ?? o.forward.max;
+                    while (x + 0.25 <= marchMax && gapAt(x + 0.25) >= reachIn) x += 0.25;
+                    if (x > 0.3 && x < marchMax - 0.3 && !moves.some(m => !m.backwards && Math.abs(m.inches - x) < 0.3)) moves.push({ inches: x, backwards: false });
+                }
+            }
             // V5.2 loose formation: a March may pass through a friendly but not stop on it, so also try stopping just past each one.
             if (!attacksOnly) for (const [lim, backwards] of [[o.forward, false], [o.backward, true]]) for (const c of lim.crossings || [])
                 if (c.to + 0.3 < lim.max && (!backwards || turn === 0)) moves.push({ inches: c.to + 0.01, backwards });
             for (const m of moves) {
-                const action = { type: 'move', inches: m.inches, backwards: m.backwards }, moved = tryApply(st, action);
+                const action = { type: 'move', inches: m.inches, backwards: m.backwards, ...(m.chargeEdge !== undefined ? { chargeEdge: m.chargeEdge } : {}) }, moved = tryApply(st, action);
                 if (!moved) continue;
                 const acts2 = [...acts, action];
                 if (m.charge && moved.activation && moved.activation.freeStrike) {
@@ -620,7 +862,7 @@ const SeizeAI = (() => {
                 add(m.backwards ? 'withdraw' : 'advance', acts2, moved);
                 if (ms) shootFrom(m.backwards ? 'back+shoot' : 'advance+shoot', acts2, moved);   // V5.2: March, then Shoot
                 // V4: a pivot partway through a Move keeps the charge, so advance, turn onto a flank or rear, then charge.
-                if (planW.midCharge && !m.backwards && moved.activation && (E.v4Only(moved) || E.v5Rules(moved))) midMoveCharges(moved, acts2, add, flankOf, enemies);
+                if (planW.midCharge && !E.noPivotCharge(moved) && !m.backwards && moved.activation && (E.v4Only(moved) || E.v5Rules(moved))) midMoveCharges(moved, acts2, add, flankOf, enemies);
                 // Optionally finish by turning to face the nearest enemy.
                 if (moved.activation) {
                     const d = nearestBearing(moved);
@@ -661,20 +903,33 @@ const SeizeAI = (() => {
     function marchesAfterShot(st, u, targetId, enemies) {
         const post = tryApply(st, { type: 'shoot', targetId, forcedStrain: 0 });
         if (!post || !post.activation) return [];
-        const o = E.unitOptions(post, u.id), out = [];
-        if (o.backward.max > 0.3) out.push([{ type: 'move', inches: o.backward.max, backwards: true }]);
-        if (o.forward.max > 0.3) out.push([{ type: 'move', inches: o.forward.max, backwards: false }], [{ type: 'move', inches: o.forward.max / 2, backwards: false }]);
+        const fwd = moveLim(post, u.id), bwd = moveLim(post, u.id, true), out = [];
+        if (bwd.max > 0.3) out.push([{ type: 'move', inches: bwd.max, backwards: true }]);
+        if (fwd.max > 0.3) out.push([{ type: 'move', inches: fwd.max, backwards: false }], [{ type: 'move', inches: fwd.max / 2, backwards: false }]);
         const cu = centre(u), near = enemies.slice().sort((a, b) => dist(cu, centre(a)) - dist(cu, centre(b)))[0];
         if (near && u.mobility > 0) {
             const away = norm180(bearing(centre(near), cu) - u.angle), turn = Math.max(-90 * u.mobility, Math.min(90 * u.mobility, away));
             if (Math.abs(turn) > 20) {
                 let cur = post; const seq = [];
                 for (const step of pivotChunks(turn)) { const next = tryApply(cur, { type: 'pivot', degrees: step }); if (!next) { cur = null; break; } cur = next; seq.push({ type: 'pivot', degrees: step }); }
-                if (cur?.activation) { const lim = E.unitOptions(cur, u.id).forward; if (lim.max > 0.3) seq.push({ type: 'move', inches: lim.max, backwards: false }); }
+                if (cur?.activation) { const lim = moveLim(cur, u.id); if (lim.max > 0.3) seq.push({ type: 'move', inches: lim.max, backwards: false }); }
                 if (cur && seq.length) out.push(seq);
             }
         }
         return out.filter(seq => { let cur = post; for (const a of seq) { cur = tryApply(cur, a); if (!cur) return false; } return true; });
+    }
+    /**
+     * E.unitOptions(st, id).forward (or .backward) without the rest of the options (2026-12-07, speed). For the unit
+     * activating, on its owner's turn, unitOptions returns exactly moveLimit(st, u, st.activation, back); otherwise ask it.
+     */
+    function moveLim(st, id, back = false) {
+        const act = st.activation;
+        if (act && act.unitId === id && st.phase === 'command') {
+            const u = st.units.find(x => x.id === id);
+            if (u && u.owner && u.owner === E.activePlayer(st)) return E.moveLimit(st, u, act, back);
+        }
+        const o = E.unitOptions(st, id);
+        return back ? o.backward : o.forward;
     }
     /** The state after a pending attack with `strain` (forced), then any March planned to follow it (V5.2), activation closed. */
     function resolvePending(state, pd, strain) {
@@ -690,9 +945,13 @@ const SeizeAI = (() => {
      * charge. Only charges that need the turn are added; one straight ahead is found by the ordinary moves.
      */
     function midMoveCharges(st, acts, add, flankOf, enemies) {
-        const id = st.activation.unitId, u = st.units.find(x => x.id === id), o = E.unitOptions(st, id);
-        if (!o.pivot || o.pivot.remaining <= 0 || o.forward.max <= 0.3) return;
-        const cu = centre(u), reach = o.forward.max * PX + G.reach(u), tried = [];
+        const id = st.activation.unitId, u = st.units.find(x => x.id === id);
+        // unitOptions(st, id).pivot and .forward, worked out alone (as moveLim).
+        const pivot = st.phase === 'command' && u && u.owner && u.owner === E.activePlayer(st) ? E.pivotLimit(st, u, st.activation) : E.unitOptions(st, id).pivot;
+        if (!pivot || pivot.remaining <= 0) return;
+        const forward = moveLim(st, id);
+        if (forward.max <= 0.3) return;
+        const cu = centre(u), reach = forward.max * PX + G.reach(u), tried = [];
         for (const e of enemies) {
             const ce = centre(e);
             if (dist(cu, ce) > reach + G.reach(e)) continue;
@@ -702,7 +961,7 @@ const SeizeAI = (() => {
             // V5.3: the charge ends at whatever angle it arrives, so also aim along each edge it may meet (ends and middle).
             if (planW.v53Aim && E.v53Rules(st)) {
                 const t = G.rect(e), from = st.activation.startPose ? { ...u, ...st.activation.startPose } : u;
-                for (const i of E.chargeEdges(from, e)) for (const k of [0.15, 0.85]) aims.push({ x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k });
+                for (const i of E.chargeEdges(from, e, st)) for (const k of [0.15, 0.85]) aims.push({ x: t[i].x + (t[(i + 1) % 4].x - t[i].x) * k, y: t[i].y + (t[(i + 1) % 4].y - t[i].y) * k });
             }
             for (const aim of aims) {
                 const d = norm180(bearing(cu, aim) - u.angle);
@@ -710,11 +969,13 @@ const SeizeAI = (() => {
                 tried.push(d);
                 const step = { type: 'pivot', degrees: Math.round(d * 100) / 100 }, turned = tryApply(st, step);
                 if (!turned || !turned.activation || turned.activation.overlap) continue;
-                const lim = E.unitOptions(turned, id).forward;
+                const lim = moveLim(turned, id);
                 if (!lim.charge) continue;
-                const go = { type: 'move', inches: lim.max, backwards: false }, charged = tryApply(turned, go);
-                if (!charged || !charged.activation || !charged.activation.freeStrike) continue;
-                for (const t of E.unitOptions(charged, id).strike) add('charge', [...acts, step, go], charged, { type: 'strike', targetId: t.id, dist: t.preview.dist, flank: flankOf(t) });
+                for (const c of lim.charge.options || [null]) {
+                    const go = { type: 'move', inches: lim.max, backwards: false, ...(c ? { chargeEdge: c.edge } : {}) }, charged = tryApply(turned, go);
+                    if (!charged || !charged.activation || !charged.activation.freeStrike) continue;
+                    for (const t of E.unitOptions(charged, id).strike) add('charge', [...acts, step, go], charged, { type: 'strike', targetId: t.id, dist: t.preview.dist, flank: flankOf(t) });
+                }
             }
         }
     }
@@ -746,8 +1007,7 @@ const SeizeAI = (() => {
             let st = start, acts = first.slice(), ok = true;
             for (const step of pivotChunks(turn)) { const next = tryApply(st, { type: 'pivot', degrees: step }); if (!next) { ok = false; break; } st = next; acts.push({ type: 'pivot', degrees: step }); }
             if (!ok || !st.activation) continue;
-            const o = E.unitOptions(st, u.id);
-            for (const [lim, back] of [[o.forward, false], [o.backward, true]]) {
+            for (const [lim, back] of [[moveLim(st, u.id), false], [moveLim(st, u.id, true), true]]) {
                 if (!lim || lim.max <= 0.2) continue;
                 const near = clearAt(st, back, lim.max), lens = [lim.max];
                 if (near !== null) lens.push(near);
@@ -787,6 +1047,27 @@ const SeizeAI = (() => {
         let value = 0, typical = null, mean = 0, routP = 0;
         p.dist.forEach((q, j) => { mean += q * j; if (j >= need) routP += q; });
         const typicalStrain = Math.min(need - (routP > 0.5 ? 0 : 1), Math.round(mean));
+        if (fastDice) {
+            // fastDice (play-outs only, 2026-12-07): the results short of a rout in at most three bands of equal
+            // probability, each valued once at its average strain; a rout as one. About half the evaluations.
+            const bands = [];
+            let cur = null, acc = 0;
+            const total = 1 - routP, size = total / 3;
+            for (let j = 0; j < Math.min(need, p.dist.length); j++) {
+                const q = p.dist[j];
+                if (q <= 0) continue;
+                if (!cur) bands.push(cur = { p: 0, js: 0 });
+                cur.p += q; cur.js += q * j; acc += q;
+                if (acc >= size * bands.length - 1e-9) cur = null;
+            }
+            for (const b of bands) {
+                const j = Math.min(need - 1, Math.round(b.js / b.p)), end = resolvePending(plan.state, p, j);
+                value += b.p * evaluate(end, me, W); if (j === typicalStrain) typical = end;
+            }
+            if (routP > 0) { const end = resolvePending(plan.state, p, need); value += routP * evaluate(end, me, W); if (typicalStrain >= need) typical = end; }
+            if (!typical) typical = typicalStrain >= need ? resolvePending(plan.state, p, need) : resolvePending(plan.state, p, typicalStrain);
+            return { value, typical };
+        }
         for (let j = 0; j < Math.min(need, p.dist.length); j++) {
             const q = p.dist[j]; if (q < 1e-4 && j !== typicalStrain) continue;
             const end = resolvePending(plan.state, p, j);
@@ -868,10 +1149,10 @@ const SeizeAI = (() => {
         return (1 - (urgency[me] || 0)) * weight * W.threatNow * total;
     }
 
-    function allPlans(s, me) {
+    function allPlans(s, me, attacksOnly = false) {
         const out = [];
         if (s.phase !== 'command' || E.activePlayer(s) !== me || s.activation || s.commands[me] < 1) return out;
-        for (const u of army(s, me)) if (!u.activated) out.push(...plansFor(s, u, me));
+        for (const u of army(s, me)) if (!u.activated) out.push(...plansFor(s, u, me, attacksOnly));
         return out;
     }
     /**
@@ -933,8 +1214,9 @@ const SeizeAI = (() => {
      * The rest of the round from `s`, cheaply: whoever is to act takes their best single activation (scorePlan, no
      * lookahead), or passes if nothing beats passing; its dice are drawn from `random`. Stops at the end of the round.
      */
-    let playMemo = null;   // within one decision: state -> { end, adj } of its typical-dice play-out (see chooseCommand)
-    function playOut(s, W, random, me = null) {
+    let playMemo = null;
+    let fastDice = false;   // scorePlan: banded dice (W.fastDice), set only while a play-out chooses its activations   // within one decision: state -> { end, adj } of its typical-dice play-out (see chooseCommand)
+    function playOut(s, W, random, me = null, attacksOnly = false) {
         let st = s, adj = 0;
         const memo = playMemo && !random && me ? playMemo : null, path = [];
         for (let i = 0; i < 16 && st.phase === 'command' && st.round === s.round; i++) {
@@ -942,7 +1224,7 @@ const SeizeAI = (() => {
             if (memo) {
                 // Lines from different options often meet (the same activations in another order, the same result):
                 // the rest of the play-out from here is then already known.
-                const key = exactKey(st) + me, hit = memo.get(key);
+                const key = exactKey(st) + me + (attacksOnly ? 'A' : ''), hit = memo.get(key);
                 if (hit) { adj += hit.adj; st = hit.end; break; }
                 path.push({ key, adj });
             }
@@ -950,8 +1232,9 @@ const SeizeAI = (() => {
             let best = null, bestValue = passed ? evaluate(passed, actor, W) : -Infinity;
             lite = Boolean(W.playLite);
             let plans;
-            try { plans = allPlans(st, actor); } finally { lite = false; }
-            for (const plan of plans) { const sp = scorePlan(plan, actor, W); if (sp.value > bestValue) { bestValue = sp.value; best = { plan, typical: sp.typical }; } }
+            try { plans = allPlans(st, actor, attacksOnly); } finally { lite = false; }
+            fastDice = Boolean(W.fastDice);
+            try { for (const plan of plans) { const sp = scorePlan(plan, actor, W); if (sp.value > bestValue) { bestValue = sp.value; best = { plan, typical: sp.typical }; } } } finally { fastDice = false; }
             const next = !best ? passed : random ? sampleOutcome(best.plan, random()) : best.typical;
             if (!next || next === st) break;
             // With typical dice the line follows one result, but the attack is worth (to `me`) its average over all of them.
@@ -971,10 +1254,33 @@ const SeizeAI = (() => {
      */
     function roundValue(option, me, W) {
         const L = W.leafWin === W.winBonus ? W : { ...W, winBonus: W.leafWin };
-        const leaf = st => {
+        const leaf1 = st => {
             const key = playMemo && exactKey(st) + me + '#leaf', hit = key && playMemo.get(key);
             if (hit !== undefined && hit !== false) return hit;
             const a = assess(st, me, L), v = a.total + a.theirs - W.reply * replyThreat(st, me, L);
+            if (key) playMemo.set(key, v);
+            return v;
+        };
+        // nextPlay (2026-12-07): at the end of the round, also play the next one out, once with each side as Master
+        // Tactician (nextMT commands, the other nextOther), and blend its value in. Where units stand when the next round
+        // starts is then judged by the attacks that really follow, not only by the threat estimates.
+        const leaf = st => {
+            const now = leaf1(st);
+            if (!W.nextPlay || st.phase === 'finished' || !army(st, me).length || !army(st, other(me)).length) return now;
+            const key = playMemo && exactKey(st) + me + '#next', hit = key && playMemo.get(key);
+            if (hit !== undefined && hit !== false) return hit;
+            let sum = 0;
+            for (const mt of [me, other(me)]) {
+                const q = E.clone(st);
+                q.hypothetical = true; q.activation = null; q.phase = 'command'; q.turnStep = 0; q.master = mt;
+                q.round = st.phase === 'command' ? st.round + 1 : st.round;   // the engine has already counted the new round once the last one ended
+                q.bids = { p1: null, p2: null };
+                for (const u of q.units) u.activated = false;
+                q.commands = { [mt]: Math.min(W.nextMT, army(q, mt).length), [other(mt)]: Math.min(W.nextOther, army(q, other(mt)).length) };
+                const end = playOut(q, L, null, me, true);   // attacks only: who gets the first blows
+                sum += leaf1(end) + end.playoutAdj;
+            }
+            const v = (1 - W.nextPlay) * now + W.nextPlay * sum / 2;
             if (key) playMemo.set(key, v);
             return v;
         };
@@ -983,7 +1289,20 @@ const SeizeAI = (() => {
             // Dice rolled now are known before the later activations are chosen; play-outs with typical dice cannot
             // see that, so an option that rolls dice gets a small bonus (this also settles near-ties in its favour).
             const opens = option.plan ? outcomesOf(option.plan, 1e-4) : [{ p: 1, state: option }], early = option.plan && option.plan.pending ? W.resolveFirst : 0;
-            return early + opens.reduce((v, o) => { const end = playOut(o.state, L, null, me); return v + o.p * (leaf(end) + end.playoutAdj); }, 0);
+            // stopAfter (2026-12-07): the play-out's greedy follow-ups by my own later activations can blunder (march into
+            // a crossbow's range), which passing never pays for, so every move looked worse than passing. I can always
+            // stop after this activation instead, so each result of the option is worth at least that.
+            const after = o => {
+                const end = playOut(o.state, L, null, me), go = leaf(end) + end.playoutAdj;
+                if (!W.stopAfter || !option.plan) return go;
+                const st = o.state;
+                if (st.phase !== 'command' || st.round !== option.plan.state.round || E.activePlayer(st) !== me || st.commands[me] < 1) return go;
+                const passed = tryApply(st, { type: 'pass' });
+                if (!passed) return go;
+                const end2 = playOut(passed, L, null, me);
+                return Math.max(go, leaf(end2) + end2.playoutAdj);
+            };
+            return early + opens.reduce((v, o) => v + o.p * after(o), 0);
         }
         const n = W.rollouts;
         let sum = 0;
@@ -998,35 +1317,90 @@ const SeizeAI = (() => {
         try { return chooseActivation(s, me, W, level, random); } finally { playMemo = null; }
     }
     function chooseActivation(s, me, W, level, random) {
-        if (s.activation) return { actions: [{ type: 'endActivation' }], note: 'finish activation' };
+        const ctx = activationLead(s, me, W, level);
+        if (ctx.result) return ctx.result;
+        if (ctx.usePlayout) {
+            // Best-first under the time limit: the leading option, then passing, then the rest until time runs out.
+            // Options left unplayed are dropped, so every option compared has been valued the same way.
+            // As the workers do (2026-12-07): no play-out is started that the ones so far say won't finish in time.
+            playMemo = new Map();
+            const think = W.thinkMs ?? level.thinkMs ?? 0;
+            let spent = 0, n = 0;
+            for (let i = 0; i < ctx.lead.length; i++) {
+                if (i > 0 && think > 0 && clock() + spent / n > ctx.t0 + think) break;
+                const t1 = clock();
+                ctx.values[i] = roundValue(ctx.lead[i], me, W);
+                if (i === 0 && ctx.passed) ctx.passRound = roundValue(ctx.passed, me, W);
+                spent += clock() - t1; n += i === 0 && ctx.passed ? 2 : 1;
+            }
+        }
+        return activationPick(ctx, random);
+    }
+    /**
+     * The first part of chooseActivation: every plan scored, the lookahead added, and (hard) the options to play out.
+     * Returns { result } when the choice is already made, else a context for the play-outs (ctx.lead; their values go
+     * in ctx.values, passing's in ctx.passRound) and activationPick. The play-outs are independent, so the browser runs
+     * them on several workers (parallelTasks / runTask); here they run one after another.
+     */
+    function activationLead(s, me, W, level) {
+        const ctx = leadScore(s, me, W, level);
+        return ctx.result ? ctx : leadRest(ctx, ctx.looks.map(c => lookGain(c, me, W)));
+    }
+    /** Every plan scored; ctx.looks are the options that get the lookahead (lookGain each, then leadRest). */
+    function leadScore(s, me, W, level) {
+        if (s.activation) return { result: { actions: [{ type: 'endActivation' }], note: 'finish activation' } };
         const t0 = clock(), think = W.thinkMs ?? level.thinkMs ?? 0, late = frac => think > 0 && clock() - t0 > think * frac;
         const passed = tryApply(s, { type: 'pass' }), passValue = passed ? evaluate(passed, me, W) : -Infinity;
         const scored = allPlans(s, me).map(plan => { const sp = scorePlan(plan, me, W); return { plan, ...sp, single: sp.value }; }).sort((a, b) => b.value - a.value);
-        if (!scored.length) return { actions: [{ type: 'pass' }], note: 'nothing to do' };
-        if (level.depth > 1) for (const c of scored.slice(0, W.lookWidth ?? level.lookWidth ?? 5)) {
-            const t = c.typical;
-            if (!t || t.phase !== 'command' || E.activePlayer(t) !== me || t.commands[me] < 1) continue;
-            const base = evaluate(t, me, W);
-            let best = base;
-            for (const plan of allPlans(t, me)) best = Math.max(best, scorePlan(plan, me, W).value);
-            c.value += W.lookahead * (best - base);
-        }
+        if (!scored.length) return { result: { actions: [{ type: 'pass' }], note: 'nothing to do' } };
+        const looks = level.depth > 1 ? scored.slice(0, W.lookWidth ?? level.lookWidth ?? 5) : [];
+        return { s, me, W, level, t0, late, passed, passValue, scored, looks };
+    }
+    /**
+     * The lookahead for one option: how much better my best follow-up activation from its typical result is than
+     * stopping there, or null when I get no follow-up. Independent per option, so chooseParallel runs them on workers.
+     */
+    function lookGain(c, me, W) {
+        const t = c.typical;
+        if (!t || t.phase !== 'command' || E.activePlayer(t) !== me || t.commands[me] < 1) return null;
+        const base = evaluate(t, me, W);
+        let best = base;
+        for (const plan of allPlans(t, me)) best = Math.max(best, scorePlan(plan, me, W).value);
+        return best - base;
+    }
+    /** The rest of activationLead, given lookGain for each of ctx.looks. */
+    function leadRest(ctx, gains) {
+        const { me, W, level, scored } = ctx;
+        ctx.looks.forEach((c, i) => { if (gains[i] !== null) c.value += W.lookahead * gains[i]; });
         scored.sort((a, b) => b.value - a.value);
-        let passScore = passValue, options = scored;
         const usePlayout = Boolean(level.probe && level.playout && W.playout);
+        let lead = [];
         if (usePlayout) {
             // For the leading options (chosen with the lookahead) and for passing, play the rest of the round out.
             // The play-out includes the follow-ups, so the lookahead bonus is dropped rather than counted twice.
-            // Best-first under the time limit: the leading option, then passing, then the rest until time runs out.
-            // Options left unplayed are dropped, so every option compared has been valued the same way.
-            playMemo = new Map();
-            const lead = scored.slice(0, W.probe), done = [];
-            for (let i = 0; i < lead.length; i++) {
-                if (i > 0 && late(1)) break;
-                lead[i].value = lead[i].round = roundValue(lead[i], me, W); done.push(lead[i]);
-                if (i === 0 && passed) passScore = roundValue(passed, me, W);
+            lead = scored.slice(0, W.probe);
+            // probeSpread (2026-12-07): the leaders are often one unit's move at several lengths, so the other units' best
+            // moves never got a play-out. Also play out each unit's best option (best-first, under the same time limit).
+            if (W.probeSpread) {
+                const seen = new Set(lead.map(c => c.plan.unitId));
+                for (const c of scored) if (!seen.has(c.plan.unitId)) { seen.add(c.plan.unitId); lead.push(c); }
+                lead.sort((a, b) => b.value - a.value);
             }
+            // playMax (2026-12-07): play out at most this many options (0 = all), a fixed amount of thinking for measuring
+            // strength against thinking time without the machine's load in the result.
+            if (W.playMax > 0) lead = lead.slice(0, W.playMax);
+        }
+        return Object.assign(ctx, { usePlayout, lead, values: [], passRound: undefined });
+    }
+    function activationPick(ctx, random) {
+        const { s, me, W, level, late, passed, passValue, scored, usePlayout } = ctx;
+        let passScore = passValue, options = scored;
+        if (usePlayout) {
+            const done = [];
+            ctx.lead.forEach((c, i) => { if (ctx.values[i] !== undefined) { c.value = c.round = ctx.values[i]; done.push(c); } });
+            if (ctx.passRound !== undefined) passScore = ctx.passRound;
             options = done.sort((a, b) => b.value - a.value);
+            if (!options.length) options = scored;
         } else if (level.probe) {
             // For the leading options, swap the rough threat estimate for what the enemy can really do in reply.
             const refine = (state, value) => value + assess(state, me, W).theirs - W.reply * replyThreat(state, me, W);
@@ -1036,25 +1410,36 @@ const SeizeAI = (() => {
             if (passed) passScore = refine(passed, passValue);
         }
         let pick = options[0];
+        const desc = c => `${c.plan.name} ${c.plan.unitId} ${c.plan.actions.slice(1).map(a => a.type[0] + (a.degrees ? Math.round(a.degrees) : a.inches ? a.inches.toFixed(1) : '')).join(' ')}${c.plan.pending ? ' ' + c.plan.pending.type + '>' + c.plan.pending.targetId : ''}`;
+        // The leading options with their scores, returned with the choice (game logs record them; tools/replay.js shows them).
+        const top = { pass: +passScore.toFixed(3), options: options.slice(0, 8).map(c => ({ value: +c.value.toFixed(3), single: +c.single.toFixed(3), plan: desc(c) })) };
+        if (typeof process !== 'undefined' && process.env && process.env.AIDEBUG) {
+            console.log(`  pass ${passScore.toFixed(3)}`);
+            for (const c of options.slice(0, 12)) console.log(`  ${c.value.toFixed(3)}  single ${c.single.toFixed(3)}  ${desc(c)}`);
+        }
         // passBest (2026-12-06): decide pass-or-act on the best option, then sample only among options that beat
         // passing. Before, the randomly sampled option was compared with passing, so normal passed in about half the
         // rounds in which its best option beat passing by more than the margin.
         // On my last turn of the round (not the Master Tactician, or its second turn) commands I don't use are lost.
         const lastTurn = me !== s.master || s.turnStep === 2;
         const passBar = passScore + (lastTurn && Number.isFinite(W.lastTurnMargin) ? W.lastTurnMargin : W.passMargin);
-        if (W.passBest && pick.value <= passBar) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})` };
+        if (W.passBest && pick.value <= passBar) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})`, top };
         if (level.temperature > 0) {
             const pool = options.slice(0, 8).filter(c => !W.passBest || c.value > passBar), weights = pool.map(c => Math.exp((c.value - pool[0].value) / level.temperature));
             let r = random() * weights.reduce((a, b) => a + b, 0);
             for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { pick = pool[i]; break; } }
         }
-        if (pick.value <= (W.passBest ? passBar : passScore + W.passMargin)) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})` };
+        if (pick.value <= (W.passBest ? passBar : passScore + W.passMargin)) return { actions: [{ type: 'pass' }], note: `pass (${passScore.toFixed(2)} vs ${pick.value.toFixed(2)})`, top };
         let combo = '';
-        if (level.depth > 1 && level.probe && W.combos && !late(0.7)) { const c = comboChallenger(s, me, usePlayout ? W : { ...W, playout: 0 }, scored, pick); if (c) { pick = c.pick; combo = ` combo ${c.note}`; } }
+        if (level.depth > 1 && level.probe && W.combos && !late(0.7)) {
+            if (usePlayout && !playMemo) playMemo = new Map();
+            const c = comboChallenger(s, me, usePlayout ? W : { ...W, playout: 0 }, scored, pick);
+            if (c) { pick = c.pick; combo = ` combo ${c.note}`; }
+        }
         const actions = pick.plan.actions.slice();
         if (pick.plan.pending) actions.push(...pendingActions(pick.plan.pending));
         actions.push({ type: 'endActivation' });
-        return { actions, note: `${pick.plan.name} (${pick.value.toFixed(2)}, pass ${passScore.toFixed(2)})${combo}` };
+        return { actions, note: `${pick.plan.name} (${pick.value.toFixed(2)}, pass ${passScore.toFixed(2)})${combo}`, top };
     }
 
     // ---------- planning a whole turn ----------
@@ -1083,7 +1468,7 @@ const SeizeAI = (() => {
         if (dropped > 0 && out.length) { const scale = 1 / (1 - dropped); out.forEach(o => { o.p *= scale; }); }   // negligible outcomes are folded in, not ignored
         return out;
     }
-    const planKey = plan => plan.actions.map(a => `${a.type}${a.unitId || ''}${Math.round((a.inches || a.degrees || 0) * 10)}${a.backwards ? 'b' : ''}`).join(',')
+    const planKey = plan => plan.actions.map(a => `${a.type}${a.unitId || ''}${Math.round((a.inches || a.degrees || 0) * 10)}${a.backwards ? 'b' : ''}${a.chargeEdge !== undefined ? 'e' + a.chargeEdge : ''}`).join(',')
         + (plan.pending ? plan.pending.type + (plan.pending.targetId || '') + (plan.pending.after || []).map(a => `${a.type}${Math.round((a.inches || a.degrees || 0) * 10)}${a.backwards ? 'b' : ''}`).join('') : '');
 
     /**
@@ -1346,7 +1731,7 @@ const SeizeAI = (() => {
             }
             return t;
         };
-        worth += W.bidEscape * (losing(mine, theirs) + losing(theirs, mine));
+        if (!E.noPivotCharge(s)) worth += W.bidEscape * (losing(mine, theirs) + losing(theirs, mine));   // V5.3 No-Pivot Charge: no Withdraw
         let close = 0;
         for (const u of mine) for (const v of theirs) {
             const gap = dist(centre(u), centre(v)) / PX - 4;
@@ -1491,13 +1876,21 @@ const SeizeAI = (() => {
     }
     // A duel depends only on the two units' stats, the whole-inch gap, the rules and the weights.
     const duelCache = new WeakMap();
+    // The stats a duel depends on, packed into one integer (each field kept within its bound; anything larger is clamped,
+    // which only merges stat lines no unit has).
+    const clampInt = (v, n) => Math.max(0, Math.min(n - 1, Math.round(v || 0)));
+    const statKey = x => ((((((clampInt(x.pace, 32) * 32 + clampInt(x.melee, 32)) * 2 + (x.meleeAP ? 1 : 0)) * 32 + clampInt(x.shoot, 32)) * 2 + (x.shootAP ? 1 : 0)) * 64 + clampInt(x.range, 64)) * 8 + clampInt(x.defence, 8)) * 2 + (x.defenceStar ? 1 : 0);
     function duelMemo(s, u, e, gap, W) {
         let m = duelCache.get(W);
         if (!m) duelCache.set(W, m = new Map());
-        const st = x => [x.pace, x.melee, x.meleeAP ? 1 : 0, x.shoot || 0, x.shootAP ? 1 : 0, x.range || 0, x.defence, x.defenceStar ? 1 : 0].join(',');
-        const key = `${E.explodingSixes(s) ? 1 : 0}|${st(u)}|${st(e)}|${gap}`;
-        if (!m.has(key)) m.set(key, duel(s, u, e, gap, W));
-        return m.get(key);
+        // A number, not a string: this is called for every unit pair in every evaluation (it was 13% of a hard decision).
+        const ku = statKey(u);
+        let mu = m.get(ku);
+        if (!mu) m.set(ku, mu = new Map());
+        const key = (statKey(e) * 64 + clampInt(gap, 64)) * 2 + (E.explodingSixes(s) ? 1 : 0);
+        let v = mu.get(key);
+        if (v === undefined) { v = duel(s, u, e, gap, W); mu.set(key, v); }
+        return v;
     }
     function deployScore(s, me, u, a, random, W) {
         const en = other(me), probe = { ...u, x: a.x, y: a.y, angle: a.angle }, c = centre(probe);
@@ -1638,7 +2031,8 @@ const SeizeAI = (() => {
         Error.stackTraceLimit = 0;
         try { return chooseFor(state, player, options); } finally { Error.stackTraceLimit = limit; }
     }
-    function chooseFor(state, player, options) {
+    /** The observed state, weights and level for a decision, with the module's per-decision settings made. */
+    function setup(state, player, options) {
         const s = state.hypothetical ? state : E.observe(state, player);
         const base = LEVELS[options.level] || LEVELS.normal;
         // A level may carry its own weights (normal: approach), applied before any the caller passes.
@@ -1647,11 +2041,74 @@ const SeizeAI = (() => {
         const level = { ...base, ...(W.temperature !== undefined ? { temperature: W.temperature } : {}), ...(W.levelPlayout !== undefined ? { playout: Boolean(W.levelPlayout) } : {}) };
         planW = W;
         urgency = { p1: urgencyOf(s, 'p1', W), p2: urgencyOf(s, 'p2', W) };
+        return { s, W, level, random };
+    }
+    function chooseFor(state, player, options) {
+        const { s, W, level, random } = setup(state, player, options);
         if (s.phase === 'draft') return s.draft.picker === player ? chooseDraft(s, player, random, W) : { actions: [], note: 'not my pick' };
         if (s.phase === 'bidding') return s.bids[player] === null ? chooseBid(s, player, W, level, random) : { actions: [], note: 'already bid' };
         if (s.phase === 'command') return E.activePlayer(s) === player ? (W.planner ? planTurn : chooseCommand)(s, player, W, level, random) : { actions: [], note: 'not my turn' };
         return { actions: [], note: 'game over' };
     }
+    // ---------- parallel play-outs (browser: ai-worker.js) ----------
+    /**
+     * choose(), with the hard level's play-outs handed to `runTasks(tasks, deadline)`, which resolves to their values
+     * (an array; undefined where a task wasn't run). Each task is plain data (a plan's actions and pending attack, or
+     * passing), so it can go to another worker, which values it with runTask. The values are the ones choose() would
+     * work out, so the choice is the same; with several workers more options fit in the time.
+     * tasks[0] is the leading option and tasks[1] passing (when there is one): always run them. Others best-first.
+     */
+    async function chooseParallel(state, player, options, runTasks) {
+        const limit = Error.stackTraceLimit;
+        Error.stackTraceLimit = 0;
+        try {
+            let { s, W, level, random } = setup(state, player, options);
+            if (s.phase !== 'command' || E.activePlayer(s) !== player || W.planner) return chooseFor(state, player, options);
+            let ctx = leadScore(s, player, W, level);
+            if (ctx.result) return ctx.result;
+            // The lookahead options are independent too: value them on the workers (any a worker failed, here).
+            let gains = [];
+            if (ctx.looks.length) {
+                const looks = ctx.looks.map(c => ({ kind: 'look', name: c.plan.name, unitId: c.plan.unitId, actions: c.plan.actions, pending: c.plan.pending }));
+                Error.stackTraceLimit = limit;
+                gains = await runTasks(looks, Infinity);
+                Error.stackTraceLimit = 0;
+                ({ s, W, level, random } = setup(state, player, options));
+                ctx.W = W; ctx.level = level;
+                gains = ctx.looks.map((c, i) => (gains[i] === undefined ? lookGain(c, player, W) : gains[i]));
+            }
+            ctx = leadRest(ctx, gains);
+            if (ctx.usePlayout) {
+                const think = W.thinkMs ?? level.thinkMs ?? 0, tasks = ctx.lead.map(c => ({ kind: 'plan', name: c.plan.name, unitId: c.plan.unitId, actions: c.plan.actions, pending: c.plan.pending }));
+                if (ctx.passed) tasks.splice(1, 0, { kind: 'pass' });
+                Error.stackTraceLimit = limit;
+                const values = await runTasks(tasks, think > 0 ? ctx.t0 + think : Infinity);
+                Error.stackTraceLimit = 0;
+                ({ s, W, level, random } = setup(state, player, options));   // other decisions may have run meanwhile
+                let j = 0;
+                tasks.forEach((task, i) => { if (task.kind === 'pass') ctx.passRound = values[i]; else ctx.values[j++] = values[i]; });
+                if (ctx.values[0] === undefined || (ctx.passed && ctx.passRound === undefined)) return chooseFor(state, player, options);   // a worker failed: think alone
+            }
+            try { return activationPick(ctx, random); } finally { playMemo = null; }
+        } finally { Error.stackTraceLimit = limit; }
+    }
+    let taskMemo = null, taskKey = null;
+    /** One play-out task of chooseParallel, on any worker. `key` names the decision (play-outs of one decision share a memo). */
+    function runTask(state, player, options, task, key) {
+        const limit = Error.stackTraceLimit;
+        Error.stackTraceLimit = 0;
+        try {
+            const { s, W } = setup(state, player, options);
+            if (key !== taskKey) { taskKey = key; taskMemo = new Map(); }
+            playMemo = taskMemo;
+            if (task.kind === 'pass') return roundValue(tryApply(s, { type: 'pass' }), player, W);
+            let st = s;
+            for (const a of task.actions) st = E.apply(st, a);
+            if (task.kind === 'look') return lookGain({ typical: scorePlan({ name: task.name, unitId: task.unitId, actions: task.actions, state: st, pending: task.pending }, player, W).typical }, player, W);
+            return roundValue({ plan: { name: task.name, unitId: task.unitId, actions: task.actions, state: st, pending: task.pending } }, player, W);
+        } finally { playMemo = null; Error.stackTraceLimit = limit; }
+    }
+
     /** Carry out a chosen list of actions on the real state. Stops quietly if the plan no longer applies. */
     function carryOut(state, actions) {
         let s = state;
@@ -1664,6 +2121,6 @@ const SeizeAI = (() => {
     }
     const play = (state, player, options) => carryOut(state, choose(state, player, options).actions);
 
-    return { _pathDist: pathDist, _handValues: w => handValues({ ...DEFAULTS, ...(w || {}) }), choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
+    return { chooseParallel, runTask, _assess: (s, me, w) => assess(s, me, { ...DEFAULTS, ...(w || {}) }), _pathDist: pathDist, _handValues: w => handValues({ ...DEFAULTS, ...(w || {}) }), choose, play, carryOut, terrainWorth, replyThreat: (s, me, w) => replyThreat(s, me, { ...DEFAULTS, ...(w || {}) }), evaluate: (s, me, w) => evaluate(s, me, { ...DEFAULTS, ...(w || {}) }), plansFor, _playOut: (s, w, seed = 1) => playOut(s, { ...DEFAULTS, ...(w || {}) }, seed === null ? null : seeded(seed)), _outcomes: (plan) => outcomesOf(plan, 1e-4), _roundValue: (o, me, w) => roundValue(o, me, { ...DEFAULTS, ...(w || {}) }), DEFAULTS, LEVELS, _duel: (s, u, e, gap, w) => duel(s, u, e, gap, { ...DEFAULTS, ...(w || {}) }), _deployGeo: deployGeo };
 })();
 if (typeof module !== 'undefined') module.exports = SeizeAI;

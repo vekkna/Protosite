@@ -17,6 +17,7 @@
         <script defer src="engine.js"></script>
         <script defer src="battle-ux.js"></script>
         <script defer src="ai.js"></script>
+        <script defer src="game-record.js"></script>
         <script defer src="guided-play.js"></script>
         <script defer src="app.js"></script>
     </head>
@@ -39,12 +40,16 @@
                 </div>
                 <div class="setup-rules">
                     <!-- Test options: hidden on the home page, which always starts V5.3 with bids 1-6. Open game.html?options
-                         to show them (and offer V5.2, V5.4 and V5.5). -->
+                         to show them (and offer V5.2, the V5.3 variants, V5.4 and V5.5). -->
                     <div id="landing-options" hidden>
                     <div class="landing-rules" role="group" aria-label="Rules for new games" data-only-rules="v53">
                         <span class="landing-rules-label">Rules</span>
                         <button type="button" data-rules-choice="v5" aria-pressed="true" onclick="GuidedPlay.setRules('v5')">V5.2</button>
                         <button type="button" data-rules-choice="v53" aria-pressed="false" onclick="GuidedPlay.setRules('v53')">V5.3</button>
+                        <button type="button" data-rules-choice="v53s" aria-pressed="false" onclick="GuidedPlay.setRules('v53s')" title="V5.3 with straight-line charges">V5.3 Straight</button>
+                        <button type="button" data-rules-choice="v53m" aria-pressed="false" onclick="GuidedPlay.setRules('v53m')" title="V5.3 with Shaken from two edges and free charges">V5.3 Multi-Edge</button>
+                        <button type="button" data-rules-choice="v53h" aria-pressed="false" onclick="GuidedPlay.setRules('v53h')" title="V5.3 with chargers placed flush against the charged edge">V5.3 Placed</button>
+                        <button type="button" data-rules-choice="v53n" aria-pressed="false" onclick="GuidedPlay.setRules('v53n')" title="V5.3 where a charger can’t pivot, and may meet any edge">V5.3 No-Pivot</button>
                         <button type="button" data-rules-choice="v54" aria-pressed="false" onclick="GuidedPlay.setRules('v54')">V5.4</button>
                         <button type="button" data-rules-choice="v55" aria-pressed="false" onclick="GuidedPlay.setRules('v55')">V5.5</button>
                     </div>
@@ -263,6 +268,11 @@
                         onclick="toggleBattleLog()"><svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M4 4h16v16H4zM15 4v16M17.5 8h0M17.5 12h0M17.5 16h0" />
                         </svg></button>
+                    <button type="button" id="notes-btn" aria-label="Game notes and log"
+                        title="Game notes: comment on any turn, download the game log" aria-haspopup="dialog" hidden><svg
+                            viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6" />
+                        </svg></button>
                     <button type="button" id="controls-help-btn" aria-label="Controls and rules"
                         title="Controls and rules (?)" aria-keyshortcuts="?" aria-haspopup="dialog" aria-controls="controls-modal"
                         onclick="openControlsHelp()"><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -313,6 +323,7 @@
                             <text id="remote-measure-text" x="0" y="0">0"</text>
                             <g id="range-markers" aria-hidden="true"></g>
                             <g id="pinned-rulers" aria-hidden="true"></g>
+                            <g id="unit-links" aria-hidden="true"></g>
                             <g id="ruler-draft" aria-hidden="true"></g>
                             <g id="board-pings" aria-hidden="true"></g>
                         </svg>
@@ -378,6 +389,11 @@
                                     dragging past an edge to release the snap, or hold Alt for free placement.</li>
                                 <li>Right-click (without dragging) anywhere on the battlefield to drop a range marker; right-click it
                                     again to remove it. Only you see them, and rulers snap to them.</li>
+                                <li>Right-drag from one unit and release on another to link them: a line runs from the centre of
+                                    the first unit's front edge towards the other's centre, shows its length up to that unit, and
+                                    follows both as they move. It turns amber when it meets the other unit's front, red when the line
+                                    to its centre crosses anything else (the first unit included), and dashed when it crosses slowing
+                                    terrain. Right-click the line to remove it. Only you see it.</li>
                                 <li>Pin up to two rulers. Use Pin to units to keep snapped endpoints attached as units
                                     move. If a unit routs, its endpoint stays at the last position. Shift-click units to
                                     compare ranges.</li>

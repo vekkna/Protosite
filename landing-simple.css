@@ -20,7 +20,7 @@
 }
 /* The rules and bid buttons are hidden unless game.html?options (then V5.2, V5.3, V5.4 and V5.5 are offered);
    the tagline and rules summary are always hidden. */
-.landing-rules [data-rules-choice]:not([data-rules-choice="v5"]):not([data-rules-choice="v53"]):not([data-rules-choice="v54"]):not([data-rules-choice="v55"]) { display: none; }
+.landing-rules [data-rules-choice]:not([data-rules-choice="v5"]):not([data-rules-choice="v53"]):not([data-rules-choice="v53s"]):not([data-rules-choice="v53m"]):not([data-rules-choice="v53h"]):not([data-rules-choice="v53n"]):not([data-rules-choice="v54"]):not([data-rules-choice="v55"]) { display: none; }
 .setup-rules .rules-link { color: inherit; }
 .campaign-hero p, #rules-description { display: none; }
 .campaign-hero h1 { margin: 0; }

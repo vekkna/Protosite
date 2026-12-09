@@ -40,3 +40,25 @@ Strike section: `flank-cancel` (in `scenes7.js`) replaced the `shaken` / `shaken
 the green flank. Units meet corner-to-edge at odd angles (`touchAt` places each by its touching corner), and its `annot`
 removes `reverse-label` so every card name reads towards its unit's front. `window.__flankCancel.shaken` should be false
 (and true with the Spears removed).
+
+V5.3 Multi-Edge (experimental, 2026-12-09): `rulebook/index-v5.3m.html` is a copy of the V5.3 rulebook with the Multi-Edge
+rules (`v53m`): Edges replaces Fronts and flanks, the Charge loses the front-to-centre line (and its `charge-lines`
+picture), the Withdraw example loses its line sentence, and Strike has the new Shaken rule with a corner example. Its new
+pictures come from `scenes8.js`: `./capture.sh v53m-front v53m-edges v53m-flank-cancel v53m-withdraw-after`, saved as
+`rulebook/img/v53m-*.webp` (PIL, WebP quality 88, max 1600 px). Each scene's annot records the engine's verdict:
+`window.__edges` should be [true, false, true] and `window.__cancelM` { shaken: false, withoutSpears: true, spearsFront: true }.
+The preview servers in the desktop app weren't reachable from the shell, so the capture used `python tools/serve.py 8179`.
+No PDF yet.
+Strike's rescue picture is `v53m-recast` (2026-12-09, replacing `v53m-flank-cancel` in this copy): Light Cavalry on the
+Infantry's front-left corner, so the rescue only works by re-picking that corner's edge. Its layout came from an engine
+search for no overlaps (cards at least 1.5" apart); `window.__recast` should be { shaken: false, withoutSpears: true,
+holders: 'D:0 B:3 X:03', spearsFront: true }.
+The "Two edges at once" example (`v53m-edges`, three Infantry) was removed from the page the same day as redundant with
+the recast example; its scene and `rulebook/img/v53m-edges.webp` are kept but unused.
+
+V5.3 No-Pivot Charge (experimental, 2026-12-09): `rulebook/index-v5.3n.html` is a copy of the V5.3 rulebook with a new Charge
+section (`v53n`), no Withdraw (its section, menu link and Activating bullet are removed) and the contact exception reworded. Its pictures come from `scenes9.js`:
+`./capture.sh v53n-charge v53n-line-up v53n-two`, saved as `rulebook/img/v53n-*.webp` (PIL, WebP
+quality 88). Checks after each capture: `window.__npCharge` a hits edge 1 (side), b edge 0 (front), c has no charge;
+`__npLine` { charged: true, round: 2, d: 8 }; `__npTwo.strike` ['e', 'f'].
+The "Unit cards" menu link is left out (V5.3 has no such section). No PDF yet.

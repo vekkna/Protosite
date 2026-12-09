@@ -777,6 +777,10 @@ let rulerAnimationFrame = null;
 let pingMode = false;
 let pingPointer = false;
 const rangeMarkers = [];
+// Unit links (2026-12-08): right-drag from one unit, release on another; { a, b, mark } with a and b unit ids. The line is
+// the V5.3 Straight Charge aim line from a (front-edge centre) towards b's centre, up to b; amber when it meets b's front,
+// red when the line to b's centre crosses anything but b (a included), dashed when it crosses slowing terrain.
+const unitLinks = [];
 let anchorX = 0;
 let anchorY = 0;
 let hoveredUnit = null;
@@ -851,7 +855,7 @@ function openRulebook() {
     closeMatchupAnalysis();
     const frame = document.getElementById('rulebook-frame');
     const rules = GuidedPlay.activeRules();
-    const source = rules === 'v5' || rules === 'v53' || rules === 'v53c' || rules === 'v54' || rules === 'v55' ? 'game-rules-v5.html' : rules === 'v4' ? 'game-rules-v4.html' : ['reform-variant', 'v3'].includes(rules) ? `game-rules.html?rules=${rules}` : 'game-rules.html';
+    const source = rules === 'v5' || rules === 'v53' || rules === 'v53c' || rules === 'v53s' || rules === 'v53m' || rules === 'v53h' || rules === 'v53n' || rules === 'v54' || rules === 'v55' ? 'game-rules-v5.html' : rules === 'v4' ? 'game-rules-v4.html' : ['reform-variant', 'v3'].includes(rules) ? `game-rules.html?rules=${rules}` : 'game-rules.html';
     if (frame.getAttribute('src') !== source) frame.setAttribute('src', source);
     setModalVisibility('rulebook-modal', true);
 }
@@ -1021,7 +1025,7 @@ const FALLBACK_DEFAULT_UNITS = [
     { Unit: "Spears", Speed: "6", Drill: "1", Melee: "3", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
     { Unit: "Cavalry", Speed: "12", Drill: "1", Melee: "4", Ranged: "-", Def: "4", Footprint: "P", Quantity: "2" },
     { Unit: "Archers", Speed: "4*", Drill: "1", Melee: "1", Ranged: "3/18", Def: "2", Footprint: "L", Quantity: "2" },
-    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "2*/22", Def: "3", Footprint: "L", Quantity: "2" },
+    { Unit: "Crossbows", Speed: "4", Drill: "0", Melee: "1", Ranged: "2*/20", Def: "3", Footprint: "L", Quantity: "2" },
     { Unit: "Light Infantry", Speed: "7*", Drill: "4", Melee: "3", Ranged: "2/6", Def: "4*", Footprint: "L", Quantity: "2" },
     { Unit: "Halberds", Speed: "5", Drill: "1", Melee: "3*", Ranged: "-", Def: "5", Footprint: "L", Quantity: "2" },
     { Unit: "Heavy Infantry", Speed: "6", Drill: "0", Melee: "10", Ranged: "-", Def: "6", Footprint: "L", Quantity: "2" },
@@ -1250,8 +1254,8 @@ function showTerrainTooltip(terrain) {
     // V4: no height dice, hills don't slow, and a Pace asterisk does nothing.
     const active = typeof GuidedPlay !== 'undefined' && GuidedPlay.activeRules ? GuidedPlay.activeRules() : 'classic';
     // V5: like V4, but hills slow units entering them again.
-    const v53 = ['v53', 'v53c', 'v54', 'v55'].includes(active);
-    const v3 = active === 'v3', v4 = active === 'v4' || active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54' || active === 'v55', v5 = active === 'v5' || active === 'v53' || active === 'v53c' || active === 'v54' || active === 'v55';
+    const v53 = ['v53', 'v53c', 'v53s', 'v53m', 'v53h', 'v53n', 'v54', 'v55'].includes(active);
+    const v5 = ['v5', 'v53', 'v53c', 'v53s', 'v53m', 'v53h', 'v53n', 'v54', 'v55'].includes(active), v3 = active === 'v3', v4 = active === 'v4' || v5;
     const traits = base;
     const rules = [];
     if (traits.impassable) rules.push('Impassable: units cannot overlap, move or pivot through this feature.');
@@ -4065,6 +4069,9 @@ table.addEventListener('pointerdown', e => {
         pointerStartY = e.clientY;
         pingPointer = true;
         table.setPointerCapture?.(e.pointerId);
+    } else if (e.button === 2 && removeUnitLinkAt(rulerPoint(e))) {
+        e.preventDefault();
+        e.stopPropagation();
     } else if (e.button === 1 || e.button === 2 || (e.button === 0 && rulerMode)) {
         startRulerDrag(e, false);
     }
@@ -4192,6 +4199,7 @@ function resetTableTools() {
     setPingMode(false);
     document.getElementById('board-pings')?.replaceChildren?.();
     clearRangeMarkers();
+    clearUnitLinks();
 }
 
 function startRulerDrag(e, allowTap) {
@@ -4206,6 +4214,8 @@ function startRulerDrag(e, allowTap) {
         allowTap, moved: false, previous: rulerPreview,
         markerTap: e.button === 2 && !e.target.closest('button, input, select, textarea, #piece-controls, .rotation-ring, #deployment-terrain-grip')
     };
+    // A right-drag that starts on a unit can end on another to link the two (unitLinks).
+    if (e.button === 2 && !e.altKey) rulerDrag.fromUnit = unitElementAt(rulerPoint(e))?.dataset.unitId || null;
     table.setPointerCapture?.(e.pointerId);
 }
 
@@ -4228,7 +4238,72 @@ function updateRulerDrag(e) {
     }
     const raw = rulerPoint(e);
     rulerPreview.end = e.altKey ? raw : snapRulerPoint(raw);
+    const other = rulerDrag.fromUnit && !e.altKey ? unitElementAt(raw) : null;
+    rulerDrag.toUnit = other && other.dataset.unitId !== rulerDrag.fromUnit ? other.dataset.unitId : null;
+    const aim = rulerDrag.toUnit ? unitLinkPoints(rulerDrag.fromUnit, rulerDrag.toUnit) : null;
+    if (aim) [rulerPreview.start, rulerPreview.end] = aim;
+    else rulerPreview.start = rulerDrag.start;
+    document.getElementById('ruler-draft')?.classList.toggle('linking', Boolean(aim));
+    document.getElementById('ruler-draft')?.classList.toggle('link-front', Boolean(aim?.front));
+    document.getElementById('ruler-draft')?.classList.toggle('link-blocked', Boolean(aim?.blocked));
     renderRuler(rulerPreview);
+}
+
+/** The unit piece under a battlefield point, if any. */
+function unitElementAt(point) {
+    if (typeof BattleUX === 'undefined') return null;
+    for (const el of table.querySelectorAll('.unit:not(.ghost)')) {
+        const local = BattleUX.unitAnchor(rulerUnitPose(el), point);
+        if (Math.abs(local.across) <= .5 && Math.abs(local.forward) <= .5) return el;
+    }
+    return null;
+}
+
+/**
+ * The aim line from unit a to unit b as they stand on the board: from the centre of a's front edge towards b's centre, up
+ * to b's outline, as [start, end] with .front true when it meets b's front edge. Null if either unit is gone.
+ */
+function unitLinkPoints(a, b) {
+    const pa = findPieceById(a), pb = findPieceById(b);
+    if (!pa || !pb || typeof SeizeEngine === 'undefined') return null;
+    const poseA = rulerUnitPose(pa), poseB = rulerUnitPose(pb);
+    // With a game running, also check what the line crosses (V5.3 Straight Charge): units where they stand in the game.
+    const g = typeof GuidedPlay !== 'undefined' && GuidedPlay.state ? GuidedPlay.state() : null;
+    const ua = g?.units?.find(u => u.id === a), ub = g?.units?.find(u => u.id === b);
+    const aim = ua && ub ? SeizeEngine.aimCheck(g, { ...ua, ...poseA }, { ...ub, ...poseB }) : SeizeEngine.geometry.aimLine(poseA, poseB);
+    const points = [aim.start, aim.end];
+    points.front = aim.front; points.blocked = Boolean(aim.blocker); points.slowing = Boolean(aim.slowing);
+    return points;
+}
+
+function addUnitLink(a, b) {
+    if (unitLinks.some(l => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return;
+    const make = tag => document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const mark = make('g');
+    mark.append(make('line'), make('circle'), make('circle'), make('text'));
+    document.getElementById('unit-links').appendChild(mark);
+    unitLinks.push({ a, b, mark });
+    refreshPinnedRulers();
+}
+
+/** Right-click on a unit link removes it. True if one was removed. */
+function removeUnitLinkAt(point) {
+    const reach = 10 / Math.max(currentScale, 0.1);
+    const near = unitLinks.find(l => l.start && pointToSegment(point, l.start, l.end) <= reach);
+    if (!near) return false;
+    near.mark.remove();
+    unitLinks.splice(unitLinks.indexOf(near), 1);
+    return true;
+}
+
+function pointToSegment(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+}
+
+function clearUnitLinks() {
+    unitLinks.length = 0;
+    document.getElementById('unit-links')?.replaceChildren?.();
 }
 
 function renderRuler({ start, end, mark, attached }) {
@@ -4251,6 +4326,16 @@ function renderRuler({ start, end, mark, attached }) {
 
 function refreshPinnedRulers() {
     let animating = false;
+    for (const link of unitLinks.slice()) {
+        const points = unitLinkPoints(link.a, link.b);
+        if (!points) { link.mark.remove(); unitLinks.splice(unitLinks.indexOf(link), 1); continue; }   // a unit left the board
+        [link.start, link.end] = points;
+        link.mark.classList.toggle('link-front', points.front);
+        link.mark.classList.toggle('link-blocked', points.blocked);
+        link.mark.classList.toggle('link-slowing', points.slowing);
+        animating ||= Boolean(findPieceById(link.a)?.fieldMotion || findPieceById(link.b)?.fieldMotion);
+        renderRuler(link);
+    }
     for (const ruler of pinnedRulers) {
         if (!ruler.attached) continue;
         for (const point of [ruler.start, ruler.end]) {
@@ -4482,6 +4567,14 @@ function onPointerUp(e) {
             if (previous) document.getElementById('ruler-draft').appendChild(previous.mark);
         }
         if (!cancelled && markerTap && !moved) toggleRangeMarker(getTablePointerPosition(e));
+        document.getElementById('ruler-draft')?.classList.remove('linking', 'link-front', 'link-blocked');
+        if (!cancelled && moved && rulerDrag.toUnit) {
+            // Released on another unit: link the two instead of leaving a ruler.
+            rulerPreview.mark.remove();
+            rulerPreview = previous;
+            if (previous) document.getElementById('ruler-draft').appendChild(previous.mark);
+            addUnitLink(rulerDrag.fromUnit, rulerDrag.toUnit);
+        }
         if (!cancelled && allowTap && !moved) {
             const placed = typeof GuidedPlay !== 'undefined' && GuidedPlay.positionForDeployment(getTablePointerPosition(e));
             if (!placed) {

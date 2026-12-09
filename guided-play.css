@@ -53,6 +53,9 @@
 #gp-overlay .gp-front-line-open { stroke: #b8f0c088; }
 #gp-overlay .gp-front-line-only { stroke: #ffc25acc; }
 #gp-overlay .gp-front-only-edge { stroke: #ffc25a; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 3px #000); }
+#gp-overlay .gp-charge-option { fill: #ffc25a22; stroke: #ffc25a; stroke-width: 2; stroke-dasharray: 6 4; }
+#gp-overlay .gp-charge-option-front { stroke: #ffc25a; stroke-width: 5; stroke-linecap: round; }
+#gp-overlay .gp-charge-option-label { fill: #fff6df; font: 600 13px/1 system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: #000a; stroke-width: 3px; }
 #guided-play .gp-front-only-key::before { content: ''; display: inline-block; width: 14px; height: 4px; margin-right: 6px;
     vertical-align: middle; background: #ffc25a; border-radius: 2px; }
 #gp-overlay .gp-next-charge-lane { fill: #7fcbff26; stroke: #a4ddff; stroke-width: 3; }
@@ -240,3 +243,34 @@
 .guided-board .gp-camp.gp-target-chosen { outline-style: solid; outline-width: 4px; }
 .guided-board .gp-camp.gp-charge-target { box-shadow: 0 0 0 3px #ef8b6a, 0 0 13px #ef8b6a66; }
 .gp-camp.gp-struck { animation: gp-struck 1.4s ease-out; }
+
+/* Game notes (guided-play.js openNotes): the game's turns, the AI's reasons and a note box for each */
+.field-tools #notes-btn[hidden] { display: none; }
+.gp-notes-overlay { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; background: rgba(10, 16, 16, .62); }
+.gp-notes-card { display: flex; flex-direction: column; width: min(760px, 94vw); max-height: 88vh; background: #1f2b2a; color: #e8e4d4; border: 1px solid #66746b; border-radius: 4px; box-shadow: 0 18px 50px rgba(0, 0, 0, .5); font: 14px/1.4 'Segoe UI', sans-serif; }
+.gp-notes-head { padding: 14px 18px 10px; border-bottom: 1px solid #4a5a52; }
+.gp-notes-head h2 { margin: 0 0 4px; color: #e4bf77; font: 600 21px Georgia, serif; }
+.gp-notes-sub { margin: 0 0 10px; color: #c2c6b8; }
+.gp-notes-tools { display: flex; gap: 8px; }
+.gp-notes-tools button, .gp-note-form button, .gp-note-add, .gp-notes-older button { padding: 6px 12px; font: 600 13px 'Segoe UI', sans-serif; }
+.gp-notes-list { overflow-y: auto; padding: 8px 18px 14px; }
+.gp-note-turn { padding: 8px 0; border-bottom: 1px solid #36443f; }
+.gp-note-turn h3 { margin: 0 0 4px; font: 600 14px 'Segoe UI', sans-serif; color: #f1e3bb; }
+.gp-note-ai-turn h3 { color: #e7a98a; }
+.gp-note-lines { margin: 0 0 4px; padding-left: 18px; color: #c9ccbf; font-size: 13px; }
+.gp-note-ai { margin: 2px 0 4px; color: #b9c4c8; font-size: 12.5px; }
+.gp-note-ai summary { cursor: pointer; }
+.gp-note-ai ol { margin: 2px 0; padding-left: 22px; font-family: Consolas, monospace; font-size: 12px; }
+.gp-note-ai p { margin: 2px 0; }
+.gp-note-items { margin: 4px 0; padding-left: 18px; color: #fff1c9; }
+.gp-note-items li { white-space: pre-wrap; }
+.gp-note-form { display: flex; gap: 8px; align-items: flex-end; margin-top: 4px; }
+.gp-note-form[hidden] { display: none; }
+.gp-note-form textarea { flex: 1; min-height: 44px; resize: vertical; padding: 6px; background: #111a19; color: #f3efe0; border: 1px solid #66746b; border-radius: 3px; font: 13.5px 'Segoe UI', sans-serif; }
+.gp-notes-older { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 18px 12px; border-top: 1px solid #4a5a52; color: #c2c6b8; font-size: 13px; }
+.gp-notes-name { display: flex; gap: 8px; align-items: center; margin: 0 0 4px; }
+.gp-notes-name label { color: #e4bf77; font-weight: 600; }
+.gp-notes-name input { width: 16em; padding: 5px 7px; background: #111a19; color: #f3efe0; border: 1px solid #66746b; border-radius: 3px; font: 14px Consolas, monospace; }
+.gp-notes-name button { padding: 5px 12px; font: 600 13px 'Segoe UI', sans-serif; }
+.gp-notes-saved { margin: 0 0 10px; color: #a9c6a0; font-size: 13px; }
+.gp-notes-saved.gp-notes-error { color: #f0a080; }

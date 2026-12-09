@@ -1,0 +1,5695 @@
+{
+ "format": "seize-the-day-log",
+ "version": 1,
+ "id": "gmxfw6ua57po4",
+ "started": "2026-12-09T08:54:46.733Z",
+ "updated": "2026-12-09T09:03:22.773Z",
+ "meta": {
+  "ai": "p2",
+  "aiLevel": "hard",
+  "rules": "v53m",
+  "bidCap": 6,
+  "tileSize": 103.93700787401576,
+  "armySize": 16,
+  "darkPlayer": "p1"
+ },
+ "create": {
+  "units": [
+   {
+    "id": "u_joder2s",
+    "name": "Crossbows",
+    "owner": null,
+    "x": 40,
+    "y": 130.843,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Crossbows",
+     "Speed": "4",
+     "Drill": "0",
+     "Melee": "1",
+     "Ranged": "2*/20",
+     "Def": "3",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_ehfctx8",
+    "name": "Heavy Cavalry",
+    "owner": null,
+    "x": 320.079,
+    "y": 121,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Heavy Cavalry",
+     "Speed": "10",
+     "Drill": "0",
+     "Melee": "7",
+     "Ranged": "-",
+     "Def": "5",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_elk24xf",
+    "name": "Heavy Cavalry",
+    "owner": null,
+    "x": 590.315,
+    "y": 121,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Heavy Cavalry",
+     "Speed": "10",
+     "Drill": "0",
+     "Melee": "7",
+     "Ranged": "-",
+     "Def": "5",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_rjo5g7f",
+    "name": "Spears",
+    "owner": null,
+    "x": 850.709,
+    "y": 130.843,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Spears",
+     "Speed": "6",
+     "Drill": "1",
+     "Melee": "3",
+     "Ranged": "-",
+     "Def": "6",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_r189c69",
+    "name": "Volley Gun",
+    "owner": null,
+    "x": 40,
+    "y": 257.236,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Volley Gun",
+     "Speed": "2",
+     "Drill": "0",
+     "Melee": "1",
+     "Ranged": "4*/12",
+     "Def": "2",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "1"
+    }
+   },
+   {
+    "id": "u_hwn5qiy",
+    "name": "Fanatics",
+    "owner": null,
+    "x": 303.675,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Fanatics",
+     "Speed": "7*",
+     "Drill": "2",
+     "Melee": "5",
+     "Ranged": "-",
+     "Def": "3",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_1a2y494",
+    "name": "Archers",
+    "owner": null,
+    "x": 577.192,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Archers",
+     "Speed": "4*",
+     "Drill": "1",
+     "Melee": "1",
+     "Ranged": "3/18",
+     "Def": "2",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_97qte6y",
+    "name": "Halberds",
+    "owner": null,
+    "x": 850.709,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Halberds",
+     "Speed": "5",
+     "Drill": "1",
+     "Melee": "3*",
+     "Ranged": "-",
+     "Def": "5",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_y636v2c",
+    "name": "Light Cavalry",
+    "owner": null,
+    "x": 40,
+    "y": 393.472,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Light Cavalry",
+     "Speed": "14",
+     "Drill": "3",
+     "Melee": "3",
+     "Ranged": "-",
+     "Def": "3*",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_ha5qsln",
+    "name": "Infantry",
+    "owner": null,
+    "x": 303.675,
+    "y": 403.315,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Infantry",
+     "Speed": "6",
+     "Drill": "2",
+     "Melee": "4",
+     "Ranged": "-",
+     "Def": "5",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "3"
+    }
+   },
+   {
+    "id": "u_jyb0yj1",
+    "name": "War Wagon",
+    "owner": null,
+    "x": 587.034,
+    "y": 393.472,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "War Wagon",
+     "Speed": "5",
+     "Drill": "0",
+     "Melee": "1",
+     "Ranged": "2*/12",
+     "Def": "6",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "1"
+    }
+   },
+   {
+    "id": "u_4b7dcjy",
+    "name": "Spears",
+    "owner": null,
+    "x": 850.709,
+    "y": 403.315,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Spears",
+     "Speed": "6",
+     "Drill": "1",
+     "Melee": "3",
+     "Ranged": "-",
+     "Def": "6",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_lqsahfa",
+    "name": "Light Infantry",
+    "owner": null,
+    "x": 40,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Light Infantry",
+     "Speed": "7*",
+     "Drill": "4",
+     "Melee": "3",
+     "Ranged": "2/6",
+     "Def": "4*",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_vuq355s",
+    "name": "Crossbows",
+    "owner": null,
+    "x": 310.236,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Crossbows",
+     "Speed": "4",
+     "Drill": "0",
+     "Melee": "1",
+     "Ranged": "2*/20",
+     "Def": "3",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_yvliu9p",
+    "name": "Lancers",
+    "owner": null,
+    "x": 590.315,
+    "y": 529.709,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Lancers",
+     "Speed": "11",
+     "Drill": "1",
+     "Melee": "3*",
+     "Ranged": "-",
+     "Def": "3",
+     "Footprint": "P",
+     "Icon": "",
+     "Quantity": "2"
+    }
+   },
+   {
+    "id": "u_ajo8s2o",
+    "name": "Infantry",
+    "owner": null,
+    "x": 850.709,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "stats": {
+     "Unit": "Infantry",
+     "Speed": "6",
+     "Drill": "2",
+     "Melee": "4",
+     "Ranged": "-",
+     "Def": "5",
+     "Footprint": "L",
+     "Icon": "",
+     "Quantity": "3"
+    }
+   }
+  ],
+  "terrain": [],
+  "terrainDeck": [
+   "forest",
+   "swamp",
+   "hills",
+   "forest",
+   "forest",
+   "x",
+   "x",
+   "x",
+   "swamp",
+   "field",
+   "mountain",
+   "swamp",
+   "forest",
+   "field",
+   "hills",
+   "hills"
+  ],
+  "firstPick": "p1",
+  "width": 960,
+  "height": 720,
+  "tileSize": 103.93700787401576,
+  "rules": "v53m",
+  "bidCap": 6,
+  "seed": 2520695549
+ },
+ "initial": {
+  "version": 2,
+  "rng": 2520695549,
+  "seq": 0,
+  "events": [],
+  "width": 960,
+  "height": 720,
+  "tileSize": 103.93700787401576,
+  "units": [
+   {
+    "id": "u_joder2s",
+    "name": "Crossbows",
+    "owner": null,
+    "x": 40,
+    "y": 130.843,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 4,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 1,
+    "meleeAP": false,
+    "shoot": 2,
+    "shootAP": true,
+    "range": 20,
+    "defence": 3,
+    "defenceStar": false
+   },
+   {
+    "id": "u_ehfctx8",
+    "name": "Heavy Cavalry",
+    "owner": null,
+    "x": 320.079,
+    "y": 121,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 10,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 7,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "u_elk24xf",
+    "name": "Heavy Cavalry",
+    "owner": null,
+    "x": 590.315,
+    "y": 121,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 10,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 7,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "u_rjo5g7f",
+    "name": "Spears",
+    "owner": null,
+    "x": 850.709,
+    "y": 130.843,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 6,
+    "defenceStar": false
+   },
+   {
+    "id": "u_r189c69",
+    "name": "Volley Gun",
+    "owner": null,
+    "x": 40,
+    "y": 257.236,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 2,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 1,
+    "meleeAP": false,
+    "shoot": 4,
+    "shootAP": true,
+    "range": 12,
+    "defence": 2,
+    "defenceStar": false
+   },
+   {
+    "id": "u_hwn5qiy",
+    "name": "Fanatics",
+    "owner": null,
+    "x": 303.675,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 7,
+    "paceStar": true,
+    "mobility": 2,
+    "melee": 5,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 3,
+    "defenceStar": false
+   },
+   {
+    "id": "u_1a2y494",
+    "name": "Archers",
+    "owner": null,
+    "x": 577.192,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 4,
+    "paceStar": true,
+    "mobility": 1,
+    "melee": 1,
+    "meleeAP": false,
+    "shoot": 3,
+    "shootAP": false,
+    "range": 18,
+    "defence": 2,
+    "defenceStar": false
+   },
+   {
+    "id": "u_97qte6y",
+    "name": "Halberds",
+    "owner": null,
+    "x": 850.709,
+    "y": 267.079,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 5,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": true,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "u_y636v2c",
+    "name": "Light Cavalry",
+    "owner": null,
+    "x": 40,
+    "y": 393.472,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 14,
+    "paceStar": false,
+    "mobility": 3,
+    "melee": 3,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 3,
+    "defenceStar": true
+   },
+   {
+    "id": "u_ha5qsln",
+    "name": "Infantry",
+    "owner": null,
+    "x": 303.675,
+    "y": 403.315,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 2,
+    "melee": 4,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "u_jyb0yj1",
+    "name": "War Wagon",
+    "owner": null,
+    "x": 587.034,
+    "y": 393.472,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 5,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 1,
+    "meleeAP": false,
+    "shoot": 2,
+    "shootAP": true,
+    "range": 12,
+    "defence": 6,
+    "defenceStar": false
+   },
+   {
+    "id": "u_4b7dcjy",
+    "name": "Spears",
+    "owner": null,
+    "x": 850.709,
+    "y": 403.315,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 6,
+    "defenceStar": false
+   },
+   {
+    "id": "u_lqsahfa",
+    "name": "Light Infantry",
+    "owner": null,
+    "x": 40,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 7,
+    "paceStar": true,
+    "mobility": 4,
+    "melee": 3,
+    "meleeAP": false,
+    "shoot": 2,
+    "shootAP": false,
+    "range": 6,
+    "defence": 4,
+    "defenceStar": true
+   },
+   {
+    "id": "u_vuq355s",
+    "name": "Crossbows",
+    "owner": null,
+    "x": 310.236,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 4,
+    "paceStar": false,
+    "mobility": 0,
+    "melee": 1,
+    "meleeAP": false,
+    "shoot": 2,
+    "shootAP": true,
+    "range": 20,
+    "defence": 3,
+    "defenceStar": false
+   },
+   {
+    "id": "u_yvliu9p",
+    "name": "Lancers",
+    "owner": null,
+    "x": 590.315,
+    "y": 529.709,
+    "w": 49.6063,
+    "h": 69.2913,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 11,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": true,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 3,
+    "defenceStar": false
+   },
+   {
+    "id": "u_ajo8s2o",
+    "name": "Infantry",
+    "owner": null,
+    "x": 850.709,
+    "y": 539.551,
+    "w": 69.2913,
+    "h": 49.6063,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 2,
+    "melee": 4,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   }
+  ],
+  "terrain": [],
+  "terrainDeck": [
+   "forest",
+   "swamp",
+   "hills",
+   "forest",
+   "forest",
+   "x",
+   "x",
+   "x",
+   "swamp",
+   "field",
+   "mountain",
+   "swamp",
+   "forest",
+   "field",
+   "hills",
+   "hills"
+  ],
+  "rules": "v53m",
+  "bidCap": 6,
+  "phase": "draft",
+  "firstPick": "p1",
+  "draft": {
+   "picker": "p1",
+   "step": "pick",
+   "picked": null
+  },
+  "round": 0,
+  "bids": {
+   "p1": null,
+   "p2": null
+  },
+  "master": null,
+  "turnStep": 0,
+  "commands": {
+   "p1": 0,
+   "p2": 0
+  },
+  "activation": null,
+  "starting": {
+   "p1": 0,
+   "p2": 0
+  },
+  "routed": {
+   "p1": 0,
+   "p2": 0
+  },
+  "winner": null,
+  "log": []
+ },
+ "initialCheck": "5e59ca6f",
+ "notes": [],
+ "undone": [
+  {
+   "i": 20,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "8fefc466",
+   "t": "2026-12-09T08:55:56.280Z",
+   "undoneAt": "2026-12-09T08:55:57.152Z"
+  },
+  {
+   "i": 21,
+   "a": {
+    "type": "pivot",
+    "degrees": -90
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Archers pivots anticlockwise 90\u00b0 (1 pivots left)."
+   ],
+   "check": "08e9fe0a",
+   "t": "2026-12-09T08:55:56.280Z",
+   "undoneAt": "2026-12-09T08:55:57.152Z"
+  },
+  {
+   "i": 69,
+   "a": {
+    "type": "pivot",
+    "degrees": -50.68
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry pivots anticlockwise 50.68\u00b0 (2 pivots left)."
+   ],
+   "check": "35fee9c6",
+   "t": "2026-12-09T08:58:51.853Z",
+   "undoneAt": "2026-12-09T08:59:00.020Z"
+  },
+  {
+   "i": 97,
+   "a": {
+    "type": "pivot",
+    "degrees": -90
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry pivots anticlockwise 90\u00b0 (2 pivots left)."
+   ],
+   "check": "2463edde",
+   "t": "2026-12-09T09:00:20.421Z",
+   "undoneAt": "2026-12-09T09:00:26.734Z"
+  },
+  {
+   "i": 94,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "a27dccec",
+   "t": "2026-12-09T09:00:18.558Z",
+   "undoneAt": "2026-12-09T09:00:27.070Z"
+  },
+  {
+   "i": 95,
+   "a": {
+    "type": "activate",
+    "unitId": "u_y636v2c"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "ef218d61",
+   "t": "2026-12-09T09:00:18.558Z",
+   "undoneAt": "2026-12-09T09:00:27.070Z"
+  },
+  {
+   "i": 96,
+   "a": {
+    "type": "move",
+    "inches": 5.612862243568256,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry advances 5.61\u2033 (5.61\u2033 moved)."
+   ],
+   "check": "ba2d3bc5",
+   "t": "2026-12-09T09:00:18.558Z",
+   "undoneAt": "2026-12-09T09:00:27.070Z"
+  },
+  {
+   "i": 121,
+   "a": {
+    "type": "activate",
+    "unitId": "u_elk24xf"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "6f068bc6",
+   "t": "2026-12-09T09:01:11.509Z",
+   "undoneAt": "2026-12-09T09:01:13.498Z"
+  },
+  {
+   "i": 122,
+   "a": {
+    "type": "pivot",
+    "degrees": 24.69
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Heavy Cavalry pivots clockwise 24.69\u00b0 (0 pivots left)."
+   ],
+   "check": "0fa88424",
+   "t": "2026-12-09T09:01:11.509Z",
+   "undoneAt": "2026-12-09T09:01:13.498Z"
+  },
+  {
+   "i": 127,
+   "a": {
+    "type": "move",
+    "inches": 2,
+    "backwards": true
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Archers withdraws 2.00\u2033 (2.00\u2033 moved)."
+   ],
+   "check": "77b2940b",
+   "t": "2026-12-09T09:01:33.775Z",
+   "undoneAt": "2026-12-09T09:01:36.202Z"
+  },
+  {
+   "i": 128,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "9f36ea47",
+   "t": "2026-12-09T09:01:44.365Z",
+   "undoneAt": "2026-12-09T09:01:45.240Z"
+  },
+  {
+   "i": 129,
+   "a": {
+    "type": "pivot",
+    "degrees": -2
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows pivots anticlockwise 2\u00b0 (0 pivots left)."
+   ],
+   "check": "73e33031",
+   "t": "2026-12-09T09:01:44.365Z",
+   "undoneAt": "2026-12-09T09:01:45.240Z"
+  },
+  {
+   "i": 128,
+   "a": {
+    "type": "activate",
+    "unitId": "u_lqsahfa"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "f8e234d7",
+   "t": "2026-12-09T09:01:47.653Z",
+   "undoneAt": "2026-12-09T09:01:49.960Z"
+  },
+  {
+   "i": 129,
+   "a": {
+    "type": "pivot",
+    "degrees": 1
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry pivots clockwise 1\u00b0 (4 pivots left)."
+   ],
+   "check": "b4f22f85",
+   "t": "2026-12-09T09:01:47.653Z",
+   "undoneAt": "2026-12-09T09:01:49.960Z"
+  },
+  {
+   "i": 161,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "bb96e9e1",
+   "t": "2026-12-09T09:02:52.740Z",
+   "undoneAt": "2026-12-09T09:02:55.284Z"
+  },
+  {
+   "i": 162,
+   "a": {
+    "type": "pivot",
+    "degrees": -9.74
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows pivots anticlockwise 9.74\u00b0 (0 pivots left)."
+   ],
+   "check": "bdb78698",
+   "t": "2026-12-09T09:02:52.740Z",
+   "undoneAt": "2026-12-09T09:02:55.284Z"
+  }
+ ],
+ "entries": [
+  {
+   "i": 0,
+   "a": {
+    "type": "autoDraft"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "draft",
+   "round": 0,
+   "turnStep": 0,
+   "lines": [
+    "Player 1 chose Crossbows.",
+    "Player 1 placed forest terrain.",
+    "Player 2 chose Heavy Cavalry.",
+    "Player 2 placed swamp terrain.",
+    "Player 1 chose Heavy Cavalry.",
+    "Player 1 placed hills terrain.",
+    "Player 2 chose Spears.",
+    "Player 2 placed forest terrain.",
+    "Player 1 chose Volley Gun.",
+    "Player 1 placed forest terrain.",
+    "Player 2 chose Fanatics.",
+    "No terrain to place this turn.",
+    "Player 1 chose Archers.",
+    "No terrain to place this turn.",
+    "Player 2 chose Halberds.",
+    "No terrain to place this turn.",
+    "Player 1 chose Light Cavalry.",
+    "Player 1 placed swamp terrain.",
+    "Player 2 chose Infantry.",
+    "Player 2 placed field terrain.",
+    "Player 1 chose War Wagon.",
+    "Player 1 placed mountain terrain.",
+    "Player 2 chose Spears.",
+    "Player 2 placed swamp terrain.",
+    "Player 1 chose Light Infantry.",
+    "Player 1 placed forest terrain.",
+    "Player 2 chose Crossbows.",
+    "Player 2 placed field terrain.",
+    "Player 1 chose Lancers.",
+    "Player 1 placed hills terrain.",
+    "Player 2 chose Infantry.",
+    "Player 2 placed hills terrain.",
+    "Deployment complete. Both players secretly bid for commands.",
+    "Auto-draft completed for both sides."
+   ],
+   "check": "f25de95a",
+   "t": "2026-12-09T08:54:49.062Z"
+  },
+  {
+   "i": 1,
+   "a": {
+    "type": "bid",
+    "player": "p1",
+    "value": 6
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "bidding",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [],
+   "check": "f333bbdc",
+   "t": "2026-12-09T08:55:10.671Z"
+  },
+  {
+   "i": 2,
+   "a": {
+    "type": "bid",
+    "player": "p2",
+    "value": 6
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "bidding",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [
+    "Round 1: bids 6 / 6. Player 2 is Master Tactician."
+   ],
+   "check": "64f4929e",
+   "t": "2026-12-09T08:55:10.671Z",
+   "ai": {
+    "note": "bid 6 from mix 0.00 0.00 0.00 0.24 0.39 0.37 (MT worth 0.21)",
+    "level": "hard"
+   }
+  },
+  {
+   "i": 3,
+   "a": {
+    "type": "activate",
+    "unitId": "u_97qte6y"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [],
+   "check": "65bfab86",
+   "t": "2026-12-09T08:55:12.289Z",
+   "ai": {
+    "note": "advance (-1.14, pass -1.36)",
+    "level": "hard",
+    "top": {
+     "pass": -1.357,
+     "options": [
+      {
+       "value": -1.138,
+       "single": -1.501,
+       "plan": "advance u_97qte6y p-15 m3.0"
+      },
+      {
+       "value": -1.253,
+       "single": -1.498,
+       "plan": "advance u_rjo5g7f m3.0"
+      },
+      {
+       "value": -1.255,
+       "single": -1.462,
+       "plan": "advance u_vuq355s m0.3"
+      },
+      {
+       "value": -1.28,
+       "single": -1.385,
+       "plan": "withdraw u_hwn5qiy m1.6"
+      },
+      {
+       "value": -1.286,
+       "single": -1.5,
+       "plan": "advance u_97qte6y p45 m3.0"
+      },
+      {
+       "value": -1.296,
+       "single": -1.489,
+       "plan": "advance u_hwn5qiy m3.5"
+      },
+      {
+       "value": -1.305,
+       "single": -1.404,
+       "plan": "withdraw u_hwn5qiy m3.3"
+      },
+      {
+       "value": -1.333,
+       "single": -1.483,
+       "plan": "advance u_4b7dcjy m4.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 4,
+   "a": {
+    "type": "pivot",
+    "degrees": -14.784162356349754
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Halberds pivots anticlockwise 14.784162356349754\u00b0 (1 pivots left)."
+   ],
+   "check": "bb04044d",
+   "t": "2026-12-09T08:55:12.842Z"
+  },
+  {
+   "i": 5,
+   "a": {
+    "type": "move",
+    "inches": 3,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Halberds advances 3.00\u2033 (3.00\u2033 moved)."
+   ],
+   "check": "338c1eef",
+   "t": "2026-12-09T08:55:13.147Z"
+  },
+  {
+   "i": 6,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [],
+   "check": "60a72729",
+   "t": "2026-12-09T08:55:13.903Z"
+  },
+  {
+   "i": 7,
+   "a": {
+    "type": "activate",
+    "unitId": "u_hwn5qiy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [],
+   "check": "481483ee",
+   "t": "2026-12-09T08:55:15.590Z",
+   "ai": {
+    "note": "withdraw (-1.06, pass -1.27)",
+    "level": "hard",
+    "top": {
+     "pass": -1.27,
+     "options": [
+      {
+       "value": -1.062,
+       "single": -1.355,
+       "plan": "withdraw u_hwn5qiy m1.6"
+      },
+      {
+       "value": -1.087,
+       "single": -1.375,
+       "plan": "withdraw u_hwn5qiy m3.3"
+      },
+      {
+       "value": -1.138,
+       "single": -1.453,
+       "plan": "advance u_4b7dcjy m4.0"
+      },
+      {
+       "value": -1.138,
+       "single": -1.487,
+       "plan": "advance u_rjo5g7f m1.3"
+      },
+      {
+       "value": -1.183,
+       "single": -1.478,
+       "plan": "advance u_ha5qsln p-18 m2.0"
+      },
+      {
+       "value": -1.215,
+       "single": -1.471,
+       "plan": "advance u_ehfctx8 m2.5"
+      },
+      {
+       "value": -1.281,
+       "single": -1.465,
+       "plan": "advance u_4b7dcjy m3.0"
+      },
+      {
+       "value": -1.283,
+       "single": -1.433,
+       "plan": "advance u_vuq355s m0.3"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 8,
+   "a": {
+    "type": "move",
+    "inches": 1.6348425,
+    "backwards": true
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Fanatics withdraws 1.63\u2033 (1.63\u2033 moved)."
+   ],
+   "check": "b25ce697",
+   "t": "2026-12-09T08:55:16.143Z"
+  },
+  {
+   "i": 9,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [],
+   "check": "d9f14467",
+   "t": "2026-12-09T08:55:16.753Z"
+  },
+  {
+   "i": 10,
+   "a": {
+    "type": "pass"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 passes."
+   ],
+   "check": "73487f70",
+   "t": "2026-12-09T08:55:18.580Z",
+   "ai": {
+    "note": "pass (-1.06 vs -1.05)",
+    "level": "hard",
+    "top": {
+     "pass": -1.062,
+     "options": [
+      {
+       "value": -1.05,
+       "single": -1.355,
+       "plan": "hold u_ajo8s2o "
+      },
+      {
+       "value": -1.09,
+       "single": -1.353,
+       "plan": "advance u_vuq355s m0.2"
+      },
+      {
+       "value": -1.104,
+       "single": -1.339,
+       "plan": "advance u_ha5qsln p-45 m2.0"
+      },
+      {
+       "value": -1.104,
+       "single": -1.339,
+       "plan": "advance+face u_ha5qsln p-45 m2.0 p48"
+      },
+      {
+       "value": -1.104,
+       "single": -1.332,
+       "plan": "advance u_ha5qsln p-18 m2.0"
+      },
+      {
+       "value": -1.104,
+       "single": -1.332,
+       "plan": "advance+face u_ha5qsln p-18 m2.0 p20"
+      },
+      {
+       "value": -1.104,
+       "single": -1.334,
+       "plan": "advance u_ha5qsln p-25 m2.0"
+      },
+      {
+       "value": -1.104,
+       "single": -1.334,
+       "plan": "advance+face u_ha5qsln p-25 m2.0 p27"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 11,
+   "a": {
+    "type": "activate",
+    "unitId": "u_lqsahfa"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "df74a18b",
+   "t": "2026-12-09T08:55:27.598Z"
+  },
+  {
+   "i": 12,
+   "a": {
+    "type": "move",
+    "inches": 5.721348451764396,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry advances 5.72\u2033 (5.72\u2033 moved)."
+   ],
+   "check": "1071ea7d",
+   "t": "2026-12-09T08:55:27.598Z"
+  },
+  {
+   "i": 13,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "4fa9b21f",
+   "t": "2026-12-09T08:55:34.993Z"
+  },
+  {
+   "i": 14,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "4547e3a5",
+   "t": "2026-12-09T08:55:34.993Z"
+  },
+  {
+   "i": 15,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "39456db2",
+   "t": "2026-12-09T08:55:34.993Z"
+  },
+  {
+   "i": 16,
+   "a": {
+    "type": "activate",
+    "unitId": "u_jyb0yj1"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "eb7ca9e9",
+   "t": "2026-12-09T08:55:37.223Z"
+  },
+  {
+   "i": 17,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 War Wagon advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "c21995a7",
+   "t": "2026-12-09T08:55:37.223Z"
+  },
+  {
+   "i": 18,
+   "a": {
+    "type": "activate",
+    "unitId": "u_r189c69"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "b8cef8f8",
+   "t": "2026-12-09T08:55:42.512Z"
+  },
+  {
+   "i": 19,
+   "a": {
+    "type": "move",
+    "inches": 2,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Volley Gun advances 2.00\u2033 (2.00\u2033 moved)."
+   ],
+   "check": "2f94a6a0",
+   "t": "2026-12-09T08:55:42.512Z"
+  },
+  {
+   "i": 20,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "8fefc466",
+   "t": "2026-12-09T08:55:58.807Z"
+  },
+  {
+   "i": 21,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Archers advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "0adfbc1c",
+   "t": "2026-12-09T08:55:58.807Z"
+  },
+  {
+   "i": 22,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "7ce2a85d",
+   "t": "2026-12-09T08:56:07.470Z"
+  },
+  {
+   "i": 23,
+   "a": {
+    "type": "activate",
+    "unitId": "u_elk24xf"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [],
+   "check": "0af9e871",
+   "t": "2026-12-09T08:56:07.470Z"
+  },
+  {
+   "i": 24,
+   "a": {
+    "type": "move",
+    "inches": 10,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Heavy Cavalry advances 10.00\u2033 (10.00\u2033 moved)."
+   ],
+   "check": "a85714e6",
+   "t": "2026-12-09T08:56:07.470Z"
+  },
+  {
+   "i": 25,
+   "a": {
+    "type": "pass",
+    "player": "p1"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 1,
+   "lines": [
+    "Player 1 passes."
+   ],
+   "check": "8b1d0ec3",
+   "t": "2026-12-09T08:56:13.710Z"
+  },
+  {
+   "i": 26,
+   "a": {
+    "type": "activate",
+    "unitId": "u_vuq355s"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "89ddae64",
+   "t": "2026-12-09T08:56:14.899Z",
+   "ai": {
+    "note": "advance+shoot (-0.95, pass -1.41)",
+    "level": "hard",
+    "top": {
+     "pass": -1.412,
+     "options": [
+      {
+       "value": -0.946,
+       "single": -0.944,
+       "plan": "advance+shoot u_vuq355s m0.5 shoot>u_jyb0yj1"
+      },
+      {
+       "value": -0.948,
+       "single": -0.945,
+       "plan": "advance+shoot u_vuq355s m0.7 shoot>u_jyb0yj1"
+      },
+      {
+       "value": -1.056,
+       "single": -1.048,
+       "plan": "advance u_ajo8s2o m4.0"
+      },
+      {
+       "value": -1.056,
+       "single": -1.055,
+       "plan": "advance u_ehfctx8 m5.0"
+      },
+      {
+       "value": -1.056,
+       "single": -1.056,
+       "plan": "advance u_4b7dcjy m4.0"
+      },
+      {
+       "value": -1.056,
+       "single": -1.056,
+       "plan": "advance+face u_4b7dcjy m4.0 p22"
+      },
+      {
+       "value": -1.068,
+       "single": -1.065,
+       "plan": "advance u_4b7dcjy m3.0"
+      },
+      {
+       "value": -1.068,
+       "single": -1.065,
+       "plan": "advance+face u_4b7dcjy m3.0 p20"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 27,
+   "a": {
+    "type": "move",
+    "inches": 0.49073492641634753,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Crossbows advances 0.49\u2033 (0.49\u2033 moved)."
+   ],
+   "check": "24f14c93",
+   "t": "2026-12-09T08:56:15.452Z"
+  },
+  {
+   "i": 28,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_jyb0yj1"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Crossbows shoots War Wagon: 2 dice, needing 3+ (Armour-piercing). Rolled 2 5 \u2192 1 strain."
+   ],
+   "check": "b30969e8",
+   "t": "2026-12-09T08:56:16.071Z"
+  },
+  {
+   "i": 29,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ajo8s2o"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "85aebae9",
+   "t": "2026-12-09T08:56:17.973Z",
+   "ai": {
+    "note": "advance (-1.14, pass -1.23)",
+    "level": "hard",
+    "top": {
+     "pass": -1.23,
+     "options": [
+      {
+       "value": -1.14,
+       "single": -0.981,
+       "plan": "advance u_ajo8s2o m4.0"
+      },
+      {
+       "value": -1.14,
+       "single": -0.989,
+       "plan": "advance u_4b7dcjy m4.0"
+      },
+      {
+       "value": -1.14,
+       "single": -0.989,
+       "plan": "advance+face u_4b7dcjy m4.0 p22"
+      },
+      {
+       "value": -1.14,
+       "single": -0.988,
+       "plan": "advance u_ehfctx8 m5.0"
+      },
+      {
+       "value": -1.152,
+       "single": -0.999,
+       "plan": "advance u_4b7dcjy m3.0"
+      },
+      {
+       "value": -1.152,
+       "single": -0.999,
+       "plan": "advance+face u_4b7dcjy m3.0 p20"
+      },
+      {
+       "value": -1.156,
+       "single": -0.993,
+       "plan": "advance u_ajo8s2o m3.0"
+      },
+      {
+       "value": -1.157,
+       "single": -0.994,
+       "plan": "advance u_ajo8s2o p-7 m3.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 30,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Infantry advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "627838a5",
+   "t": "2026-12-09T08:56:18.528Z"
+  },
+  {
+   "i": 31,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "1f8d97bf",
+   "t": "2026-12-09T08:56:19.437Z"
+  },
+  {
+   "i": 32,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ehfctx8"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "e17ed0ef",
+   "t": "2026-12-09T08:56:20.815Z",
+   "ai": {
+    "note": "advance (-1.14, pass -1.20)",
+    "level": "hard",
+    "top": {
+     "pass": -1.196,
+     "options": [
+      {
+       "value": -1.14,
+       "single": -0.94,
+       "plan": "advance u_ehfctx8 m5.0"
+      },
+      {
+       "value": -1.14,
+       "single": -0.941,
+       "plan": "advance u_4b7dcjy m4.0"
+      },
+      {
+       "value": -1.14,
+       "single": -0.941,
+       "plan": "advance+face u_4b7dcjy m4.0 p22"
+      },
+      {
+       "value": -1.152,
+       "single": -0.951,
+       "plan": "advance u_4b7dcjy m3.0"
+      },
+      {
+       "value": -1.152,
+       "single": -0.951,
+       "plan": "advance+face u_4b7dcjy m3.0 p20"
+      },
+      {
+       "value": -1.164,
+       "single": -0.961,
+       "plan": "advance u_4b7dcjy m2.0"
+      },
+      {
+       "value": -1.164,
+       "single": -0.961,
+       "plan": "advance+face u_4b7dcjy m2.0 p19"
+      },
+      {
+       "value": -1.169,
+       "single": -0.963,
+       "plan": "advance u_ha5qsln p30 m4.5"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 33,
+   "a": {
+    "type": "move",
+    "inches": 5,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Heavy Cavalry advances 5.00\u2033 (5.00\u2033 moved)."
+   ],
+   "check": "e94cd8d7",
+   "t": "2026-12-09T08:56:21.369Z"
+  },
+  {
+   "i": 34,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "ccc23371",
+   "t": "2026-12-09T08:56:22.453Z"
+  },
+  {
+   "i": 35,
+   "a": {
+    "type": "activate",
+    "unitId": "u_4b7dcjy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [],
+   "check": "3bbf65f9",
+   "t": "2026-12-09T08:56:23.545Z",
+   "ai": {
+    "note": "advance (-1.14, pass -1.19)",
+    "level": "hard",
+    "top": {
+     "pass": -1.189,
+     "options": [
+      {
+       "value": -1.14,
+       "single": -1.067,
+       "plan": "advance u_4b7dcjy m4.0"
+      },
+      {
+       "value": -1.14,
+       "single": -1.067,
+       "plan": "advance+face u_4b7dcjy m4.0 p22"
+      },
+      {
+       "value": -1.152,
+       "single": -1.079,
+       "plan": "advance u_4b7dcjy m3.0"
+      },
+      {
+       "value": -1.152,
+       "single": -1.079,
+       "plan": "advance+face u_4b7dcjy m3.0 p20"
+      },
+      {
+       "value": -1.156,
+       "single": -1.082,
+       "plan": "advance u_ha5qsln p90 m6.0"
+      },
+      {
+       "value": -1.156,
+       "single": -1.082,
+       "plan": "advance+face u_ha5qsln p90 m6.0 p-90"
+      },
+      {
+       "value": -1.163,
+       "single": -1.089,
+       "plan": "advance u_ha5qsln p90 m4.5"
+      },
+      {
+       "value": -1.163,
+       "single": -1.089,
+       "plan": "advance+face u_ha5qsln p90 m4.5 p-90"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 36,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Spears advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "b826f27c",
+   "t": "2026-12-09T08:56:24.099Z"
+  },
+  {
+   "i": 37,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 1,
+   "turnStep": 2,
+   "lines": [
+    "Clean up: command markers removed. Bid for the next round."
+   ],
+   "check": "16f90e74",
+   "t": "2026-12-09T08:56:25.020Z"
+  },
+  {
+   "i": 38,
+   "a": {
+    "type": "bid",
+    "player": "p1",
+    "value": 6
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "bidding",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "d8e01e07",
+   "t": "2026-12-09T08:57:40.494Z"
+  },
+  {
+   "i": 39,
+   "a": {
+    "type": "bid",
+    "player": "p2",
+    "value": 5
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "bidding",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Round 2: bids 6 / 5. Player 2 is Master Tactician."
+   ],
+   "check": "1ef4f77d",
+   "t": "2026-12-09T08:57:40.494Z",
+   "ai": {
+    "note": "bid 5 from mix 0.00 0.00 0.00 0.34 0.33 0.34 (MT worth 0.24)",
+    "level": "hard"
+   }
+  },
+  {
+   "i": 40,
+   "a": {
+    "type": "activate",
+    "unitId": "u_hwn5qiy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "f9e97281",
+   "t": "2026-12-09T08:57:43.072Z",
+   "ai": {
+    "note": "advance (0.46, pass 0.35)",
+    "level": "hard",
+    "top": {
+     "pass": 0.352,
+     "options": [
+      {
+       "value": 0.461,
+       "single": -1.124,
+       "plan": "advance u_hwn5qiy p12 m2.5"
+      },
+      {
+       "value": 0.46,
+       "single": -0.911,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 0.408,
+       "single": -1.112,
+       "plan": "advance u_hwn5qiy p12 m3.4"
+      },
+      {
+       "value": 0.367,
+       "single": -1.11,
+       "plan": "advance u_hwn5qiy m3.5"
+      },
+      {
+       "value": 0.333,
+       "single": -1.128,
+       "plan": "advance u_hwn5qiy p45 m3.2"
+      },
+      {
+       "value": 0.326,
+       "single": -1.125,
+       "plan": "advance u_ha5qsln p90 m6.0"
+      },
+      {
+       "value": 0.326,
+       "single": -1.125,
+       "plan": "advance+face u_ha5qsln p90 m6.0 p-90"
+      },
+      {
+       "value": 0.305,
+       "single": -1.142,
+       "plan": "advance u_rjo5g7f p-6 m1.7"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 41,
+   "a": {
+    "type": "pivot",
+    "degrees": 11.891795154217789
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Fanatics pivots clockwise 11.891795154217789\u00b0 (2 pivots left)."
+   ],
+   "check": "92e00f4a",
+   "t": "2026-12-09T08:57:43.627Z"
+  },
+  {
+   "i": 42,
+   "a": {
+    "type": "move",
+    "inches": 2.5463103257320956,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Fanatics advances 2.55\u2033 (2.55\u2033 moved)."
+   ],
+   "check": "e386567d",
+   "t": "2026-12-09T08:57:43.931Z"
+  },
+  {
+   "i": 43,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "f14d14cb",
+   "t": "2026-12-09T08:57:44.620Z"
+  },
+  {
+   "i": 44,
+   "a": {
+    "type": "activate",
+    "unitId": "u_4b7dcjy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "74e48b87",
+   "t": "2026-12-09T08:57:47.803Z",
+   "ai": {
+    "note": "advance (0.74, pass 0.46)",
+    "level": "hard",
+    "top": {
+     "pass": 0.461,
+     "options": [
+      {
+       "value": 0.738,
+       "single": -1.096,
+       "plan": "advance u_4b7dcjy p37 m3.0"
+      },
+      {
+       "value": 0.533,
+       "single": -1.084,
+       "plan": "advance u_4b7dcjy p22 m4.0"
+      },
+      {
+       "value": 0.53,
+       "single": -0.875,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 0.524,
+       "single": -1.094,
+       "plan": "advance u_4b7dcjy p22 m3.0"
+      },
+      {
+       "value": 0.513,
+       "single": -1.086,
+       "plan": "advance u_4b7dcjy p7 m4.0"
+      },
+      {
+       "value": 0.505,
+       "single": -1.095,
+       "plan": "advance u_4b7dcjy p7 m3.0"
+      },
+      {
+       "value": 0.477,
+       "single": -1.091,
+       "plan": "advance u_97qte6y p90 m5.0"
+      },
+      {
+       "value": 0.418,
+       "single": -1.086,
+       "plan": "advance u_4b7dcjy p37 m4.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 45,
+   "a": {
+    "type": "pivot",
+    "degrees": 37.33273478700312
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Spears pivots clockwise 37.33273478700312\u00b0 (1 pivots left)."
+   ],
+   "check": "9c1a479f",
+   "t": "2026-12-09T08:57:48.358Z"
+  },
+  {
+   "i": 46,
+   "a": {
+    "type": "move",
+    "inches": 3,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 \u00b7 Spears advances 3.00\u2033 (3.00\u2033 moved)."
+   ],
+   "check": "e5a6e501",
+   "t": "2026-12-09T08:57:48.661Z"
+  },
+  {
+   "i": 47,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "d65dd77c",
+   "t": "2026-12-09T08:57:49.437Z"
+  },
+  {
+   "i": 48,
+   "a": {
+    "type": "activate",
+    "unitId": "u_vuq355s"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "3c37fb03",
+   "t": "2026-12-09T08:57:52.089Z",
+   "ai": {
+    "note": "shoot (0.88, pass 0.74)",
+    "level": "hard",
+    "top": {
+     "pass": 0.738,
+     "options": [
+      {
+       "value": 0.879,
+       "single": -0.847,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 0.697,
+       "single": -1.069,
+       "plan": "advance+face u_ha5qsln p90 m4.5 p-90"
+      },
+      {
+       "value": 0.527,
+       "single": -1.095,
+       "plan": "advance u_ajo8s2o p90 m1.0"
+      },
+      {
+       "value": 0.524,
+       "single": -1.075,
+       "plan": "advance u_97qte6y p42 m5.0"
+      },
+      {
+       "value": 0.426,
+       "single": -1.061,
+       "plan": "advance u_ha5qsln p90 m6.0"
+      },
+      {
+       "value": 0.426,
+       "single": -1.061,
+       "plan": "advance+face u_ha5qsln p90 m6.0 p-90"
+      },
+      {
+       "value": 0.423,
+       "single": -1.07,
+       "plan": "advance u_rjo5g7f p-6 m2.4"
+      },
+      {
+       "value": 0.419,
+       "single": -1.063,
+       "plan": "advance u_97qte6y p90 m5.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 49,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_jyb0yj1"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Crossbows shoots War Wagon: 2 dice, needing 3+ (Armour-piercing). Rolled 5 1 \u2192 1 strain."
+   ],
+   "check": "8d36e219",
+   "t": "2026-12-09T08:57:52.649Z"
+  },
+  {
+   "i": 50,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [],
+   "check": "272eaa7c",
+   "t": "2026-12-09T08:57:53.802Z"
+  },
+  {
+   "i": 51,
+   "a": {
+    "type": "pass"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 0,
+   "lines": [
+    "Player 2 passes."
+   ],
+   "check": "10acacd3",
+   "t": "2026-12-09T08:57:56.091Z",
+   "ai": {
+    "note": "pass (0.64 vs 0.60)",
+    "level": "hard",
+    "top": {
+     "pass": 0.641,
+     "options": [
+      {
+       "value": 0.599,
+       "single": -0.918,
+       "plan": "advance+face u_ha5qsln p90 m4.5 p-90"
+      },
+      {
+       "value": 0.393,
+       "single": -0.912,
+       "plan": "advance u_97qte6y p90 m5.0"
+      },
+      {
+       "value": 0.392,
+       "single": -0.921,
+       "plan": "advance u_97qte6y p90 m3.8"
+      },
+      {
+       "value": 0.329,
+       "single": -0.91,
+       "plan": "advance u_ha5qsln p90 m6.0"
+      },
+      {
+       "value": 0.329,
+       "single": -0.91,
+       "plan": "advance+face u_ha5qsln p90 m6.0 p-90"
+      },
+      {
+       "value": 0.326,
+       "single": -0.92,
+       "plan": "advance u_rjo5g7f p-6 m2.4"
+      },
+      {
+       "value": 0.32,
+       "single": -0.918,
+       "plan": "advance u_ha5qsln p90 m4.5"
+      },
+      {
+       "value": 0.316,
+       "single": -0.927,
+       "plan": "advance u_ha5qsln p45 m2.7"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 52,
+   "a": {
+    "type": "activate",
+    "unitId": "u_y636v2c"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "c27261a7",
+   "t": "2026-12-09T08:58:08.886Z"
+  },
+  {
+   "i": 53,
+   "a": {
+    "type": "move",
+    "inches": 12.948313509480338,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry advances 12.95\u2033 (12.95\u2033 moved)."
+   ],
+   "check": "fbccef6c",
+   "t": "2026-12-09T08:58:08.887Z"
+  },
+  {
+   "i": 54,
+   "a": {
+    "type": "pivot",
+    "degrees": 42.81
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry pivots clockwise 42.81\u00b0 (2 pivots left)."
+   ],
+   "check": "c0bd59ed",
+   "t": "2026-12-09T08:58:13.183Z"
+  },
+  {
+   "i": 55,
+   "a": {
+    "type": "move",
+    "inches": 1.0516864905196623,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry advances 1.05\u2033 (14.00\u2033 moved)."
+   ],
+   "check": "5ed32219",
+   "t": "2026-12-09T08:58:14.021Z"
+  },
+  {
+   "i": 56,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "ec48477d",
+   "t": "2026-12-09T08:58:21.572Z"
+  },
+  {
+   "i": 57,
+   "a": {
+    "type": "activate",
+    "unitId": "u_yvliu9p"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "30253639",
+   "t": "2026-12-09T08:58:21.572Z"
+  },
+  {
+   "i": 58,
+   "a": {
+    "type": "pivot",
+    "degrees": 41.5
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Lancers pivots clockwise 41.5\u00b0 (1 pivots left)."
+   ],
+   "check": "c10641d7",
+   "t": "2026-12-09T08:58:21.572Z"
+  },
+  {
+   "i": 59,
+   "a": {
+    "type": "move",
+    "inches": 11,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Lancers advances 11.00\u2033 (11.00\u2033 moved)."
+   ],
+   "check": "6f7a843f",
+   "t": "2026-12-09T08:58:22.686Z"
+  },
+  {
+   "i": 60,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "5d36b437",
+   "t": "2026-12-09T08:58:28.253Z"
+  },
+  {
+   "i": 61,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ehfctx8"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [
+    "Archers shoots Heavy Cavalry: 3 dice, needing 5+. Rolled 1 5 4 \u2192 1 strain."
+   ],
+   "check": "d0cc4e09",
+   "t": "2026-12-09T08:58:28.253Z"
+  },
+  {
+   "i": 62,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "b7185168",
+   "t": "2026-12-09T08:58:38.910Z"
+  },
+  {
+   "i": 63,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "1f7fa58d",
+   "t": "2026-12-09T08:58:38.910Z"
+  },
+  {
+   "i": 64,
+   "a": {
+    "type": "move",
+    "inches": 1.0539324471120097,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows advances 1.05\u2033 (1.05\u2033 moved)."
+   ],
+   "check": "5d77a9dd",
+   "t": "2026-12-09T08:58:38.910Z"
+  },
+  {
+   "i": 65,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_vuq355s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [
+    "Crossbows shoots Crossbows: 2 dice, needing 3+. Rolled 2 4 \u2192 1 strain."
+   ],
+   "check": "782d5db3",
+   "t": "2026-12-09T08:58:39.974Z"
+  },
+  {
+   "i": 66,
+   "a": {
+    "type": "activate",
+    "unitId": "u_lqsahfa"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "e16a7a1d",
+   "t": "2026-12-09T08:58:45.270Z"
+  },
+  {
+   "i": 67,
+   "a": {
+    "type": "pivot",
+    "degrees": 51.39
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry pivots clockwise 51.39\u00b0 (4 pivots left)."
+   ],
+   "check": "7922f541",
+   "t": "2026-12-09T08:58:45.270Z"
+  },
+  {
+   "i": 68,
+   "a": {
+    "type": "move",
+    "inches": 7,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry advances 7.00\u2033 (7.00\u2033 moved)."
+   ],
+   "check": "b22689e0",
+   "t": "2026-12-09T08:58:47.941Z"
+  },
+  {
+   "i": 69,
+   "a": {
+    "type": "pivot",
+    "degrees": -52.38
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Infantry pivots anticlockwise 52.38\u00b0 (2 pivots left)."
+   ],
+   "check": "9054ece1",
+   "t": "2026-12-09T08:59:05.662Z"
+  },
+  {
+   "i": 70,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "3fc6eaa7",
+   "t": "2026-12-09T08:59:10.374Z"
+  },
+  {
+   "i": 71,
+   "a": {
+    "type": "activate",
+    "unitId": "u_r189c69"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [],
+   "check": "82f74e2a",
+   "t": "2026-12-09T08:59:10.374Z"
+  },
+  {
+   "i": 72,
+   "a": {
+    "type": "move",
+    "inches": 2,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Volley Gun advances 2.00\u2033 (2.00\u2033 moved)."
+   ],
+   "check": "e8d38167",
+   "t": "2026-12-09T08:59:10.374Z"
+  },
+  {
+   "i": 73,
+   "a": {
+    "type": "pass",
+    "player": "p1"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 1,
+   "lines": [
+    "Player 1 passes."
+   ],
+   "check": "5be5576f",
+   "t": "2026-12-09T08:59:21.966Z"
+  },
+  {
+   "i": 74,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ehfctx8"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [],
+   "check": "f7ceb5d6",
+   "t": "2026-12-09T08:59:23.524Z",
+   "ai": {
+    "note": "advance (0.61, pass -0.54)",
+    "level": "hard",
+    "top": {
+     "pass": -0.537,
+     "options": [
+      {
+       "value": 0.613,
+       "single": 0.149,
+       "plan": "advance u_ehfctx8 m7.5"
+      },
+      {
+       "value": 0.599,
+       "single": -0.543,
+       "plan": "advance u_ajo8s2o p-18 m3.0"
+      },
+      {
+       "value": 0.592,
+       "single": 0.16,
+       "plan": "advance u_ehfctx8 m10.0"
+      },
+      {
+       "value": 0.592,
+       "single": -0.529,
+       "plan": "advance u_ajo8s2o p-18 m4.0"
+      },
+      {
+       "value": 0.592,
+       "single": -0.529,
+       "plan": "advance u_ajo8s2o p-25 m4.0"
+      },
+      {
+       "value": 0.59,
+       "single": -0.518,
+       "plan": "advance u_ajo8s2o p-12 m4.0"
+      },
+      {
+       "value": 0.588,
+       "single": -0.533,
+       "plan": "advance u_ajo8s2o m4.0"
+      },
+      {
+       "value": 0.583,
+       "single": -0.523,
+       "plan": "advance u_ajo8s2o p-40 m4.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 75,
+   "a": {
+    "type": "move",
+    "inches": 7.5,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Heavy Cavalry advances 7.50\u2033 (7.50\u2033 moved)."
+   ],
+   "check": "a6bb50a9",
+   "t": "2026-12-09T08:59:24.079Z"
+  },
+  {
+   "i": 76,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [],
+   "check": "09bf20d6",
+   "t": "2026-12-09T08:59:25.188Z"
+  },
+  {
+   "i": 77,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ajo8s2o"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [],
+   "check": "d1e8f47c",
+   "t": "2026-12-09T08:59:26.535Z",
+   "ai": {
+    "note": "advance (0.62, pass 0.55)",
+    "level": "hard",
+    "top": {
+     "pass": 0.553,
+     "options": [
+      {
+       "value": 0.619,
+       "single": 0.142,
+       "plan": "advance u_ajo8s2o p-18 m3.0"
+      },
+      {
+       "value": 0.619,
+       "single": 0.142,
+       "plan": "advance u_ajo8s2o p-25 m3.0"
+      },
+      {
+       "value": 0.617,
+       "single": 0.139,
+       "plan": "advance u_ajo8s2o m3.0"
+      },
+      {
+       "value": 0.613,
+       "single": 0.159,
+       "plan": "advance u_ajo8s2o p-18 m4.0"
+      },
+      {
+       "value": 0.612,
+       "single": 0.159,
+       "plan": "advance u_ajo8s2o p-25 m4.0"
+      },
+      {
+       "value": 0.61,
+       "single": 0.159,
+       "plan": "advance u_ajo8s2o p-12 m4.0"
+      },
+      {
+       "value": 0.61,
+       "single": 0.139,
+       "plan": "advance+face u_ajo8s2o m3.0 p-24"
+      },
+      {
+       "value": 0.608,
+       "single": 0.154,
+       "plan": "advance u_ajo8s2o m4.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 78,
+   "a": {
+    "type": "pivot",
+    "degrees": -18.46019353126522
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Infantry pivots anticlockwise 18.46019353126522\u00b0 (2 pivots left)."
+   ],
+   "check": "88bae541",
+   "t": "2026-12-09T08:59:27.089Z"
+  },
+  {
+   "i": 79,
+   "a": {
+    "type": "move",
+    "inches": 3,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [
+    "Player 2 \u00b7 Infantry advances 3.00\u2033 (3.00\u2033 moved)."
+   ],
+   "check": "63cf7189",
+   "t": "2026-12-09T08:59:27.395Z"
+  },
+  {
+   "i": 80,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 2,
+   "turnStep": 2,
+   "lines": [
+    "Clean up: command markers removed. Bid for the next round."
+   ],
+   "check": "f0eb0f41",
+   "t": "2026-12-09T08:59:28.155Z"
+  },
+  {
+   "i": 81,
+   "a": {
+    "type": "bid",
+    "player": "p1",
+    "value": 5
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "bidding",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "eff510ab",
+   "t": "2026-12-09T08:59:45.526Z"
+  },
+  {
+   "i": 82,
+   "a": {
+    "type": "bid",
+    "player": "p2",
+    "value": 6
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "bidding",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [
+    "Round 3: bids 5 / 6. Player 1 is Master Tactician."
+   ],
+   "check": "f157ff47",
+   "t": "2026-12-09T08:59:45.526Z",
+   "ai": {
+    "note": "bid 6 from mix 0.00 0.00 0.00 0.00 0.42 0.58 (MT worth 0.24)",
+    "level": "hard"
+   }
+  },
+  {
+   "i": 83,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "c67e3e0f",
+   "t": "2026-12-09T08:59:54.261Z"
+  },
+  {
+   "i": 84,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ajo8s2o"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [
+    "Crossbows shoots Infantry: 2 dice, needing 3+ (Armour-piercing). Rolled 4 2 \u2192 1 strain."
+   ],
+   "check": "4bceac73",
+   "t": "2026-12-09T08:59:54.261Z"
+  },
+  {
+   "i": 85,
+   "a": {
+    "type": "move",
+    "inches": 2.475467842301472,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows advances 2.48\u2033 (2.48\u2033 moved)."
+   ],
+   "check": "3f5b6063",
+   "t": "2026-12-09T08:59:59.630Z"
+  },
+  {
+   "i": 86,
+   "a": {
+    "type": "activate",
+    "unitId": "u_jyb0yj1"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "6c42cf2a",
+   "t": "2026-12-09T09:00:04.101Z"
+  },
+  {
+   "i": 87,
+   "a": {
+    "type": "move",
+    "inches": 3.5796594073370493,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 War Wagon advances 3.58\u2033 (3.58\u2033 moved)."
+   ],
+   "check": "95155ef8",
+   "t": "2026-12-09T09:00:04.101Z"
+  },
+  {
+   "i": 88,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "37afddbc",
+   "t": "2026-12-09T09:00:09.717Z"
+  },
+  {
+   "i": 89,
+   "a": {
+    "type": "activate",
+    "unitId": "u_r189c69"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "d13a58a1",
+   "t": "2026-12-09T09:00:09.717Z"
+  },
+  {
+   "i": 90,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ehfctx8"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [
+    "Volley Gun shoots Heavy Cavalry: 4 dice, needing 3+ (Armour-piercing). Rolled 1 5 5 2 \u2192 2 strain."
+   ],
+   "check": "b9ac83c4",
+   "t": "2026-12-09T09:00:09.717Z"
+  },
+  {
+   "i": 91,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "e3516abb",
+   "t": "2026-12-09T09:00:12.981Z"
+  },
+  {
+   "i": 92,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "49171d26",
+   "t": "2026-12-09T09:00:12.981Z"
+  },
+  {
+   "i": 93,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ehfctx8"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [
+    "Archers shoots Heavy Cavalry: 3 dice, needing 5+. Rolled 5 2 3 \u2192 1 strain."
+   ],
+   "check": "dda05a80",
+   "t": "2026-12-09T09:00:12.981Z"
+  },
+  {
+   "i": 94,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "a27dccec",
+   "t": "2026-12-09T09:00:32.182Z"
+  },
+  {
+   "i": 95,
+   "a": {
+    "type": "activate",
+    "unitId": "u_y636v2c"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "ef218d61",
+   "t": "2026-12-09T09:00:32.182Z"
+  },
+  {
+   "i": 96,
+   "a": {
+    "type": "move",
+    "inches": 5.541361901976422,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry advances 5.54\u2033 (5.54\u2033 moved)."
+   ],
+   "check": "0ea88b60",
+   "t": "2026-12-09T09:00:32.182Z"
+  },
+  {
+   "i": 97,
+   "a": {
+    "type": "pivot",
+    "degrees": -90
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Light Cavalry pivots anticlockwise 90\u00b0 (2 pivots left)."
+   ],
+   "check": "498b7da7",
+   "t": "2026-12-09T09:00:33.542Z"
+  },
+  {
+   "i": 98,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 0,
+   "lines": [],
+   "check": "41faa03a",
+   "t": "2026-12-09T09:00:37.389Z"
+  },
+  {
+   "i": 99,
+   "a": {
+    "type": "activate",
+    "unitId": "u_4b7dcjy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "2036e990",
+   "t": "2026-12-09T09:00:39.891Z",
+   "ai": {
+    "note": "charge (4.41, pass -2.20)",
+    "level": "hard",
+    "top": {
+     "pass": -2.202,
+     "options": [
+      {
+       "value": 4.41,
+       "single": -0.593,
+       "plan": "charge u_4b7dcjy p-81 m2.5 strike>u_y636v2c"
+      },
+      {
+       "value": 4.35,
+       "single": -0.582,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 4.35,
+       "single": -0.582,
+       "plan": "back+shoot u_vuq355s m2.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 4.34,
+       "single": -0.59,
+       "plan": "back+shoot u_vuq355s m1.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 4.321,
+       "single": -0.608,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 4.31,
+       "single": 2.324,
+       "plan": "charge u_ehfctx8 m7.9 strike>u_r189c69"
+      },
+      {
+       "value": 4.295,
+       "single": -0.712,
+       "plan": "advance u_ajo8s2o p8 m6.0"
+      },
+      {
+       "value": 4.295,
+       "single": -0.712,
+       "plan": "advance+face u_ajo8s2o p8 m6.0 p-19"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 100,
+   "a": {
+    "type": "pivot",
+    "degrees": -81.08302474673383
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears pivots anticlockwise 81.08302474673383\u00b0 (1 pivots left)."
+   ],
+   "check": "70d2c497",
+   "t": "2026-12-09T09:00:40.448Z"
+  },
+  {
+   "i": 101,
+   "a": {
+    "type": "move",
+    "inches": 2.4865424696853355,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Spears charges Light Cavalry\u2019s front."
+   ],
+   "check": "8df8f8df",
+   "t": "2026-12-09T09:00:40.758Z"
+  },
+  {
+   "i": 102,
+   "a": {
+    "type": "strike",
+    "targetId": "u_y636v2c"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Spears strikes Light Cavalry: 3 dice, needing 3+. Rolled 5 6 3 \u2192 3 strain."
+   ],
+   "check": "25b5ed90",
+   "t": "2026-12-09T09:00:41.456Z"
+  },
+  {
+   "i": 103,
+   "a": {
+    "type": "activate",
+    "unitId": "u_vuq355s"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "a66423cb",
+   "t": "2026-12-09T09:00:45.264Z",
+   "ai": {
+    "note": "shoot+march (5.10, pass -0.94)",
+    "level": "hard",
+    "top": {
+     "pass": -0.94,
+     "options": [
+      {
+       "value": 5.097,
+       "single": -0.154,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 5.097,
+       "single": -0.154,
+       "plan": "back+shoot u_vuq355s m2.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 5.089,
+       "single": -0.163,
+       "plan": "back+shoot u_vuq355s m1.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 5.074,
+       "single": 2.926,
+       "plan": "charge u_ehfctx8 m7.9 strike>u_r189c69"
+      },
+      {
+       "value": 5.07,
+       "single": -0.18,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 5.052,
+       "single": -0.259,
+       "plan": "advance u_ajo8s2o p8 m6.0"
+      },
+      {
+       "value": 5.052,
+       "single": -0.259,
+       "plan": "advance+face u_ajo8s2o p8 m6.0 p-19"
+      },
+      {
+       "value": 5.039,
+       "single": -0.282,
+       "plan": "advance u_ajo8s2o m4.5"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 104,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_jyb0yj1"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Crossbows shoots War Wagon: 2 dice, needing 3+ (Armour-piercing). Rolled 2 6 \u2192 1 strain."
+   ],
+   "check": "ccc0377f",
+   "t": "2026-12-09T09:00:45.821Z"
+  },
+  {
+   "i": 105,
+   "a": {
+    "type": "move",
+    "inches": 2,
+    "backwards": true
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Crossbows withdraws 2.00\u2033 (2.00\u2033 moved)."
+   ],
+   "check": "ab785c45",
+   "t": "2026-12-09T09:00:46.981Z"
+  },
+  {
+   "i": 106,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ehfctx8"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "f8190e2b",
+   "t": "2026-12-09T09:00:49.501Z",
+   "ai": {
+    "note": "charge (4.96, pass -0.51)",
+    "level": "hard",
+    "top": {
+     "pass": -0.506,
+     "options": [
+      {
+       "value": 4.963,
+       "single": 3.249,
+       "plan": "charge u_ehfctx8 m7.9 strike>u_r189c69"
+      },
+      {
+       "value": 4.948,
+       "single": -0.162,
+       "plan": "advance u_ajo8s2o p8 m6.0"
+      },
+      {
+       "value": 4.948,
+       "single": -0.162,
+       "plan": "advance+face u_ajo8s2o p8 m6.0 p-19"
+      },
+      {
+       "value": 4.938,
+       "single": -0.186,
+       "plan": "advance u_ajo8s2o p8 m4.5"
+      },
+      {
+       "value": 4.938,
+       "single": -0.186,
+       "plan": "advance+face u_ajo8s2o p8 m4.5 p-15"
+      },
+      {
+       "value": 4.935,
+       "single": -0.185,
+       "plan": "advance u_ajo8s2o m4.5"
+      },
+      {
+       "value": 4.901,
+       "single": -0.16,
+       "plan": "advance u_ajo8s2o m6.0"
+      },
+      {
+       "value": 4.886,
+       "single": -0.186,
+       "plan": "advance u_ajo8s2o p-8 m4.5"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 107,
+   "a": {
+    "type": "move",
+    "inches": 7.9,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Heavy Cavalry charges Volley Gun\u2019s front."
+   ],
+   "check": "bf1c0e25",
+   "t": "2026-12-09T09:00:50.059Z"
+  },
+  {
+   "i": 108,
+   "a": {
+    "type": "strike",
+    "targetId": "u_r189c69"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Heavy Cavalry strikes Volley Gun: 7 dice, needing 2+. Rolled 4 4 6 2 2 5 4 \u2192 7 strain.",
+    "Volley Gun routs!"
+   ],
+   "check": "5fb47c26",
+   "t": "2026-12-09T09:00:51.173Z"
+  },
+  {
+   "i": 109,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ajo8s2o"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "c0c5d50c",
+   "t": "2026-12-09T09:00:53.746Z",
+   "ai": {
+    "note": "advance (6.78, pass 5.56)",
+    "level": "hard",
+    "top": {
+     "pass": 5.564,
+     "options": [
+      {
+       "value": 6.78,
+       "single": 5.4,
+       "plan": "advance u_ajo8s2o p8 m6.0"
+      },
+      {
+       "value": 6.78,
+       "single": 5.4,
+       "plan": "advance+face u_ajo8s2o p8 m6.0 p-19"
+      },
+      {
+       "value": 6.767,
+       "single": 5.376,
+       "plan": "advance u_ajo8s2o p8 m4.5"
+      },
+      {
+       "value": 6.766,
+       "single": 5.376,
+       "plan": "advance+face u_ajo8s2o p8 m4.5 p-15"
+      },
+      {
+       "value": 6.728,
+       "single": 5.488,
+       "plan": "advance u_rjo5g7f p-34 m4.0"
+      },
+      {
+       "value": 6.728,
+       "single": 5.402,
+       "plan": "advance u_ajo8s2o m6.0"
+      },
+      {
+       "value": 6.713,
+       "single": 5.394,
+       "plan": "advance u_ajo8s2o p16 m6.0"
+      },
+      {
+       "value": 6.713,
+       "single": 5.394,
+       "plan": "advance+face u_ajo8s2o p16 m6.0 p-36"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 110,
+   "a": {
+    "type": "pivot",
+    "degrees": 8.444806817801009
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry pivots clockwise 8.444806817801009\u00b0 (2 pivots left)."
+   ],
+   "check": "17d02289",
+   "t": "2026-12-09T09:00:54.302Z"
+  },
+  {
+   "i": 111,
+   "a": {
+    "type": "move",
+    "inches": 6,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry advances 6.00\u2033 (6.00\u2033 moved)."
+   ],
+   "check": "94ed92b1",
+   "t": "2026-12-09T09:00:54.609Z"
+  },
+  {
+   "i": 112,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "3426c229",
+   "t": "2026-12-09T09:00:55.739Z"
+  },
+  {
+   "i": 113,
+   "a": {
+    "type": "activate",
+    "unitId": "u_rjo5g7f"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "47c8c7be",
+   "t": "2026-12-09T09:00:57.655Z",
+   "ai": {
+    "note": "advance (6.78, pass 5.94)",
+    "level": "hard",
+    "top": {
+     "pass": 5.938,
+     "options": [
+      {
+       "value": 6.78,
+       "single": 5.605,
+       "plan": "advance u_rjo5g7f p-34 m4.0"
+      },
+      {
+       "value": 6.78,
+       "single": 5.499,
+       "plan": "advance u_hwn5qiy m7.0"
+      },
+      {
+       "value": 6.78,
+       "single": 5.499,
+       "plan": "advance+face u_hwn5qiy m7.0 p-28"
+      },
+      {
+       "value": 6.758,
+       "single": 5.605,
+       "plan": "advance u_rjo5g7f p-45 m4.0"
+      },
+      {
+       "value": 6.719,
+       "single": 5.487,
+       "plan": "advance u_hwn5qiy p-7 m7.0"
+      },
+      {
+       "value": 6.719,
+       "single": 5.487,
+       "plan": "advance+face u_hwn5qiy p-7 m7.0 p-16"
+      },
+      {
+       "value": 6.719,
+       "single": 5.487,
+       "plan": "advance u_hwn5qiy p-16 m7.0"
+      },
+      {
+       "value": 6.715,
+       "single": 5.484,
+       "plan": "advance u_hwn5qiy p-23 m7.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 114,
+   "a": {
+    "type": "pivot",
+    "degrees": -33.67647023424061
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears pivots anticlockwise 33.67647023424061\u00b0 (1 pivots left)."
+   ],
+   "check": "d2960cf8",
+   "t": "2026-12-09T09:00:58.214Z"
+  },
+  {
+   "i": 115,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "fadf1826",
+   "t": "2026-12-09T09:00:58.520Z"
+  },
+  {
+   "i": 116,
+   "a": {
+    "type": "activate",
+    "unitId": "u_hwn5qiy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [],
+   "check": "011f97d6",
+   "t": "2026-12-09T09:01:00.283Z",
+   "ai": {
+    "note": "advance (6.78, pass 6.51)",
+    "level": "hard",
+    "top": {
+     "pass": 6.514,
+     "options": [
+      {
+       "value": 6.78,
+       "single": 5.728,
+       "plan": "advance u_hwn5qiy m7.0"
+      },
+      {
+       "value": 6.78,
+       "single": 5.728,
+       "plan": "advance+face u_hwn5qiy m7.0 p-28"
+      },
+      {
+       "value": 6.719,
+       "single": 5.708,
+       "plan": "advance u_hwn5qiy p-7 m7.0"
+      },
+      {
+       "value": 6.719,
+       "single": 5.708,
+       "plan": "advance+face u_hwn5qiy p-7 m7.0 p-16"
+      },
+      {
+       "value": 6.719,
+       "single": 5.707,
+       "plan": "advance u_hwn5qiy p-16 m7.0"
+      },
+      {
+       "value": 6.715,
+       "single": 5.704,
+       "plan": "advance u_hwn5qiy p-23 m7.0"
+      },
+      {
+       "value": 6.627,
+       "single": 5.702,
+       "plan": "advance u_hwn5qiy p-7 m5.3"
+      },
+      {
+       "value": 6.627,
+       "single": 5.702,
+       "plan": "advance+face u_hwn5qiy p-7 m5.3 p-14"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 117,
+   "a": {
+    "type": "move",
+    "inches": 7,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Fanatics advances 7.00\u2033 (7.00\u2033 moved)."
+   ],
+   "check": "6b37d24e",
+   "t": "2026-12-09T09:01:00.840Z"
+  },
+  {
+   "i": 118,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 3,
+   "turnStep": 1,
+   "lines": [
+    "Clean up: command markers removed. Bid for the next round."
+   ],
+   "check": "8e382bc0",
+   "t": "2026-12-09T09:01:01.957Z"
+  },
+  {
+   "i": 119,
+   "a": {
+    "type": "bid",
+    "player": "p1",
+    "value": 3
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "bidding",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "7ad8a423",
+   "t": "2026-12-09T09:01:07.413Z"
+  },
+  {
+   "i": 120,
+   "a": {
+    "type": "bid",
+    "player": "p2",
+    "value": 6
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "bidding",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [
+    "Round 4: bids 3 / 6. Player 1 is Master Tactician."
+   ],
+   "check": "cf53221b",
+   "t": "2026-12-09T09:01:07.413Z",
+   "ai": {
+    "note": "bid 6 from mix 0.00 0.00 0.00 0.33 0.32 0.34 (MT worth 0.24)",
+    "level": "hard"
+   }
+  },
+  {
+   "i": 121,
+   "a": {
+    "type": "activate",
+    "unitId": "u_yvliu9p"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "dbab1380",
+   "t": "2026-12-09T09:01:17.109Z"
+  },
+  {
+   "i": 122,
+   "a": {
+    "type": "pivot",
+    "degrees": -45.8
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Lancers pivots anticlockwise 45.8\u00b0 (1 pivots left)."
+   ],
+   "check": "a4421730",
+   "t": "2026-12-09T09:01:17.109Z"
+  },
+  {
+   "i": 123,
+   "a": {
+    "type": "move",
+    "inches": 7.663063287761039,
+    "backwards": false
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Lancers charges Spears\u2019s right flank."
+   ],
+   "check": "4beb72c9",
+   "t": "2026-12-09T09:01:18.549Z"
+  },
+  {
+   "i": 124,
+   "a": {
+    "type": "strike",
+    "targetId": "u_4b7dcjy"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [
+    "Lancers strikes Spears: 3 dice, needing 3+ (Armour-piercing), rerolling misses (target Shaken). Rolled 2 1 3, rerolled 6 6 \u2192 3 strain."
+   ],
+   "check": "7c86d5d8",
+   "t": "2026-12-09T09:01:19.772Z"
+  },
+  {
+   "i": 125,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "b7de74b3",
+   "t": "2026-12-09T09:01:32.605Z"
+  },
+  {
+   "i": 126,
+   "a": {
+    "type": "pivot",
+    "degrees": -72.94
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Archers pivots anticlockwise 72.94\u00b0 (1 pivots left)."
+   ],
+   "check": "4ceec456",
+   "t": "2026-12-09T09:01:32.605Z"
+  },
+  {
+   "i": 127,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ehfctx8"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [
+    "Archers shoots Heavy Cavalry: 3 dice, needing 5+. Rolled 2 5 4 \u2192 1 strain."
+   ],
+   "check": "453e9542",
+   "t": "2026-12-09T09:01:38.756Z"
+  },
+  {
+   "i": 128,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "9f36ea47",
+   "t": "2026-12-09T09:01:51.552Z"
+  },
+  {
+   "i": 129,
+   "a": {
+    "type": "move",
+    "inches": 1.4679794633952183,
+    "backwards": true
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Crossbows withdraws 1.47\u2033 (1.47\u2033 moved)."
+   ],
+   "check": "5e3f7f0b",
+   "t": "2026-12-09T09:01:51.552Z"
+  },
+  {
+   "i": 130,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 0,
+   "lines": [],
+   "check": "4226c6cc",
+   "t": "2026-12-09T09:01:57.014Z"
+  },
+  {
+   "i": 131,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ajo8s2o"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "bfe1254e",
+   "t": "2026-12-09T09:01:59.829Z",
+   "ai": {
+    "note": "charge (6.97, pass 2.30)",
+    "level": "hard",
+    "top": {
+     "pass": 2.299,
+     "options": [
+      {
+       "value": 6.974,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-70 m2.5 p57 m0.6 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.942,
+       "single": 5.973,
+       "plan": "charge u_ajo8s2o m1.6 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-40 m0.3 p45 m1.4 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-34 m0.3 p39 m1.3 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-8 m1.0 p13 m0.7 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-27 m0.4 p32 m1.3 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.974,
+       "plan": "charge u_ajo8s2o p-19 m0.4 p24 m1.2 strike>u_lqsahfa"
+      },
+      {
+       "value": 6.941,
+       "single": 5.973,
+       "plan": "charge u_ajo8s2o p-8 m0.5 p11 m1.2 strike>u_lqsahfa"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 132,
+   "a": {
+    "type": "pivot",
+    "degrees": -70.45645887299365
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry pivots anticlockwise 70.45645887299365\u00b0 (2 pivots left)."
+   ],
+   "check": "74a876e0",
+   "t": "2026-12-09T09:02:00.382Z"
+  },
+  {
+   "i": 133,
+   "a": {
+    "type": "move",
+    "inches": 2.5072474249907417,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry advances 2.51\u2033 (2.51\u2033 moved)."
+   ],
+   "check": "68cd7081",
+   "t": "2026-12-09T09:02:00.686Z"
+  },
+  {
+   "i": 134,
+   "a": {
+    "type": "pivot",
+    "degrees": 57.32
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry pivots clockwise 57.32\u00b0 (0 pivots left)."
+   ],
+   "check": "f011da6e",
+   "t": "2026-12-09T09:02:01.372Z"
+  },
+  {
+   "i": 135,
+   "a": {
+    "type": "move",
+    "inches": 0.6214542372341605,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Infantry charges Light Infantry\u2019s front."
+   ],
+   "check": "1d17ab27",
+   "t": "2026-12-09T09:02:01.677Z"
+  },
+  {
+   "i": 136,
+   "a": {
+    "type": "strike",
+    "targetId": "u_lqsahfa"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Infantry strikes Light Infantry: 4 dice, needing 4+. Rolled 3 3 2 6 \u2192 1 strain."
+   ],
+   "check": "8d240598",
+   "t": "2026-12-09T09:02:02.288Z"
+  },
+  {
+   "i": 137,
+   "a": {
+    "type": "activate",
+    "unitId": "u_vuq355s"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "475b14c2",
+   "t": "2026-12-09T09:02:05.323Z",
+   "ai": {
+    "note": "shoot+march (6.80, pass 2.68)",
+    "level": "hard",
+    "top": {
+     "pass": 2.676,
+     "options": [
+      {
+       "value": 6.801,
+       "single": 5.329,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.801,
+       "single": 5.329,
+       "plan": "advance+shoot u_vuq355s m1.1 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.793,
+       "single": 5.323,
+       "plan": "advance+shoot u_vuq355s m1.6 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.787,
+       "single": 5.341,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.787,
+       "single": 5.339,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.781,
+       "single": 5.334,
+       "plan": "back+shoot u_vuq355s m0.9 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.781,
+       "single": 5.334,
+       "plan": "advance+shoot u_vuq355s m0.5 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 6.776,
+       "single": 5.306,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 138,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_jyb0yj1"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Crossbows shoots War Wagon: 2 dice, needing 3+ (Armour-piercing). Rolled 1 5 \u2192 1 strain."
+   ],
+   "check": "9083fe84",
+   "t": "2026-12-09T09:02:05.877Z"
+  },
+  {
+   "i": 139,
+   "a": {
+    "type": "move",
+    "inches": 1.0817891544027258,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Crossbows advances 1.08\u2033 (1.08\u2033 moved)."
+   ],
+   "check": "a04fe5f8",
+   "t": "2026-12-09T09:02:07.031Z"
+  },
+  {
+   "i": 140,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "15243c5e",
+   "t": "2026-12-09T09:02:07.639Z"
+  },
+  {
+   "i": 141,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ha5qsln"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "91344b1d",
+   "t": "2026-12-09T09:02:09.618Z",
+   "ai": {
+    "note": "advance (6.38, pass 3.28)",
+    "level": "hard",
+    "top": {
+     "pass": 3.28,
+     "options": [
+      {
+       "value": 6.378,
+       "single": 5.112,
+       "plan": "advance u_ha5qsln p-90 m4.0"
+      },
+      {
+       "value": 6.378,
+       "single": 5.112,
+       "plan": "advance+face u_ha5qsln p-90 m4.0 p54"
+      },
+      {
+       "value": 6.373,
+       "single": 5.118,
+       "plan": "advance u_ha5qsln p44 m6.0"
+      },
+      {
+       "value": 6.37,
+       "single": 5.101,
+       "plan": "advance u_ha5qsln p-61 m4.0"
+      },
+      {
+       "value": 6.37,
+       "single": 5.101,
+       "plan": "advance+face u_ha5qsln p-61 m4.0 p18"
+      },
+      {
+       "value": 6.364,
+       "single": 5.1,
+       "plan": "advance u_ha5qsln p-90 m3.0"
+      },
+      {
+       "value": 6.364,
+       "single": 5.1,
+       "plan": "advance+face u_ha5qsln p-90 m3.0 p51"
+      },
+      {
+       "value": 6.359,
+       "single": 5.091,
+       "plan": "advance u_ha5qsln p-47 m4.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 142,
+   "a": {
+    "type": "pivot",
+    "degrees": -90
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry pivots anticlockwise 90\u00b0 (2 pivots left)."
+   ],
+   "check": "e26e3846",
+   "t": "2026-12-09T09:02:10.172Z"
+  },
+  {
+   "i": 143,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Infantry advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "ab1d4472",
+   "t": "2026-12-09T09:02:10.475Z"
+  },
+  {
+   "i": 144,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "e8f2e560",
+   "t": "2026-12-09T09:02:11.390Z"
+  },
+  {
+   "i": 145,
+   "a": {
+    "type": "activate",
+    "unitId": "u_rjo5g7f"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "a73dcbfa",
+   "t": "2026-12-09T09:02:13.017Z",
+   "ai": {
+    "note": "advance (6.40, pass 3.34)",
+    "level": "hard",
+    "top": {
+     "pass": 3.336,
+     "options": [
+      {
+       "value": 6.399,
+       "single": 4.877,
+       "plan": "advance u_rjo5g7f p-45 m4.0"
+      },
+      {
+       "value": 6.38,
+       "single": 5.559,
+       "plan": "face u_ehfctx8 p-39"
+      },
+      {
+       "value": 6.378,
+       "single": 5.559,
+       "plan": "face u_ehfctx8 p-54"
+      },
+      {
+       "value": 6.378,
+       "single": 4.941,
+       "plan": "advance u_hwn5qiy m6.7"
+      },
+      {
+       "value": 6.377,
+       "single": 5.559,
+       "plan": "face u_ehfctx8 p-72"
+      },
+      {
+       "value": 6.186,
+       "single": 5.138,
+       "plan": "advance u_97qte6y p-90 m2.0"
+      },
+      {
+       "value": 6.178,
+       "single": 5.132,
+       "plan": "advance u_97qte6y p-90 m1.5"
+      },
+      {
+       "value": 6.171,
+       "single": 5.125,
+       "plan": "advance u_97qte6y p-90 m1.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 146,
+   "a": {
+    "type": "pivot",
+    "degrees": -45
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears pivots anticlockwise 45\u00b0 (1 pivots left)."
+   ],
+   "check": "1fc1a66d",
+   "t": "2026-12-09T09:02:13.572Z"
+  },
+  {
+   "i": 147,
+   "a": {
+    "type": "move",
+    "inches": 4,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears advances 4.00\u2033 (4.00\u2033 moved)."
+   ],
+   "check": "c7d662b3",
+   "t": "2026-12-09T09:02:13.875Z"
+  },
+  {
+   "i": 148,
+   "a": {
+    "type": "activate",
+    "unitId": "u_hwn5qiy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "535bc0cd",
+   "t": "2026-12-09T09:02:15.818Z",
+   "ai": {
+    "note": "advance (6.99, pass 4.12)",
+    "level": "hard",
+    "top": {
+     "pass": 4.121,
+     "options": [
+      {
+       "value": 6.985,
+       "single": 4.958,
+       "plan": "advance u_hwn5qiy m5.0"
+      },
+      {
+       "value": 6.409,
+       "single": 4.945,
+       "plan": "advance u_hwn5qiy p-11 m4.0"
+      },
+      {
+       "value": 6.409,
+       "single": 4.944,
+       "plan": "advance u_hwn5qiy p-19 m4.0"
+      },
+      {
+       "value": 6.409,
+       "single": 4.944,
+       "plan": "advance u_hwn5qiy p-28 m4.1"
+      },
+      {
+       "value": 6.4,
+       "single": 5.601,
+       "plan": "face u_ehfctx8 p-39"
+      },
+      {
+       "value": 6.399,
+       "single": 4.939,
+       "plan": "advance u_97qte6y p-90 m5.0"
+      },
+      {
+       "value": 6.399,
+       "single": 5.601,
+       "plan": "face u_ehfctx8 p-54"
+      },
+      {
+       "value": 6.399,
+       "single": 4.983,
+       "plan": "advance u_hwn5qiy m6.7"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 149,
+   "a": {
+    "type": "move",
+    "inches": 5.023081768549114,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Fanatics advances 5.02\u2033 (5.02\u2033 moved)."
+   ],
+   "check": "7967904d",
+   "t": "2026-12-09T09:02:16.373Z"
+  },
+  {
+   "i": 150,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "991d3795",
+   "t": "2026-12-09T09:02:17.439Z"
+  },
+  {
+   "i": 151,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ehfctx8"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [],
+   "check": "090e2732",
+   "t": "2026-12-09T09:02:18.650Z",
+   "ai": {
+    "note": "face (6.99, pass 4.60)",
+    "level": "hard",
+    "top": {
+     "pass": 4.596,
+     "options": [
+      {
+       "value": 6.987,
+       "single": 5.731,
+       "plan": "face u_ehfctx8 p-39"
+      },
+      {
+       "value": 6.985,
+       "single": 5.731,
+       "plan": "face u_ehfctx8 p-54"
+      },
+      {
+       "value": 6.983,
+       "single": 5.731,
+       "plan": "face u_ehfctx8 p-72"
+      },
+      {
+       "value": 4.757,
+       "single": 5.031,
+       "plan": "advance u_ehfctx8 m2.4"
+      },
+      {
+       "value": 4.754,
+       "single": 5.027,
+       "plan": "advance u_ehfctx8 m4.9"
+      },
+      {
+       "value": 4.746,
+       "single": 5.016,
+       "plan": "advance u_97qte6y p-15 m1.3"
+      },
+      {
+       "value": 4.726,
+       "single": 5.094,
+       "plan": "face u_ehfctx8 p81"
+      },
+      {
+       "value": 4.726,
+       "single": 5.094,
+       "plan": "face u_ehfctx8 p90"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 152,
+   "a": {
+    "type": "pivot",
+    "degrees": -39.16061145717288
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 4,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Heavy Cavalry pivots anticlockwise 39.16061145717288\u00b0 (0 pivots left).",
+    "Clean up: command markers removed. Bid for the next round."
+   ],
+   "check": "12f4a790",
+   "t": "2026-12-09T09:02:19.204Z"
+  },
+  {
+   "i": 153,
+   "a": {
+    "type": "bid",
+    "player": "p1",
+    "value": 3
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "bidding",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "161c0454",
+   "t": "2026-12-09T09:02:26.236Z"
+  },
+  {
+   "i": 154,
+   "a": {
+    "type": "bid",
+    "player": "p2",
+    "value": 5
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "bidding",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [
+    "Round 5: bids 3 / 5. Player 1 is Master Tactician."
+   ],
+   "check": "1d4dbd60",
+   "t": "2026-12-09T09:02:26.236Z",
+   "ai": {
+    "note": "bid 5 from mix 0.00 0.00 0.00 0.00 0.54 0.46 (MT worth 0.30)",
+    "level": "hard"
+   }
+  },
+  {
+   "i": 155,
+   "a": {
+    "type": "activate",
+    "unitId": "u_1a2y494"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "d94e5ecd",
+   "t": "2026-12-09T09:02:31.412Z"
+  },
+  {
+   "i": 156,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_ehfctx8"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [
+    "Archers shoots Heavy Cavalry: 3 dice, needing 5+. Rolled 6 2 2 \u2192 1 strain."
+   ],
+   "check": "a041064e",
+   "t": "2026-12-09T09:02:31.412Z"
+  },
+  {
+   "i": 157,
+   "a": {
+    "type": "move",
+    "inches": 2,
+    "backwards": true
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "review": {
+    "reviewRoundEnd": true,
+    "reviewTurnEnd": true
+   },
+   "lines": [
+    "Player 1 \u00b7 Archers withdraws 2.00\u2033 (2.00\u2033 moved)."
+   ],
+   "check": "dcfb8195",
+   "t": "2026-12-09T09:02:33.837Z"
+  },
+  {
+   "i": 158,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "cfddf134",
+   "t": "2026-12-09T09:02:38.317Z"
+  },
+  {
+   "i": 159,
+   "a": {
+    "type": "activate",
+    "unitId": "u_yvliu9p"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "5463bbcb",
+   "t": "2026-12-09T09:02:38.317Z"
+  },
+  {
+   "i": 160,
+   "a": {
+    "type": "strike",
+    "targetId": "u_4b7dcjy"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [
+    "Lancers strikes Spears: 3 dice, needing 3+ (Armour-piercing), rerolling misses (target Shaken). Rolled 6 2 2, rerolled 3 6 \u2192 3 strain."
+   ],
+   "check": "8da697df",
+   "t": "2026-12-09T09:02:38.317Z"
+  },
+  {
+   "i": 161,
+   "a": {
+    "type": "activate",
+    "unitId": "u_joder2s"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "bb96e9e1",
+   "t": "2026-12-09T09:02:57.235Z"
+  },
+  {
+   "i": 162,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_hwn5qiy"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [
+    "Crossbows shoots Fanatics: 2 dice, needing 3+. Rolled 3 5 \u2192 2 strain."
+   ],
+   "check": "a02015d1",
+   "t": "2026-12-09T09:02:57.235Z"
+  },
+  {
+   "i": 163,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p1",
+   "actor": "human",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 0,
+   "lines": [],
+   "check": "4517ebd5",
+   "t": "2026-12-09T09:03:03.997Z"
+  },
+  {
+   "i": 164,
+   "a": {
+    "type": "activate",
+    "unitId": "u_vuq355s"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "ee2d12f0",
+   "t": "2026-12-09T09:03:06.524Z",
+   "ai": {
+    "note": "back+shoot (165.75, pass 2.25)",
+    "level": "hard",
+    "top": {
+     "pass": 2.25,
+     "options": [
+      {
+       "value": 165.745,
+       "single": 3.56,
+       "plan": "back+shoot u_vuq355s m1.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.744,
+       "single": 3.549,
+       "plan": "shoot u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.741,
+       "single": 3.555,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.741,
+       "single": 3.555,
+       "plan": "back+shoot u_vuq355s m2.0 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.741,
+       "single": 3.546,
+       "plan": "advance+shoot u_vuq355s m0.3 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.737,
+       "single": 3.542,
+       "plan": "shoot+march u_vuq355s  shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.737,
+       "single": 3.542,
+       "plan": "advance+shoot u_vuq355s m0.5 shoot>u_jyb0yj1"
+      },
+      {
+       "value": 165.731,
+       "single": 3.533,
+       "plan": "advance+shoot u_vuq355s m0.8 shoot>u_jyb0yj1"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 165,
+   "a": {
+    "type": "move",
+    "inches": 1,
+    "backwards": true
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Crossbows withdraws 1.00\u2033 (1.00\u2033 moved)."
+   ],
+   "check": "7c5c1f75",
+   "t": "2026-12-09T09:03:07.078Z"
+  },
+  {
+   "i": 166,
+   "a": {
+    "type": "shoot",
+    "targetId": "u_jyb0yj1"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Crossbows shoots War Wagon: 2 dice, needing 3+ (Armour-piercing). Rolled 3 2 \u2192 1 strain."
+   ],
+   "check": "c43dbd26",
+   "t": "2026-12-09T09:03:07.690Z"
+  },
+  {
+   "i": 167,
+   "a": {
+    "type": "activate",
+    "unitId": "u_4b7dcjy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "a379d7c0",
+   "t": "2026-12-09T09:03:10.730Z",
+   "ai": {
+    "note": "hold (126.19, pass 3.72)",
+    "level": "hard",
+    "top": {
+     "pass": 3.72,
+     "options": [
+      {
+       "value": 126.193,
+       "single": 3.253,
+       "plan": "hold u_4b7dcjy "
+      },
+      {
+       "value": 105.771,
+       "single": 5.069,
+       "plan": "strike u_ajo8s2o  strike>u_lqsahfa"
+      },
+      {
+       "value": 71.412,
+       "single": 4.254,
+       "plan": "charge u_hwn5qiy p-18 m1.9 strike>u_lqsahfa"
+      },
+      {
+       "value": 55.97,
+       "single": 5.652,
+       "plan": "charge u_rjo5g7f p45 m2.7 strike>u_y636v2c"
+      },
+      {
+       "value": 55.97,
+       "single": 5.649,
+       "plan": "charge u_rjo5g7f m0.5 p70 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 55.969,
+       "single": 5.645,
+       "plan": "charge u_rjo5g7f p59 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 55.966,
+       "single": 5.65,
+       "plan": "charge u_rjo5g7f m1.1 p75 m1.8 strike>u_y636v2c"
+      },
+      {
+       "value": 30.645,
+       "single": 6.117,
+       "plan": "charge u_ehfctx8 m4.1 strike>u_1a2y494"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 168,
+   "a": {
+    "type": "endActivation"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "bb782150",
+   "t": "2026-12-09T09:03:11.284Z"
+  },
+  {
+   "i": 169,
+   "a": {
+    "type": "activate",
+    "unitId": "u_ehfctx8"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "a83000c8",
+   "t": "2026-12-09T09:03:13.306Z",
+   "ai": {
+    "note": "charge (98.77, pass 3.72)",
+    "level": "hard",
+    "top": {
+     "pass": 3.72,
+     "options": [
+      {
+       "value": 98.766,
+       "single": 6.117,
+       "plan": "charge u_ehfctx8 m4.1 strike>u_1a2y494"
+      },
+      {
+       "value": 97.375,
+       "single": 4.74,
+       "plan": "charge u_rjo5g7f m0.5 p70 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 97.374,
+       "single": 4.741,
+       "plan": "charge u_rjo5g7f m1.1 p75 m1.8 strike>u_y636v2c"
+      },
+      {
+       "value": 97.372,
+       "single": 4.743,
+       "plan": "charge u_rjo5g7f p45 m2.7 strike>u_y636v2c"
+      },
+      {
+       "value": 97.369,
+       "single": 4.737,
+       "plan": "charge u_rjo5g7f p59 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 50.186,
+       "single": 3.976,
+       "plan": "charge u_hwn5qiy p-18 m1.9 strike>u_lqsahfa"
+      },
+      {
+       "value": 16.752,
+       "single": 4.784,
+       "plan": "strike u_ajo8s2o  strike>u_lqsahfa"
+      },
+      {
+       "value": 14.937,
+       "single": 3.036,
+       "plan": "advance u_97qte6y p-90 m5.0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 170,
+   "a": {
+    "type": "move",
+    "inches": 4.1080766984060535,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Heavy Cavalry charges Archers\u2019s front."
+   ],
+   "check": "724a4a85",
+   "t": "2026-12-09T09:03:13.860Z"
+  },
+  {
+   "i": 171,
+   "a": {
+    "type": "strike",
+    "targetId": "u_1a2y494"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Heavy Cavalry strikes Archers: 7 dice, needing 2+. Rolled 1 1 2 2 6 2 3 \u2192 5 strain."
+   ],
+   "check": "04f6fc74",
+   "t": "2026-12-09T09:03:14.789Z"
+  },
+  {
+   "i": 172,
+   "a": {
+    "type": "activate",
+    "unitId": "u_rjo5g7f"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "358a8e74",
+   "t": "2026-12-09T09:03:17.308Z",
+   "ai": {
+    "note": "charge (96.30, pass 7.69)",
+    "level": "hard",
+    "top": {
+     "pass": 7.691,
+     "options": [
+      {
+       "value": 96.298,
+       "single": 7.079,
+       "plan": "charge u_rjo5g7f m0.5 p70 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 96.297,
+       "single": 7.08,
+       "plan": "charge u_rjo5g7f m1.1 p75 m1.8 strike>u_y636v2c"
+      },
+      {
+       "value": 96.295,
+       "single": 7.083,
+       "plan": "charge u_rjo5g7f p45 m2.7 strike>u_y636v2c"
+      },
+      {
+       "value": 96.292,
+       "single": 7.076,
+       "plan": "charge u_rjo5g7f p59 m1.9 strike>u_y636v2c"
+      },
+      {
+       "value": 49.528,
+       "single": 6.182,
+       "plan": "charge u_hwn5qiy p-18 m1.9 strike>u_lqsahfa"
+      },
+      {
+       "value": 15.862,
+       "single": 6.289,
+       "plan": "strike u_ajo8s2o  strike>u_lqsahfa"
+      },
+      {
+       "value": 14.045,
+       "single": 5.188,
+       "plan": "advance u_97qte6y p-90 m5.0"
+      },
+      {
+       "value": 14.035,
+       "single": 5.173,
+       "plan": "advance u_97qte6y p-90 m3.8"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 173,
+   "a": {
+    "type": "move",
+    "inches": 0.5411324019859393,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears advances 0.54\u2033 (0.54\u2033 moved)."
+   ],
+   "check": "5c2f40e8",
+   "t": "2026-12-09T09:03:17.862Z"
+  },
+  {
+   "i": 174,
+   "a": {
+    "type": "pivot",
+    "degrees": 70.09
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Spears pivots clockwise 70.09\u00b0 (0 pivots left)."
+   ],
+   "check": "19ee0cc4",
+   "t": "2026-12-09T09:03:18.473Z"
+  },
+  {
+   "i": 175,
+   "a": {
+    "type": "move",
+    "inches": 1.8970205808702758,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Spears charges Light Cavalry\u2019s front."
+   ],
+   "check": "4cec4bb7",
+   "t": "2026-12-09T09:03:18.778Z"
+  },
+  {
+   "i": 176,
+   "a": {
+    "type": "strike",
+    "targetId": "u_y636v2c"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Spears strikes Light Cavalry: 3 dice, needing 3+. Rolled 6 4 1 \u2192 2 strain."
+   ],
+   "check": "8e23db88",
+   "t": "2026-12-09T09:03:19.389Z"
+  },
+  {
+   "i": 177,
+   "a": {
+    "type": "activate",
+    "unitId": "u_hwn5qiy"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [],
+   "check": "72273b96",
+   "t": "2026-12-09T09:03:21.302Z",
+   "ai": {
+    "note": "charge (109.24, pass 14.11)",
+    "level": "hard",
+    "top": {
+     "pass": 14.106,
+     "options": [
+      {
+       "value": 109.24,
+       "single": 7.943,
+       "plan": "charge u_hwn5qiy p-18 m1.9 strike>u_lqsahfa"
+      },
+      {
+       "value": 31.609,
+       "single": 7.84,
+       "plan": "strike u_ajo8s2o  strike>u_lqsahfa"
+      },
+      {
+       "value": 14.157,
+       "single": 7.324,
+       "plan": "advance u_97qte6y p-90 m5.0"
+      },
+      {
+       "value": 14.147,
+       "single": 7.308,
+       "plan": "advance u_97qte6y p-90 m3.8"
+      },
+      {
+       "value": 14.135,
+       "single": 7.29,
+       "plan": "advance u_97qte6y p-90 m2.5"
+      },
+      {
+       "value": 14.129,
+       "single": 7.276,
+       "plan": "advance u_ha5qsln m1.6"
+      },
+      {
+       "value": 14.125,
+       "single": 7.275,
+       "plan": "advance u_hwn5qiy p-18 m1.1"
+      },
+      {
+       "value": 14.124,
+       "single": 7.28,
+       "plan": "advance u_ha5qsln p-45 m3.4"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "i": 178,
+   "a": {
+    "type": "pivot",
+    "degrees": -17.764777565257873
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Player 2 \u00b7 Fanatics pivots anticlockwise 17.764777565257873\u00b0 (2 pivots left)."
+   ],
+   "check": "738227c5",
+   "t": "2026-12-09T09:03:21.859Z"
+  },
+  {
+   "i": 179,
+   "a": {
+    "type": "move",
+    "inches": 1.8995790894846922,
+    "backwards": false
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Fanatics charges Light Infantry\u2019s front."
+   ],
+   "check": "5eafc693",
+   "t": "2026-12-09T09:03:22.162Z"
+  },
+  {
+   "i": 180,
+   "a": {
+    "type": "strike",
+    "targetId": "u_lqsahfa"
+   },
+   "by": "p2",
+   "actor": "ai",
+   "phase": "command",
+   "round": 5,
+   "turnStep": 1,
+   "lines": [
+    "Fanatics strikes Light Infantry: 5 dice, needing 4+. Rolled 3 5 5 5 3 \u2192 3 strain.",
+    "Clean up: command markers removed. Bid for the next round."
+   ],
+   "check": "3518d289",
+   "t": "2026-12-09T09:03:22.773Z"
+  }
+ ],
+ "name": "2026-12-09-a",
+ "savedAs": "2026-12-09-a"
+}

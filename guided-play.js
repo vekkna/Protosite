@@ -7,6 +7,8 @@ const GuidedPlay = (() => {
     const E = SeizeEngine, PX = E.PX;
     let game = null, darkPlayer = null, message = '', privateBids = {}, revealSent = false;
     let chargeFacesShown = 0;
+    // V5.3 Placed Charge: a corner charge touching two legal edges waits here for the player to pick one.
+    let pendingCharge = null;
     let pendingTarget = null, shownSeq = null, dragCtx = null, rotCtx = null, tokenSig = '', deckSig = '';
     let aiPlayer = null, aiLevel = 'normal', aiRun = 0, aiBusy = false, aiWorker = null, aiNote = '';
     // A game in progress keeps the rules it was created with (they live in its state).
@@ -19,6 +21,10 @@ const GuidedPlay = (() => {
         v5: 'V5.2. March: forwards up to Pace or back up to half, with Mobility pivots at any point (one more if it doesn’t move), touching nothing. A unit may March and Shoot in one activation, in either order, finishing one before starting the other (no extra pivot then). Charge: the line from your front to the target’s centre picks the one edge you may charge; march in, hinge flush, slide to the edge’s centre and strike (on a flank, misses are rerolled once). No Reform. Engaged units only Strike, or Withdraw if they are the Master Tactician’s and touch one enemy: face it, then march back as far as possible. Hills slow units entering them.',
         v53: 'V5.3 (experimental). As V5.2, except: a Charge just ends its move where it first touches the target, at whatever angle, with no lining up, sliding or pivoting afterwards; and a Withdraw is simply a March out of contact, any way you like (moves and pivots as usual, touching nothing new). Only the Master Tactician’s units can March away like this; any other engaged unit can only Strike. Terrain (2026-12-03): any attack on a Shaken unit rerolls misses (no flank reroll).',
         v55: 'V5.5 (experimental). As V5.3, except: each player bids with a hand of bid cards 1–5, playing one face down and discarding it once revealed; at the end of a round in which you bid your 1, all your discards return to your hand. And a side loses when it is down to 4 units.',
+        v53s: 'V5.3 Straight Charge (experimental). As V5.3, except the Charge. At the start, draw one line from the centre of the charger’s front edge to the target’s centre. It may cross nothing but the target: no other unit, no impassable terrain, and not the charger itself (so nothing behind its front can be charged). Measured up to the target, it must be no longer than Pace (4″ if it crosses slowing terrain); you never measure again. If it meets the target’s front, only the front may be charged; otherwise any edge. Then pivot once at most (not at all with Mobility 0) and move straight forwards into contact with an allowed edge, however far that is. If you would hit anything else first, you can’t charge that unit. A unit that has already moved can’t charge.',
+        v53h: 'V5.3 Placed Charge (experimental). As V5.3, except the Charge. Legal edges as in V5.3: if the line from the centre of your unit’s front edge to the target’s centre crosses the target’s front, only the front; otherwise any edge. The charge must end its move touching a legal edge, or one of its corners; it may touch other parts of the target as well. Then place your unit flush against that edge, with the two points that first touched as close together as possible (if it touched more than one legal edge, or a corner of one, you choose which). If there’s no room to do that, or only corner-to-corner contact is possible, the charge is not allowed.',
+        v53n: 'V5.3 No-Pivot Charge (experimental). As V5.3, except the Charge, and there is no Withdraw: an engaged unit can only Strike. A charging unit can’t pivot at all, not even before it starts to move: it moves straight forwards from where it stands, up to its Pace, into contact with its target. It may meet any edge of the target, wherever it started. If it ends touching more than one enemy, its free strike is against either. A unit that has pivoted this activation can’t charge.',
+        v53m: 'V5.3 Multi-Edge (experimental). As V5.3, except flanks. A unit is Shaken while enemy fronts touch two or more of its edges. Ignore any enemy that another friendly front is touching. An enemy touching only your corner counts as touching whichever of that corner’s edges you prefer. A Charge is an ordinary forward March that ends touching an enemy, on any edge, with no target declared; its free Strike can be against any enemy it touches. Slowing terrain slows a unit that enters it, not one that starts its activation in it.',
         v54: 'V5.4 (experimental). As V5.3, plus knockback: a unit that takes strain from shooting is driven that many inches directly away from the shooter, keeping its facing, and stops before it would hit another unit, impassable terrain or the battlefield’s edge.',
         v53c: 'V5.3 Camps (experimental). V5.3 where you win by destroying the enemy camp. Each camp is a card (Defence 4*, Loose Formation) centred against the back edge of its deployment zone. Units can’t touch a camp except by charging it; it can be charged, shot (always needing 6s) and struck, and at 7 strain it is destroyed and its side loses at once.',
         v4: 'V3 without Reform, Rally, the 5-strain limit or hill slowing. No bonus dice for 6s; a Pace asterisk does nothing. A pivot may not touch another unit or impassable terrain; a unit that doesn’t move may pivot once more. If the line from a charger’s front to the target’s centre crosses the target’s front edge, it can only charge that front. Range is measured to the centre of a target edge. A unit touching an enemy’s front can’t Manoeuvre unless it is the Master Tactician’s and moves backwards. Strike any touching enemy, but a unit is Shaken, and can’t strike, while an enemy’s front touches its flank (unless another of its side’s units touches that enemy).'
@@ -30,6 +36,9 @@ const GuidedPlay = (() => {
         if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('[data-rules-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.rulesChoice === rulesChoice)));
         const description = typeof document !== 'undefined' && document.getElementById('rules-description');
         if (description) description.textContent = rulesDescriptions[rulesChoice];
+        // The home page's rulebook link: V5.3, or the No-Pivot copy when that variant is chosen (game.html?options).
+        const book = typeof document !== 'undefined' && document.querySelector ? document.querySelector('.setup-rules .rules-link') : null;
+        if (book) { book.href = rulesChoice === 'v53n' ? 'rulebook/index-v5.3n.html' : 'rulebook/index-v5.3.html'; book.textContent = rulesChoice === 'v53n' ? 'Rulebook (V5.3 No-Pivot)' : 'Rulebook (V5.3)'; }
     }
     // Number of units in the draft pool for new games: 16 (the standard game since the rules doc of 2026-11-27) or 12 for a
     // shorter one, remembered like the rules choice. New key: the old one held 12 for everyone, as it was the default.
@@ -50,6 +59,14 @@ const GuidedPlay = (() => {
         if (typeof document !== 'undefined' && document.querySelectorAll) document.querySelectorAll('[data-bid-cap-choice]').forEach(b => b.setAttribute('aria-pressed', String(normalizeBidCap(b.dataset.bidCapChoice) === bidCapChoice)));
     }
     const reformGame = () => game && E.reformRules(game);
+    // ---------- game record (game-record.js) ----------
+    // Every engine action of a local game (against the AI or on a shared screen) is logged with the state it started from,
+    // so tools/replay.js can rebuild any position. The player's notes are kept beside the actions they refer to.
+    // One record per game in localStorage (the newest REC_KEEP are kept); the Notes dialog downloads it as JSON.
+    const R = typeof GameRecord !== 'undefined' ? GameRecord : null;
+    const REC_PREFIX = 'seize-the-day-record:', REC_INDEX = 'seize-the-day-records', REC_KEEP = 8;
+    let rec = null, recCreate = null, aiBidInfo = null;
+    const recording = () => Boolean(R) && !onlineTable();
     let aiAction = '', chosenOrder = null;
     const previewsByState = new WeakMap();
     let bidChoices = {};
@@ -73,7 +90,9 @@ const GuidedPlay = (() => {
             angle: parseFloat(el.dataset.angle) || 0, strain: Number(el.dataset.wounds) || 0, stats: getUnitStats(el).stats || {}
         }));
         const terrain = terrainEls().map(el => ({ id: getPieceId(el), type: el.dataset.subType, x: parseFloat(el.style.left), y: parseFloat(el.style.top), w: parseFloat(el.style.width) }));
-        const s = E.createGame({ units, terrain, terrainDeck, firstPick: biddingState.firstDraftPick || 'p1', width: tableWidthPx, height: tableHeightPx, tileSize: terrainDiameterPx, rules: rulesChoice, bidCap: bidCapChoice });
+        const create = { units, terrain, terrainDeck: [...terrainDeck], firstPick: biddingState.firstDraftPick || 'p1', width: tableWidthPx, height: tableHeightPx, tileSize: terrainDiameterPx, rules: rulesChoice, bidCap: bidCapChoice, seed: Math.floor(Math.random() * 2 ** 32) };
+        const s = E.createGame(create);
+        recCreate = create;
         if (s.phase === 'draft') {
             const done = { p1: army2(s, 'p1'), p2: army2(s, 'p2') };
             if (done.p1 !== done.p2) s.draft.picker = done.p1 > done.p2 ? 'p2' : 'p1';
@@ -87,12 +106,14 @@ const GuidedPlay = (() => {
         if (!built.units.length) return built;   // board not created yet; don't cache
         game = built; darkPlayer = darkPlayer || (Math.random() < 0.5 ? 'p1' : 'p2');
         if (shownSeq === null) shownSeq = game.seq;
+        if (recording()) startRecord(game, recCreate);
         return game;
     }
-    function reset() { aiRun += 1; aiBusy = false; aiAction = ''; chosenOrder = null; game = null; darkPlayer = null; privateBids = {}; bidChoices = {}; revealSent = false; message = ''; endDismissed = false; document.getElementById('gp-end-screen')?.remove(); pendingTarget = null; shownSeq = 0; tokenSig = ''; deckSig = ''; }
+    function reset() { aiRun += 1; aiBusy = false; aiAction = ''; chosenOrder = null; game = null; darkPlayer = null; privateBids = {}; bidChoices = {}; revealSent = false; message = ''; endDismissed = false; document.getElementById('gp-end-screen')?.remove(); pendingTarget = null; pendingCharge = null; shownSeq = 0; tokenSig = ''; deckSig = ''; rec = null; aiBidInfo = null; closeNotes(); }
     function snapshot() {
         const g = ensure();
-        return JSON.parse(JSON.stringify({ version: 2, game: g, darkPlayer, ai: aiPlayer, aiLevel, stage: g.phase === 'draft' ? g.draft.step : g.phase, drafting: g.phase === 'draft' }));
+        return JSON.parse(JSON.stringify({ version: 2, game: g, darkPlayer, ai: aiPlayer, aiLevel, stage: g.phase === 'draft' ? g.draft.step : g.phase, drafting: g.phase === 'draft',
+            recId: rec?.id || null, recLen: rec ? rec.entries.length : 0 }));
     }
     function restore(saved, pieces) {
         bidChoices = {};
@@ -113,9 +134,10 @@ const GuidedPlay = (() => {
             }
             aiPlayer = saved.ai || null; aiLevel = saved.aiLevel || aiLevel; aiRun += 1; aiBusy = false;
             if (shownSeq === null || game.seq < shownSeq) shownSeq = game.seq;
-        } else game = null;
+            restoreRecord(saved);
+        } else { game = null; rec = null; }
         if (!game || game.phase !== 'bidding') { privateBids = {}; revealSent = false; }
-        pendingTarget = null; message = '';
+        pendingTarget = null; pendingCharge = null; message = '';
     }
 
     // ---------- applying actions ----------
@@ -129,12 +151,14 @@ const GuidedPlay = (() => {
     function act(actions, options = {}) {
         ensure();
         try {
-            const steps = [].concat(actions);
+            const steps = [].concat(actions), done = [];
             let next = game;
             for (const a of steps) {
                 const review = !options.opponent && (a.type === 'move' || a.type === 'pivot'
                     || (a.type === 'endActivation' && options.reviewHandoff));
+                const prev = next;
                 next = E.apply(next, a, { reviewRoundEnd: review, reviewTurnEnd: review });
+                done.push({ prev, a, next, review: { reviewRoundEnd: review, reviewTurnEnd: review } });
             }
             const drafting = game.phase === 'draft';
             const committed = next.phase !== game.phase || next.rng !== game.rng || options.opponent
@@ -143,7 +167,11 @@ const GuidedPlay = (() => {
             const reviewingLastOrder = (next.awaitingRoundEnd || next.awaitingTurnEnd) && steps.length === 1 && steps[0].type === 'endActivation';
             if (committed) undoStack.length = 0;
             else if (steps.length && !reviewingLastOrder && (drafting || !onlineTable() || (connected() && game.phase === 'command'))) pushUndo();
-            game = next; message = ''; pendingTarget = null; chosenOrder = null;
+            game = next; message = ''; pendingTarget = null; pendingCharge = null; chosenOrder = null;
+            if (rec) {
+                done.forEach((d, i) => R.record(rec, d.prev, d.a, d.next, E, { actor: options.opponent && aiPlayer ? 'ai' : 'human', ai: i === 0 ? options.ai : undefined, review: d.review }));
+                saveRecord();
+            }
             if (steps[0]?.type === 'autoDraft') {
                 aiRun += 1;
                 aiBusy = false;
@@ -249,10 +277,15 @@ const GuidedPlay = (() => {
     }
     function beginRound(bids, suppressBroadcast = false) {
         try {
-            let next = E.apply(game, { type: 'bid', player: 'p1', value: bids.p1 });
-            next = E.apply(next, { type: 'bid', player: 'p2', value: bids.p2 });
+            const b1 = { type: 'bid', player: 'p1', value: bids.p1 }, b2 = { type: 'bid', player: 'p2', value: bids.p2 };
+            const start = game, mid = E.apply(game, b1), next = E.apply(mid, b2);
             undoStack.length = 0;
-            game = next; privateBids = {}; bidChoices = {}; revealSent = false; message = '';
+            game = next;
+            if (rec) {
+                const by = p => (p === aiPlayer ? { actor: 'ai', ai: aiBidInfo || undefined } : { actor: 'human' });
+                R.record(rec, start, b1, mid, E, by('p1')); R.record(rec, mid, b2, next, E, by('p2'));
+                aiBidInfo = null; saveRecord();
+            } privateBids = {}; bidChoices = {}; revealSent = false; message = '';
             for (const p of ['p1', 'p2']) biddingState[p] = { value: bids[p], ready: true };
             saveGame(suppressBroadcast);
         } catch (e) { note(e.message); }
@@ -307,21 +340,245 @@ const GuidedPlay = (() => {
             const choice = await askAI(game);
             if (run !== aiRun || !aiToMove()) return;
             aiNote = choice.note || '';
+            let reasons = { note: aiNote, level: aiLevel, ...(choice.top ? { top: choice.top } : {}) };
             for (const a of choice.actions) {
                 if (run !== aiRun || game.phase === 'finished') break;
-                if (a.type === 'bid') { privateBids[aiPlayer] = a.value; biddingState[aiPlayer] = { value: a.value, ready: true }; if (biddingState[other(aiPlayer)].ready) reveal(); else saveGame(true); break; }
+                if (a.type === 'bid') { aiBidInfo = reasons; privateBids[aiPlayer] = a.value; biddingState[aiPlayer] = { value: a.value, ready: true }; if (biddingState[other(aiPlayer)].ready) reveal(); else saveGame(true); break; }
                 if (a.type === 'endActivation' && !game.activation) continue;
                 aiAction = BattleUX.actionText(game, a); render();
                 await pause(a.type === 'activate' ? 200 : 150);
                 if (run !== aiRun) break;
                 const movesPiece = ['move', 'pivot', 'deploy'].includes(a.type);
                 const piece = movesPiece ? findEl(a.unitId || game.activation?.unitId || game.draft?.picked) : null;
-                if (!act(a, { opponent: true })) break;
+                if (!act(a, { opponent: true, ai: reasons || undefined })) break;
+                reasons = null;   // the AI's reasons go with the first action of its choice
                 if (movesPiece) await piece?.fieldMotion?.finished;
                 await pause(movesPiece ? 150 : a.type === 'shoot' || a.type === 'strike' ? 1000 : 400);
             }
         } finally { if (run === aiRun) { aiBusy = false; aiAction = ''; render(); } }
     }
+    // ---------- game record: storage, notes, download ----------
+    function startRecord(state, create) {
+        rec = R.start(state, { create, meta: { ai: aiPlayer, aiLevel, rules: state.rules, bidCap: state.bidCap || 0, tileSize: state.tileSize,
+            armySize: state.units.filter(u => !u.camp).length, darkPlayer } });
+        rec.name = defaultGameName();
+        saveRecord();
+    }
+    // Game names (2026-12-07): each game gets a short name, by default the date and a letter (2026-12-07-a, -b ...),
+    // which the player can change in the Notes dialog. Run from tools/serve.py, every save also writes the log to
+    // logs/<name>.json in the project, so a game can be found by its name (node tools/replay.js <name>).
+    const NAME_OK = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
+    function defaultGameName() {
+        const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const used = new Set(recordIndex().map(x => x.name));
+        for (let i = 0; ; i++) {
+            const tag = i < 26 ? String.fromCharCode(97 + i) : `${String.fromCharCode(97 + Math.floor(i / 26) - 1)}${String.fromCharCode(97 + i % 26)}`;
+            if (!used.has(`${day}-${tag}`)) return `${day}-${tag}`;
+        }
+    }
+    const gameName = r => r.name || r.id;
+    // Saving to the project: 'unknown' until the first try, 'on' when the server takes logs, 'off' when it doesn't
+    // (a plain static server or the published site: use Download log there).
+    let projectLogs = 'unknown', projectTimer = null, projectBusy = false, projectAgain = false, projectError = '';
+    const localServer = () => typeof location !== 'undefined' && /^https?:$/.test(location.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+    function queueProjectSave() {
+        if (!rec || projectLogs === 'off' || !localServer() || typeof fetch !== 'function') return;
+        clearTimeout(projectTimer);
+        projectTimer = setTimeout(saveToProject, 300);
+    }
+    async function saveToProject() {
+        if (projectBusy) { projectAgain = true; return; }
+        const r = rec; if (!r) return;
+        projectBusy = true; projectAgain = false;
+        const name = gameName(r), replaces = r.savedAs && r.savedAs !== name ? `?replaces=${encodeURIComponent(r.savedAs)}` : '';
+        try {
+            const res = await fetch(`/api/logs/${encodeURIComponent(name)}${replaces}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(r) });
+            if (res.ok) {
+                projectLogs = 'on'; projectError = '';
+                if (r.savedAs !== name) { r.savedAs = name; saveRecord(); }
+            } else if (res.status === 409 || res.status === 400) {
+                projectLogs = 'on'; projectError = (await res.json().catch(() => ({}))).error || `Couldn’t save as “${name}”.`;
+            } else projectLogs = 'off';
+        } catch (e) { projectLogs = 'off'; }
+        projectBusy = false;
+        refreshNameStatus();
+        if (projectAgain) saveToProject();
+    }
+    /** Rename the current game. Returns an error message, or '' when renamed. */
+    function renameGame(name) {
+        name = String(name || '').trim();
+        if (!rec) return 'No game is being recorded.';
+        if (!NAME_OK.test(name)) return 'Use letters, digits, - and _ only (up to 64), starting with a letter or digit.';
+        if (recordIndex().some(x => x.id !== rec.id && x.name === name)) return `“${name}” is already the name of another game in this browser.`;
+        rec.name = name; projectError = '';
+        saveRecord();
+        return '';
+    }
+    function refreshNameStatus() {
+        const status = typeof document !== 'undefined' && document.getElementById?.('gp-notes-saved');
+        if (!status || !rec) return;
+        status.textContent = projectError ? projectError
+            : projectLogs === 'on' ? `Saved in the project as logs/${rec.savedAs || gameName(rec)}.json after every move.`
+            : projectLogs === 'off' ? 'Not saved in the project: start the game with Start Seize the Day.bat (tools/serve.py) for that. Download log still works.'
+            : 'Saving to the project…';
+        status.classList.toggle('gp-notes-error', Boolean(projectError));
+    }
+    function loadRecord(id) {
+        try { const r = JSON.parse(localStorage.getItem(REC_PREFIX + id)); return r && r.format === R.FORMAT ? r : null; } catch (e) { return null; }
+    }
+    function recordIndex() { try { return JSON.parse(localStorage.getItem(REC_INDEX) || '[]'); } catch (e) { return []; } }
+    function saveRecord() {
+        if (!rec) return;
+        const text = JSON.stringify(rec);
+        let index = recordIndex().filter(x => x.id !== rec.id);
+        index.unshift({ id: rec.id, started: rec.started, updated: rec.updated, ai: rec.meta.ai, aiLevel: rec.meta.aiLevel, rules: rec.meta.rules,
+            actions: rec.entries.length, round: game?.round, phase: game?.phase, name: rec.name });
+        for (;;) {
+            try {
+                for (const old of index.splice(REC_KEEP)) localStorage.removeItem(REC_PREFIX + old.id);
+                localStorage.setItem(REC_PREFIX + rec.id, text);
+                localStorage.setItem(REC_INDEX, JSON.stringify(index));
+                break;
+            } catch (e) {
+                // Storage full: drop the oldest other record and try again; with none left the record stays in memory only.
+                if (index.length <= 1) break;
+                localStorage.removeItem(REC_PREFIX + index.pop().id);
+            }
+        }
+        queueProjectSave();
+    }
+    /** After a load or an Undo: pick up this game's record and drop actions that were taken back. */
+    function restoreRecord(saved) {
+        if (!recording() || !game) { rec = null; return; }
+        if (saved.recId && rec?.id !== saved.recId) rec = loadRecord(saved.recId);
+        if (!saved.recId) rec = null;
+        if (rec) {
+            R.truncate(rec, saved.recLen ?? rec.entries.length);
+            const last = rec.entries.length ? rec.entries[rec.entries.length - 1].check : rec.initialCheck;
+            if (last !== R.checksum(game)) rec = null;   // not the game this record describes: start again from here
+        }
+        if (rec) { if (!rec.name) rec.name = defaultGameName(); saveRecord(); }
+        else startRecord(game, null);   // a game saved before recording began (or whose record was lost) is logged from here on
+    }
+    function addNote(index, text) {
+        if (!rec || !R.addNote(rec, index, text)) return false;
+        saveRecord();
+        return true;
+    }
+    const recordFileName = r => (r.name ? `${r.name}.json` : `seize-the-day-${r.started.slice(0, 16).replace(/[:T]/g, '-')}-${r.id}.json`);
+    function downloadRecord(r = rec) {
+        if (!r) return;
+        const out = { ...r, exported: new Date().toISOString() };
+        if (r === rec && game) out.result = { phase: game.phase, round: game.round, winner: game.winner, routed: game.routed, check: R.checksum(game) };
+        const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+        const a = document.createElement('a'); a.href = url; a.download = recordFileName(r);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+    const WINDOWS = ['first', 'middle', 'final'];
+    function turnTitle(t) {
+        const side = t.by ? (aiPlayer ? (t.by === aiPlayer ? 'Enemy (AI)' : 'You') : label(t.by)) : '';
+        const first = t.entries[0].a, u = id => rec.initial.units.find(x => x.id === id)?.name || id;
+        if (t.phase === 'draft') return `Deployment · ${side} · ${first.type === 'autoDraft' ? 'auto-draft' : first.unitId ? u(first.unitId) : first.type}`;
+        if (t.phase === 'bidding') return `Round ${t.round} · bids`;
+        const what = first.type === 'pass' ? 'pass' : first.unitId ? u(first.unitId) : first.type;
+        return `Round ${t.round} · ${WINDOWS[t.turnStep] || ''} window · ${side} · ${what}`;
+    }
+    let notesKeydown = null;
+    function closeNotes() {
+        if (typeof document === 'undefined' || !document.getElementById) return;
+        document.getElementById('gp-notes')?.remove();
+        if (notesKeydown) { window.removeEventListener('keydown', notesKeydown, true); notesKeydown = null; }
+    }
+    /** The Notes dialog: every turn of the game so far, the AI's reasons for its own, and a note box for each. */
+    function openNotes(scroll) {
+        if (!rec) return;
+        closeNotes();
+        const el = (tag, text, cls, parent) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; parent?.appendChild(e); return e; };
+        const box = el('div', undefined, 'gp-notes-overlay'); box.id = 'gp-notes';
+        box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'gp-notes-title');
+        box.onclick = e => { if (e.target === box) closeNotes(); };
+        const card = el('div', undefined, 'gp-notes-card', box);
+        const head = el('header', undefined, 'gp-notes-head', card);
+        el('h2', 'Game notes', '', head).id = 'gp-notes-title';
+        el('p', 'Write what you think of a turn, yours or the AI’s. Notes are saved with this game’s log of every move. Tell Claude the game’s name to have it look at the game.', 'gp-notes-sub', head);
+        const naming = el('form', undefined, 'gp-notes-name', head);
+        const nameLabel = el('label', 'Game name', '', naming); nameLabel.htmlFor = 'gp-notes-name-input';
+        const nameInput = el('input', undefined, '', naming);
+        Object.assign(nameInput, { id: 'gp-notes-name-input', value: gameName(rec), maxLength: 64, spellcheck: false, autocomplete: 'off' });
+        const renameBtn = el('button', 'Rename', 'btn-grey', naming); renameBtn.type = 'submit';
+        const saved = el('p', '', 'gp-notes-saved', head); saved.id = 'gp-notes-saved'; saved.setAttribute('role', 'status');
+        naming.onsubmit = e => {
+            e.preventDefault();
+            const error = renameGame(nameInput.value);
+            if (error) { saved.textContent = error; saved.classList.add('gp-notes-error'); }
+            else { nameInput.value = gameName(rec); refreshNameStatus(); }
+        };
+        const tools = el('div', undefined, 'gp-notes-tools', head);
+        const btn = (text, cls, fn, parent = tools) => { const b = el('button', text, cls, parent); b.type = 'button'; b.onclick = fn; return b; };
+        btn('Download log', 'btn-blue', () => downloadRecord());
+        btn('Close', 'btn-grey', closeNotes);
+        const list = el('div', undefined, 'gp-notes-list', card);
+        const noteList = (notes, parent) => { if (notes?.length) { const ol = el('ul', undefined, 'gp-note-items', parent); notes.forEach(n => el('li', n.text, '', ol)); } };
+        const noteForm = (index, open, parent, label) => {
+            const form = el('form', undefined, 'gp-note-form', parent);
+            const area = el('textarea', undefined, '', form); area.rows = 2; area.placeholder = label; area.setAttribute('aria-label', label);
+            const save = el('button', 'Save note', 'btn-blue', form); save.type = 'submit';
+            form.hidden = !open;
+            form.onsubmit = e => { e.preventDefault(); if (addNote(index, area.value)) openNotes(list.scrollTop); };
+            return { form, area };
+        };
+        // The AI names units by id: show their names (ids are kept in the downloaded log).
+        const names = rec.initial.units.filter(u => u.name).map(u => [u.id, u.name]).sort((a, b) => b[0].length - a[0].length);
+        const named = text => names.reduce((t, [id, name]) => t.replaceAll(id, name), String(text));
+        const general = el('section', undefined, 'gp-note-turn gp-note-general', list);
+        el('h3', 'The whole game', '', general);
+        noteList(rec.notes, general);
+        noteForm(-1, true, general, 'A note about the whole game');
+        const turns = R.turns(rec);
+        let focus = null;
+        turns.forEach((t, k) => {
+            const sec = el('section', undefined, `gp-note-turn ${t.actor === 'ai' ? 'gp-note-ai-turn' : ''}`, list);
+            el('h3', turnTitle(t), '', sec);
+            const lines = t.entries.flatMap(e => e.lines || []);
+            if (lines.length) { const ul = el('ul', undefined, 'gp-note-lines', sec); lines.forEach(l => el('li', aiPlayer ? l.replaceAll(label(aiPlayer), 'Enemy').replaceAll(label(other(aiPlayer)), 'You') : l, '', ul)); }
+            for (const e of t.entries) if (e.ai) {
+                const d = el('details', undefined, 'gp-note-ai', sec);
+                el('summary', `AI: ${named(e.ai.note)}`, '', d);
+                if (e.ai.top) {
+                    el('p', `Pass scored ${e.ai.top.pass}. Best options:`, '', d);
+                    const ol = el('ol', undefined, '', d);
+                    e.ai.top.options.forEach(o => el('li', `${o.value.toFixed(3)} · ${named(o.plan)}`, '', ol));
+                }
+            }
+            noteList(t.entries.flatMap(e => e.notes || []), sec);
+            const latest = k === turns.length - 1;
+            const { form, area } = noteForm(t.first, latest, sec, `Note on this turn (${turnTitle(t)})`);
+            if (!latest) btn('Add note', 'btn-grey gp-note-add', ev => { form.hidden = false; ev.target.remove(); area.focus(); }, sec);
+            if (latest) focus = area;
+        });
+        notesKeydown = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNotes(); } };
+        window.addEventListener('keydown', notesKeydown, true);
+        const older = recordIndex().filter(x => x.id !== rec.id);
+        if (older.length) {
+            const foot = el('footer', undefined, 'gp-notes-older', card);
+            el('span', 'Earlier games: ', '', foot);
+            for (const x of older) {
+                const r = loadRecord(x.id); if (!r) continue;
+                btn(`${x.name || x.started.slice(0, 16).replace('T', ' ')} · round ${x.round ?? '?'}`, 'btn-grey', () => downloadRecord(r), foot).title = 'Download this game’s log';
+            }
+        }
+        document.body.appendChild(box);
+        refreshNameStatus();
+        if (projectLogs === 'unknown') queueProjectSave();
+        list.scrollTop = typeof scroll === 'number' ? scroll : list.scrollHeight;
+        if (typeof scroll !== 'number') setTimeout(() => focus?.focus({ preventScroll: true }), 30);
+    }
+    function renderRecordTools() {
+        const b = typeof document !== 'undefined' && document.getElementById?.('notes-btn');
+        if (b) { b.hidden = !rec; b.onclick = () => (document.getElementById('gp-notes') ? closeNotes() : openNotes()); }
+    }
+
     function setAI(player, level) { aiPlayer = player || null; aiAction = ''; if (level) aiLevel = level; aiRun += 1; aiBusy = false; if (game) saveGame(true); }
 
     // ---------- command phase: buttons ----------
@@ -416,6 +673,8 @@ const GuidedPlay = (() => {
         let d = requested;
         d = Math.max(-c.back.max * PX, Math.min(c.fwd.max * PX, d));
         if (d > 0 && c.fwd.max * PX - d < snap) d = c.fwd.max * PX;
+        // V5.3 Straight Charge: past the March's limit, only the whole charge is possible.
+        if (d > 0 && c.fwd.chargeBeyond !== undefined && d > c.fwd.chargeBeyond * PX + snap) d = c.fwd.max * PX;
         if (d < 0 && c.back.max * PX + d < snap) d = -c.back.max * PX;
         const crossing = E.crossingAt(limit.crossings, Math.abs(d) / PX);
         if (crossing) d = Math.sign(d) * crossing.from * PX;
@@ -448,10 +707,37 @@ const GuidedPlay = (() => {
         if (!dragCtx || el.dataset.unitId !== dragCtx.id) return false;
         const c = dragCtx; dragCtx = null;
         const inches = Math.abs(c.d) / PX, backwards = c.d < 0, lim = backwards ? c.back : c.fwd;
-        const atLimit = inches >= lim.max - 1e-6;
+        const atLimit = inches >= lim.max - 1e-6 || (lim.chargeBeyond !== undefined && inches > lim.chargeBeyond + 0.011);
         if (cancelled || !inches || (inches <= 0.01 && !(lim.charge && atLimit))) render();
+        else if (!backwards && atLimit && askChargeEdge(c.id, lim)) render();
         else unitAction(c.id, { type: 'move', inches: atLimit ? lim.max : inches, backwards });
         return true;
+    }
+    /** V5.3 Placed Charge: if this charge touches more than one legal edge (or a corner of one), ask which (true if asked). */
+    function askChargeEdge(id, lim) {
+        if (!(lim.charge?.options?.length > 1)) return false;
+        pendingCharge = { id, inches: lim.max, target: lim.charge.targets[0], options: lim.charge.options };
+        message = '';
+        return true;
+    }
+    function chooseChargeEdge(edge) {
+        const c = pendingCharge; pendingCharge = null;
+        if (c) unitAction(c.id, { type: 'move', inches: c.inches, backwards: false, chargeEdge: edge });
+    }
+    /** The places a pending corner charge could end, outlined and named on the battlefield. */
+    function drawChargeChoice(svg) {
+        if (!pendingCharge) return;
+        const u = unit(pendingCharge.id), group = liveOverlay('gp-charge-choice', svg), G = E.geometry;
+        if (!u) return;
+        for (const c of pendingCharge.options) {
+            const at = { ...u, ...c.pose }, centre = G.centre(at);
+            drawPoly(group, G.rect(at), 'gp-charge-option');
+            svgMark(group, 'line', { x1: G.rect(at)[0].x, y1: G.rect(at)[0].y, x2: G.rect(at)[1].x, y2: G.rect(at)[1].y, class: 'gp-charge-option-front' });
+            const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            label.setAttribute('x', centre.x.toFixed(1)); label.setAttribute('y', centre.y.toFixed(1)); label.setAttribute('class', 'gp-charge-option-label');
+            label.textContent = E.EDGE_NAMES[c.edge];
+            group.appendChild(label);
+        }
     }
     function constrainRotation(el, startAngle, nextAngle) {
         if (!rotCtx || el.dataset.unitId !== rotCtx.id) return nextAngle;
@@ -890,7 +1176,7 @@ const GuidedPlay = (() => {
         const [fa, fb] = G.rect(from), o = { x: (fa.x + fb.x) / 2, y: (fa.y + fb.y) / 2 };
         let frontOnly = 0;
         for (const v of game.units) {
-            if (!v.owner || v.routed || v.owner === from.owner) continue;
+            if (!v.owner || v.routed || v.owner === from.owner || E.multiEdge(game) || E.noPivotCharge(game)) continue;   // V5.3 Multi-Edge, No-Pivot Charge: no front-only charges
             const vc = G.centre(v);
             if (Math.hypot(vc.x - c.x, vc.y - c.y) > reach + G.reach(from) + G.reach(v)) continue;
             // V5 (2026-11-28) uses the same line test as V4: through the front, only the front; else any edge.
@@ -935,7 +1221,11 @@ const GuidedPlay = (() => {
             svg.insertBefore(group, svg.firstChild);
         }
         const c = E.geometry.centre(u), side = enemy ? ' gp-reach-enemy' : '';
-        if (u.melee > 0 && u.pace > 0) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: u.pace * PX + u.h / 2, class: `gp-reach gp-reach-charge${side}` });
+        if (u.melee > 0 && u.pace > 0 && E.noPivotCharge(game)) {
+            // V5.3 No-Pivot Charge: it can only charge straight ahead, so a lane the width of its front, Pace long.
+            const f = E.geometry.forwardOf(u), [a, b] = E.geometry.rect(u), d = u.pace * PX;
+            drawPoly(group, [a, b, { x: b.x + f.x * d, y: b.y + f.y * d }, { x: a.x + f.x * d, y: a.y + f.y * d }], `gp-reach gp-reach-charge${side}`);
+        } else if (u.melee > 0 && u.pace > 0) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: u.pace * PX + u.h / 2, class: `gp-reach gp-reach-charge${side}` });
         // V5.2: a shooter may March, then Shoot, so its reach is Pace plus Range.
         const shotReach = u.range + (E.v5Rules(game) ? u.pace : 0);
         if (u.shoot > 0 && u.range > 0 && turnsFreely(u)) svgMark(group, 'circle', { cx: c.x, cy: c.y, r: shotReach * PX + u.h / 2, class: `gp-reach gp-reach-shoot${side}` });
@@ -983,6 +1273,7 @@ const GuidedPlay = (() => {
             }
             for (const charge of reach.charges) elements.get(charge.targetId)?.classList.add('gp-charge-target');
         }
+        drawChargeChoice(svg);
         if (!o?.canAct) return o;
         const u = unit(id);
         const current = elements.get(id), order = orderFor(id);
@@ -1166,6 +1457,10 @@ const GuidedPlay = (() => {
         const btn = (text, cls, fn) => { const b = el('button', text, cls, actions); b.type = 'button'; b.onclick = fn; return b; };
         const menu = btn('Main menu', 'gp-end-primary', () => { box.remove(); endDismissed = true; if (typeof exitToLanding === 'function') exitToLanding(); });
         btn('View battlefield', 'gp-end-secondary', () => { box.remove(); endDismissed = true; });
+        if (rec) {
+            btn('Notes on this battle', 'gp-end-secondary', () => { box.remove(); endDismissed = true; openNotes(); });
+            btn('Download game log', 'gp-end-secondary', () => downloadRecord());
+        }
         document.body.appendChild(box);
         setTimeout(() => menu.focus(), 50);
     }
@@ -1187,7 +1482,7 @@ const GuidedPlay = (() => {
             return;
         }
         if (chosenOrder && (selectedPiece?.dataset.unitId !== chosenOrder.id || chosenOrder.id !== currentUnitId())) chosenOrder = null;
-        syncBoard(); showEvents(); renderField(g); renderEndScreen(g);
+        syncBoard(); showEvents(); renderField(g); renderEndScreen(g); renderRecordTools();
         if (typeof refreshPinnedRulers === 'function') refreshPinnedRulers();
         document.getElementById('container').classList.toggle('is-ai-game', Boolean(aiPlayer));
         document.getElementById('container').classList.toggle('is-shared-game', typeof sessionMode !== 'undefined' && sessionMode === 'shared');
@@ -1261,7 +1556,13 @@ const GuidedPlay = (() => {
             if (table.querySelector('.gp-future-move')) add('p', 'Blue boxes show movement for the next activation.', 'gp-sub');
             if (mine) {
                 const id = currentUnitId(), u = id && unit(id), o = options;
-                if (g.awaitingRoundEnd) {
+                if (pendingCharge && unit(pendingCharge.id)) {
+                    const cu = unit(pendingCharge.id), t = unit(pendingCharge.target);
+                    add('p', `${cu.name}’s charge touches more than one edge of ${t.name} that it may charge (or a corner of one). Choose the edge to be placed against (each place is outlined on the battlefield).`);
+                    const r = row('gp-unit-orders');
+                    for (const c of pendingCharge.options) button(`Its ${E.EDGE_NAMES[c.edge]}`, () => chooseChargeEdge(c.edge), false, `Charge, placed flush against ${t.name}’s ${E.EDGE_NAMES[c.edge]}`, 'btn-blue', r);
+                    button('Cancel', () => { pendingCharge = null; render(); }, false, 'Don’t charge (Escape)', 'btn-grey', r);
+                } else if (g.awaitingRoundEnd) {
                     add('p', 'Undo the last order or end the round.');
                 } else if (g.awaitingTurnEnd) {
                     add('p', 'Undo the last order or end your turn.');
@@ -1275,7 +1576,7 @@ const GuidedPlay = (() => {
                     };
                     const v5 = E.v5Rules(g);
                     if (o.forward.charge || o.forward.max > .01 || o.backward.max > .01) order('Move', 'move',
-                        v5 ? 'Drag the unit to March, or straight into an enemy to charge' : 'Drag the unit to advance, withdraw or charge');
+                        v5 ? `Drag the unit to March, or straight into an enemy to charge${E.noPivotCharge(g) ? ' (not after a pivot)' : ''}` : 'Drag the unit to advance, withdraw or charge');
                     for (const id of o.withdraw || []) button('Withdraw', () => withdraw(id), false, `Line up facing ${unit(id).name}, centred on the contact, then march backwards (half Pace) as far as possible`, 'btn-grey', orders);
                     if (o.pivot.usesAction && availableTurn(o.pivot)) order('Extra Pivot', 'pivot', 'Drag the ↻ handle to use Extra Pivot');
                     if (availableTurn(o.reform)) order('Reform', 'reform', 'Drag the ↻ handle. Reform uses the action.');
@@ -1375,6 +1676,7 @@ const GuidedPlay = (() => {
             if (limit.max > .01) {
                 const step = Math.min(limit.max, e.shiftKey ? .1 : 1);
                 const inches = E.crossingAt(limit.crossings, step)?.to ?? step;
+                if (!backwards && inches >= limit.max - 1e-6 && askChargeEdge(id, limit)) { render(); return true; }
                 action = { type: 'move', inches, backwards };
             }
         } else {
@@ -1396,8 +1698,8 @@ const GuidedPlay = (() => {
     window.addEventListener('keydown', e => {
         if (!game || e.repeat || document.getElementById('container').style.display === 'none' || document.querySelector('.modal-overlay[aria-hidden="false"]') || e.target?.closest('input,textarea,select,[contenteditable="true"]')) return;
         const toolMode = typeof pingMode !== 'undefined' && (pingMode || rulerMode);
-        if (e.key === 'Escape' && !toolMode && (pendingTarget || chosenOrder)) {
-            e.preventDefault(); pendingTarget = null; chosenOrder = null; render(); return;
+        if (e.key === 'Escape' && !toolMode && (pendingTarget || chosenOrder || pendingCharge)) {
+            e.preventDefault(); pendingTarget = null; chosenOrder = null; pendingCharge = null; render(); return;
         }
         if (fieldKey(e)) { e.preventDefault(); return; }
         if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'n') nextReady();
@@ -1408,7 +1710,7 @@ const GuidedPlay = (() => {
         render, ensure, reset, snapshot, restore, note, incoming, canDrag, drawsReach, constrainDrag, dropPiece, constrainRotation, dropRotation, rotate, tap,
         canUndo, isDeployPiece, aiPlayer: () => aiPlayer,
         deploy, positionForDeployment, pass, bid, reveal, attack, endActivation, nextReady, movePieceTo, visiblePose,
-        setAI, aiNote: () => aiNote, setRules, rules: () => rulesChoice, setArmySize, armySize: () => armyChoice, setBidCap, bidCap: () => bidCapChoice, activeRules: () => game ? E.normalizeRules(game.rules) : rulesChoice,
+        setAI, aiNote: () => aiNote, record: () => rec, addNote, renameGame, gameName: () => rec && gameName(rec), openNotes, closeNotes, downloadRecord, setRules, rules: () => rulesChoice, setArmySize, armySize: () => armyChoice, setBidCap, bidCap: () => bidCapChoice, activeRules: () => game ? E.normalizeRules(game.rules) : rulesChoice,
         act: a => act(a), state: () => ensure(), counts: () => ({ p1: army('p1').length, p2: army('p2').length }),
         terrainAllowed, terrainDropError,
         terrainDrop({ x, y }, type) {
@@ -1430,12 +1732,12 @@ if (typeof document !== 'undefined') {
     const onlyRules = () => { const g = document.querySelector('[data-only-rules]'); return g ? g.dataset.onlyRules.split(/\s+/).filter(Boolean) : document.querySelector('[data-rules-choice]') ? null : ['v5']; };
     // Home page (2026-12-05): the rules and bid buttons sit in a hidden #landing-options block, so new games are V5.3
     // with bids 1–6 and 16 units, and the only choice is the AI's difficulty. game.html?options shows the block and
-    // offers V5.2, V5.3, V5.4 and V5.5 again.
+    // offers V5.2, V5.3, V5.3 Straight Charge, V5.4 and V5.5 again.
     const testOptions = () => { try { return new URLSearchParams(window.location.search).has('options'); } catch (e) { return false; } };
     const syncRules = () => {
         const box = document.getElementById('landing-options');
         if (box && !testOptions()) { GuidedPlay.setRules('v53'); GuidedPlay.setArmySize(16); GuidedPlay.setBidCap(6); return; }
-        if (box) { box.hidden = false; const g = box.querySelector('[data-only-rules]'); if (g) g.dataset.onlyRules = 'v5 v53 v54 v55'; }
+        if (box) { box.hidden = false; const g = box.querySelector('[data-only-rules]'); if (g) g.dataset.onlyRules = 'v5 v53 v53s v53m v53h v53n v54 v55'; }
         const only = onlyRules(); GuidedPlay.setRules(only && !only.includes(GuidedPlay.rules()) ? only[0] : GuidedPlay.rules()); GuidedPlay.setArmySize(document.querySelector('[data-army-choice]') ? GuidedPlay.armySize() : 16); GuidedPlay.setBidCap(document.querySelector('[data-bid-cap-choice]') ? GuidedPlay.bidCap() : 0); };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncRules); else syncRules();
 }

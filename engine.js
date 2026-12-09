@@ -31,17 +31,21 @@ const SeizeEngine = (() => {
         swamp:    { impassable: true },
         field:    { slowing: true }
     };
-    // The 16 double-sided terrain tiles (2026-11-30). 'x' = open ground. 17 feature faces of 32, so 16 tiles
-    // face up show 8.5 features on average (sd ~1.8). Hills and forest 4 faces each; field, swamp, mountain 3.
+    // The 16 double-sided terrain tiles (2026-12-09, all rules versions). 'x' = open ground. 5 tiles have a feature on
+    // both sides, 2 on one side and 9 on neither, so a game always turns up 5 to 7 features (25/50/25%).
+    // Faces: hills and forest 3 each; field, swamp and mountain 2 each.
     const TERRAIN_TILES = [
-        ['hills', 'forest'], ['field', 'swamp'],
-        ...Array(3).fill(['hills', 'x']), ...Array(3).fill(['forest', 'x']), ...Array(3).fill(['mountain', 'x']),
-        ...Array(2).fill(['field', 'x']), ...Array(2).fill(['swamp', 'x']),
-        ['x', 'x']
+        ['hills', 'forest'], ['hills', 'mountain'], ['forest', 'swamp'], ['field', 'mountain'], ['field', 'swamp'],
+        ['hills', 'x'], ['forest', 'x'],
+        ...Array(9).fill(['x', 'x'])
     ];
-    /** Shuffle the tiles, each with a random side up; the face-up types of the top n (default all) as the deck. */
+    /**
+     * Shuffle the tiles, each with a random side up; the face-up types as a deck of n (default all). With fewer than
+     * 16 units, that many fewer open/open tiles are used, so every tile with a feature is still drawn.
+     */
     function shuffledTerrainDeck(random = Math.random, n = TERRAIN_TILES.length) {
-        const deck = TERRAIN_TILES.map(t => t[random() < 0.5 ? 0 : 1]);
+        let spare = TERRAIN_TILES.length - n;
+        const deck = TERRAIN_TILES.filter(t => !(spare > 0 && t[0] === 'x' && t[1] === 'x' && spare--)).map(t => t[random() < 0.5 ? 0 : 1]);
         for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
         return deck.slice(0, n);
     }
@@ -131,11 +135,16 @@ const SeizeEngine = (() => {
         return Math.min(pointSeg(p, a, b), pointSeg(p, b, c), pointSeg(p, c, a));
     }
     function pointSeg(p, a, b) {
-        const d = sub(b, a), l2 = dot(d, d), t = l2 ? Math.max(0, Math.min(1, dot(sub(p, a), d) / l2)) : 0;
-        return Math.hypot(p.x - a.x - t * d.x, p.y - a.y - t * d.y);
+        // The same arithmetic as with sub/dot, without allocating (hot path).
+        const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+        return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
     }
     function polyDist(a, b) {
         if (satGap(a, b) <= 0) return 0;
+        return edgeDist(a, b);
+    }
+    /** Shortest vertex-to-edge distance between two disjoint convex polygons (their distance). */
+    function edgeDist(a, b) {
         let best = Infinity;
         for (const [p, q] of [[a, b], [b, a]]) for (const v of p) for (let i = 0; i < q.length; i++)
             best = Math.min(best, pointSeg(v, q[i], q[(i + 1) % q.length]));
@@ -154,7 +163,9 @@ const SeizeEngine = (() => {
         if (p.x0 >= q.x1 || q.x0 >= p.x1 || p.y0 >= q.y1 || q.y0 >= p.y1) return false;
         return gapBelow(a, b, -TOUCH);
     };
-    const touchingPolys = (a, b) => polyDist(a, b) <= TOUCH;
+    // The distance between disjoint convex shapes is at least their gap along any axis, so a separating gap well over
+    // TOUCH settles it without the vertex-to-edge distances (2026-12-07, speed; the same answers as polyDist <= TOUCH).
+    const touchingPolys = (a, b) => { const g = satGap(a, b); return g <= 0 || (g <= TOUCH + 1e-6 && edgeDist(a, b) <= TOUCH); };
 
     /**
      * Swept SAT. `a` moves by vector v (px). Returns the entry and exit distances
@@ -185,9 +196,13 @@ const SeizeEngine = (() => {
     // The hills a unit stood on when its Move began (its current hills if the Move hasn't begun).
     // (From 2026-12-03 to 12-06, V5.3+ also let a unit that started in slowing terrain move freely; the designer reverted
     // that: slowing terrain slows a unit in it whether it starts there or enters, and only hills spare a unit starting on one.)
-    const hillsOf = (s, u) => s.terrain.filter(t => trait(t, 'elevated') && inFeature(u, t)).map(t => t.id);
+    // V5.3 Multi-Edge (designer, 2026-12-09): every slowing feature works like a hill: it slows a unit entering it, not
+    // one that started its activation in it (so units can charge out of forests and fields). hillsOf then also lists
+    // the slowing features the unit stands in.
+    const hillsOf = (s, u) => s.terrain.filter(t => (trait(t, 'elevated') || (multiEdge(s) && trait(t, 'slowing'))) && inFeature(u, t)).map(t => t.id);
     const startHills = (s, u, act) => (act && act.startHills) || hillsOf(s, u);
-    const slows = (s, t, hills) => trait(t, 'slowing') || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
+    const slows = (s, t, hills) => (trait(t, 'slowing') && !(multiEdge(s) && hills.includes(t.id)))
+        || (hillsSlow(s) && trait(t, 'elevated') && !hills.includes(t.id));
     const inSlowing = (s, u, hills) => s.terrain.some(t => slows(s, t, hills) && inFeature(u, t));
     const inFeature = (u, t) => centreGap(u, t) < 0 && overlapping(rect(u), disc(t));
     const inTrait = (s, u, name) => s.terrain.some(t => trait(t, name) && inFeature(u, t));
@@ -232,10 +247,10 @@ const SeizeEngine = (() => {
                 .filter(k => spec[k] !== undefined).map(k => [k, spec[k]])) };
     }
     // 'skirmishers' was V3's name for its first day.
-    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c', 'v54', 'v55'].includes(rules) ? rules : 'classic';
-    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c' || r === 'v54' || r === 'v55';
+    const normalizeRules = rules => rules === 'skirmishers' ? 'v3' : ['reform', 'reform-variant', 'v3', 'v4', 'v5', 'v53', 'v53c', 'v53s', 'v53m', 'v53h', 'v53n', 'v54', 'v55'].includes(rules) ? rules : 'classic';
+    const isV5 = r => r === 'v5' || r === 'v53' || r === 'v53c' || r === 'v53s' || r === 'v53m' || r === 'v53h' || r === 'v53n' || r === 'v54' || r === 'v55';
     /** Name players see for each rule set. */
-    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps', v54: 'V5.4', v55: 'V5.5' };
+    const RULES_NAMES = { classic: 'Classic', reform: 'Reform', 'reform-variant': 'Reform Variant', v3: 'V3', v4: 'V4', v5: 'V5.2', v53: 'V5.3', v53c: 'V5.3 Camps', v53s: 'V5.3 Straight Charge', v53m: 'V5.3 Multi-Edge', v53h: 'V5.3 Placed Charge', v53n: 'V5.3 No-Pivot Charge', v54: 'V5.4', v55: 'V5.5' };
     const rulesName = rules => RULES_NAMES[normalizeRules(rules)];
 
     /**
@@ -521,7 +536,33 @@ const SeizeEngine = (() => {
     // a Charge just ends its move on contact (no hinge, no slide, no pivot after), and a Withdraw is an ordinary March
     // out of contact, any way the unit likes (only the Master Tactician's units). See chargeAt and freeWithdraw.
     const v5Rules = s => isV5(s.rules);
-    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v54' || s.rules === 'v55';
+    const v53Rules = s => s.rules === 'v53' || s.rules === 'v53c' || s.rules === 'v53s' || s.rules === 'v53m' || s.rules === 'v53h' || s.rules === 'v53n' || s.rules === 'v54' || s.rules === 'v55';
+    // V5.3 Multi-Edge (experimental, designer 2026-12-08; internal name 'v53m'): V5.3 with flanks replaced. A unit is Shaken
+    // when the fronts of two or more enemies touch it on different edges, ignoring any enemy that another unit of its side
+    // touches with its front (multiEdgeShaken). A Charge is an ordinary forward March that ends on contact, on any edge
+    // (chargeEdges); the line from front to centre no longer restricts it. v53Rules is true for it.
+    const multiEdge = s => s?.rules === 'v53m';
+    // V5.3 Straight Charge (experimental, designer 2026-12-08; internal name 'v53s'): V5.3 with only the Charge changed, so
+    // v53Rules is true for it. At the start of the charge, draw one line from the centre of the charger's front edge to the
+    // target's centre (aimLine). It may cross nothing but the target (not even the charger: no charging what is behind
+    // your front), its length up to the target is the range (Pace; 4" if it crosses slowing terrain), and the edge it
+    // meets picks the legal edges (chargeEdges). Never measured again. The charger may pivot once (if its Mobility is 1+),
+    // then moves straight forwards into contact with a legal edge, however far that is. If it would hit anything else
+    // first, it can't charge that unit. A unit that has already moved can't charge. See chargeReach, straightChargeLimit.
+    const straightCharge = s => s.rules === 'v53s';
+    // V5.3 Placed Charge (experimental, designer 2026-12-09; internal name 'v53h'): V5.3 with only the Charge changed, so
+    // v53Rules is true for it. Legal edges as in V5.3 (chargeEdges: front only if the line from the charger's front-edge
+    // centre to the target's centre crosses the front, else any edge). The charger moves forwards until it touches the
+    // target, as in V5.3; the contact must include a legal edge or one of its corners. Then it is placed flush against
+    // that edge, with the two points that first touched as close together as possible (nothing checked on the way there).
+    // If there's no room, or only corner-to-corner contact is possible, it can't charge. See placeChargeAt.
+    const placedCharge = s => s?.rules === 'v53h';
+    // V5.3 No-Pivot Charge (experimental, designer 2026-12-09; internal name 'v53n'): V5.3 with the Charge changed and
+    // no Withdraw (freeWithdraw: an engaged unit can only Strike). v53Rules is true for it. A charge goes straight forwards from where the unit stands: a unit that has pivoted this
+    // activation, even before moving, can't charge (moveLimitV5). It may meet any edge, wherever it started (chargeEdges).
+    // It can't angle away from a second enemy, so (designer, 2026-12-09) the charge may end touching more than one: all are
+    // charged (charge.targets), and the free strike is against any one of them.
+    const noPivotCharge = s => s?.rules === 'v53n';
     // V5.4 (experimental, designer 2026-12-02; internal name 'v54'): V5.3 plus knockback. A unit that takes strain from
     // shooting moves that many inches directly away from the shooter, keeping its facing, stopping before it hits anything
     // (see knockback). v53Rules is true for it.
@@ -680,10 +721,11 @@ const SeizeEngine = (() => {
      * True while that is open to it: it hasn't done anything else yet, or it is already withdrawing.
      * (From 2026-12-05 to 12-06 a unit touching enemies only on their flanks or rears could also do this; the designer
      * reverted that: only the Master Tactician's units can.)
+     * V5.3 No-Pivot Charge (designer, 2026-12-09) has no Withdraw: an engaged unit can only Strike, whoever is MT.
      */
-    const freeWithdraw = (s, u, act) => v53Rules(s) && u.owner === s.master
+    const freeWithdraw = (s, u, act) => v53Rules(s) && !noPivotCharge(s) && u.owner === s.master
         && (Boolean(act.withdraw) || (!act.action && !(act.moved > 0) && !act.pivots && !act.shot));
-    const engagedText = (s, u) => (v53Rules(s) ? 'Engaged: this unit can only Strike (only the Master Tactician’s units can March away).'
+    const engagedText = (s, u) => (noPivotCharge(s) ? 'Engaged: this unit can only Strike.' : v53Rules(s) ? 'Engaged: this unit can only Strike (only the Master Tactician’s units can March away).'
         : u.owner === s.master ? 'Engaged: this unit can Strike, or Withdraw if it touches just one enemy.' : 'Engaged: this unit can only Strike.');
     /**
      * V5.1 (rules 2026-11-27; internal name still 'v5'). A Move is a March, a Charge or a Withdraw:
@@ -738,13 +780,22 @@ const SeizeEngine = (() => {
             if (d !== null) hits.push({ d, why: o.owner === u.owner || stuck.includes(o) ? 'unit' : 'enemy', o, touching: stuck.includes(o) });
         }
         hits.sort((a, b) => a.d - b.d);
-        const canCharge = !backwards && !withdrawing && !act.shot;   // V5.2: Charge is its own action; a unit that shot may only March
+        // V5.2: Charge is its own action; a unit that shot may only March. V5.3 Straight Charge: worked out apart, below.
+        const canCharge = !backwards && !withdrawing && !act.shot && !straightCharge(s);
         const first = hits.find(h => h.d <= full + 1e-7);
         let px = full, charge = null, reason = '';
         if (first) {
-            if (first.why === 'enemy' && canCharge) {
+            if (first.why === 'enemy' && canCharge && noPivotCharge(s) && act.pivots) reason = 'A unit that has pivoted this activation can’t charge.';
+            else if (first.why === 'enemy' && canCharge) {
                 const c = chargeAt(s, u, act, first.o, first.d);
-                if (c.ok) { px = first.d; stop = 'charge'; blocker = first.o; charge = { distance: px / PX, targets: [first.o.id], pose: c.pose, edge: c.edge }; }
+                if (c.ok) {
+                    px = first.d; stop = 'charge'; blocker = first.o; charge = { distance: px / PX, targets: [first.o.id], pose: c.pose, edge: c.edge };
+                    if (c.others?.length) {   // V5.3 No-Pivot Charge: it ends touching these too, so it charges them all
+                        charge.targets.push(...c.others.map(o => o.id));
+                        charge.edges = { [first.o.id]: c.edge, ...Object.fromEntries(c.others.map(o => [o.id, o.edge])) };
+                    }
+                    if (c.options?.length > 1) charge.options = c.options.map(x => ({ edge: x.edge, pose: x.pose }));   // V5.3 Placed Charge: the charger picks (move's chargeEdge)
+                }
                 else reason = c.reason;
             }
             if (!charge) {
@@ -771,7 +822,144 @@ const SeizeEngine = (() => {
             out.min = clearOfEnemies(s, u, f, sign, max);
             if (out.min === null) { out.max = 0; out.reason = 'There isn’t room to march backwards out of contact.'; }
         }
+        // V5.3 Straight Charge: the charge goes straight in however far it is, so it may reach past the March's limit. A move
+        // up to chargeBeyond is a March; a longer one must be the whole charge (max).
+        if (straightCharge(s) && !backwards && !withdrawing && !act.shot) {
+            const sc = straightChargeLimit(s, u, act);
+            if (sc.charge) {
+                out.chargeBeyond = out.max; out.max = sc.charge.distance; out.charge = sc.charge; out.stop = 'charge'; out.blocker = sc.target; out.reason = '';
+            } else if (sc.reason && !out.reason && (out.stop === 'enemy' || sc.target)) out.reason = sc.reason;   // only when an enemy is ahead
+        }
         return out;
+    }
+    /** The closest pair of points of two disjoint convex polygons, [on a, on b]. */
+    function closestPoints(a, b) {
+        let best = Infinity, pair = null;
+        const near = (p, q0, q1) => {
+            const dx = q1.x - q0.x, dy = q1.y - q0.y, l2 = dx * dx + dy * dy, t = l2 ? Math.max(0, Math.min(1, ((p.x - q0.x) * dx + (p.y - q0.y) * dy) / l2)) : 0;
+            return { x: q0.x + t * dx, y: q0.y + t * dy };
+        };
+        for (const [p, q, flip] of [[a, b, false], [b, a, true]]) for (const v of p) for (let i = 0; i < q.length; i++) {
+            const w = near(v, q[i], q[(i + 1) % q.length]), d = Math.hypot(v.x - w.x, v.y - w.y);
+            if (d < best) { best = d; pair = flip ? [w, v] : [v, w]; }
+        }
+        return pair;
+    }
+    /**
+     * The aim line (V5.3 Straight Charge, designer 2026-12-08): from the centre of `from`'s front edge towards the
+     * target's centre, up to where it meets the target's outline. The edge it meets is the one lineThroughFront tests, so
+     * `front` (it meets the front, corners included) means only the front may be charged. Returns { start, end, front }
+     * (px).
+     */
+    function aimLine(from, target) {
+        const [f0, f1] = rect(from), start = { x: (f0.x + f1.x) / 2, y: (f0.y + f1.y) / 2 }, c = centre(target), t = rect(target);
+        const d = sub(c, start);
+        let best = 0;   // start inside the target: no length
+        const side = i => (t[(i + 1) % 4].x - t[i].x) * (start.y - t[i].y) - (t[(i + 1) % 4].y - t[i].y) * (start.x - t[i].x);
+        const inside = [0, 1, 2, 3].every(i => side(i) >= 0) || [0, 1, 2, 3].every(i => side(i) <= 0);
+        if (!inside) {
+            best = 1;
+            for (let i = 0; i < 4; i++) {
+                const p = t[i], e = sub(t[(i + 1) % 4], p), den = d.x * e.y - d.y * e.x;
+                if (Math.abs(den) < 1e-12) continue;
+                const k = ((p.x - start.x) * e.y - (p.y - start.y) * e.x) / den, m = ((p.x - start.x) * d.y - (p.y - start.y) * d.x) / den;
+                if (k >= 0 && k <= 1 && m >= -1e-9 && m <= 1 + 1e-9) best = Math.min(best, k);
+            }
+        }
+        return { start, end: { x: start.x + d.x * best, y: start.y + d.y * best }, front: lineThroughFront(from, target) };
+    }
+    /**
+     * V5.3 Straight Charge range (designer 2026-12-08: one measurement for range, edges, blocking and slowing): the aim
+     * line from the charger's front-edge centre, where its Manoeuvre began (act.startPose, before pivots), towards the
+     * target's centre (aimLine).
+     * - Range: its length up to the target's outline, no more than Pace.
+     * - Slowing: if that measured part crosses slowing terrain (hills the charger starts on excepted; a Pace asterisk
+     *   ignores it), the limit is 4".
+     * - Blocking: the whole line, to the target's centre, may cross nothing but the target: not the charger itself (so a
+     *   target whose centre is behind its front edge can't be charged), another unit or impassable terrain. A friend that
+     *   a loose-formation move could pass through (V5.2) doesn't block (app's reading). Touching or grazing is not crossing.
+     * - Edges: the same line picks the legal edges (chargeEdges).
+     * Returns { gap, limit, slowed, blocked, blocker, ok, line, front } (gap and limit in inches, line in px). Blocking is
+     * only checked when the target is otherwise in range.
+     */
+    function chargeReach(s, u, act, target) {
+        const from = act?.startPose ? { ...u, ...act.startPose } : u, aim = aimLine(from, target);
+        const line = [aim.start, aim.end], gap = Math.hypot(aim.end.x - aim.start.x, aim.end.y - aim.start.y) / PX;
+        const out = { gap, limit: u.pace, slowed: false, blocked: false, blocker: null, ok: false, line, front: aim.front };
+        if (gap > u.pace + 1e-6) return out;
+        if (!ignoresSlowing(s, u) && gap > SLOW_IN + 1e-6) {
+            const hills = act?.startHills || hillsOf(s, from);
+            if (s.terrain.some(t => slows(s, t, hills) && overlapping(line, disc(t)))) { out.slowed = true; out.limit = Math.min(u.pace, SLOW_IN); return out; }
+        }
+        const blocker = aimBlocker(s, u, from, target, [aim.start, centre(target)]);
+        if (blocker) { out.blocked = true; out.blocker = blocker; return out; }
+        out.ok = true;
+        return out;
+    }
+    /**
+     * The aim line from `from` to `target` on the board as it stands (for the board's unit links, any rules): { start,
+     * end, front, blocker ('self', a unit, a terrain feature or null), slowing (it crosses slowing terrain; hills `from`
+     * stands on don't count) }. `from` and `target` may be moved copies of units in `s`.
+     */
+    function aimCheck(s, from, target) {
+        const aim = aimLine(from, target), seg = [aim.start, aim.end], hills = hillsOf(s, from);
+        return { ...aim, blocker: aimBlocker(s, from, from, target, [aim.start, centre(target)]),
+            slowing: s.terrain.some(t => slows(s, t, hills) && overlapping(seg, disc(t))) };
+    }
+    /** What the aim line `seg` (front-edge centre to the target's centre) crosses besides the target: 'self', a unit, a terrain feature, or null. */
+    function aimBlocker(s, u, from, target, seg) {
+        if (overlapping(seg, rect(from))) return 'self';
+        const box = bounds(seg);
+        const near = p => { const c = centre(p), r = reach(p); return c.x + r > box.x0 && c.x - r < box.x1 && c.y + r > box.y0 && c.y - r < box.y1; };
+        for (const o of live(s)) {
+            if (o.id === u.id || o.id === target.id || !near(o)) continue;
+            if (loosePassage(s) && o.owner === u.owner && (u.defenceStar || o.defenceStar)) continue;
+            if (overlapping(seg, rect(o))) return o;
+        }
+        for (const t of s.terrain) if (trait(t, 'impassable') && near(t) && overlapping(seg, disc(t))) return t;
+        return null;
+    }
+    /**
+     * V5.3 Straight Charge: from where it stands (after any pivots), can `u` move straight forwards into contact with an
+     * enemy that was in range (chargeReach) on an edge it may charge (chargeAt, V5.3: contact at any angle)? The first
+     * thing it would touch decides: another unit (a friend it may pass through apart), impassable terrain or the edge
+     * means no charge. Returns { charge, target, reason }.
+     */
+    function straightChargeLimit(s, u, act) {
+        const none = (reason = '') => ({ charge: null, reason });
+        if (act.moved > 1e-9) return none('A unit that has moved can’t charge: a charge pivots first, then goes straight in.');
+        // Designer 2026-12-08: a charger may pivot once at most, and not at all with Mobility 0.
+        if (act.pivots > Math.min(1, u.mobility)) return none(u.mobility > 0 ? 'A charger may pivot only once before it charges.' : 'A unit with Mobility 0 can’t pivot and charge.');
+        const enemies = live(s).filter(o => o.owner !== u.owner);
+        // Enemies within Pace along the aim line (blocking and slowing are checked for the one the run meets, so its reason can be told).
+        const from = act.startPose ? { ...u, ...act.startPose } : u;
+        const reachable = enemies.filter(o => { const a = aimLine(from, o); return Math.hypot(a.end.x - a.start.x, a.end.y - a.start.y) <= u.pace * PX + 1e-6; });
+        if (!reachable.length) return none();
+        const cu = centre(u), full = Math.max(...reachable.map(o => Math.hypot(centre(o).x - cu.x, centre(o).y - cu.y) + reach(u) + reach(o)));
+        const f = forwardOf(u), v = { x: f.x * full, y: f.y * full }, me = rect(u), hits = [];
+        for (const p of me) {
+            if (v.x > 1e-9) hits.push({ d: (s.width - p.x) / v.x * full, o: 'edge' });
+            if (v.x < -1e-9) hits.push({ d: (0 - p.x) / v.x * full, o: 'edge' });
+            if (v.y > 1e-9) hits.push({ d: (s.height - p.y) / v.y * full, o: 'edge' });
+            if (v.y < -1e-9) hits.push({ d: (0 - p.y) / v.y * full, o: 'edge' });
+        }
+        const far = o => centreGap(u, o) > full + 2;
+        for (const t of s.terrain) if (trait(t, 'impassable') && !far(t)) { const d = sweep(me, disc(t), v); if (d !== null) hits.push({ d, o: t }); }
+        for (const o of live(s)) {
+            if (o.id === u.id || far(o)) continue;
+            if (loosePassage(s) && o.owner === u.owner && (u.defenceStar || o.defenceStar)) continue;   // V5.2: may pass through, must end clear
+            const d = sweep(me, rect(o), v);
+            if (d !== null) hits.push({ d, o });
+        }
+        const first = hits.filter(h => h.d <= full + 1e-7).sort((a, b) => a.d - b.d)[0];
+        if (!first || first.o === 'edge' || first.o.type || first.o.owner === u.owner) return none();
+        const target = first.o, r = chargeReach(s, u, act, target);
+        if (r.blocked) return { charge: null, target, reason: r.blocker === 'self' ? `Can’t charge ${target.name}: it isn’t in front of this unit (the line from its front to ${target.name}’s centre passes through the unit itself).`
+            : `Can’t charge ${target.name}: the line from this unit’s front to its centre crosses ${r.blocker.name || `the ${r.blocker.type}`}.` };
+        if (!r.ok) return { charge: null, target, reason: `${target.name} is out of charge range: ${r.gap.toFixed(1)}″ away, and this unit can charge ${r.limit}″${r.slowed ? ' (the line crosses slowing terrain)' : ''}.` };
+        const c = chargeAt(s, u, act, target, first.d);
+        if (!c.ok) return { charge: null, target, reason: c.reason };
+        return { charge: { distance: first.d / PX, targets: [target.id], pose: c.pose, edge: c.edge }, target, reason: '' };
     }
     /** Inches the unit must move along sign·f (at most `max`) to touch no enemy, or null if it can't. */
     function clearOfEnemies(s, u, f, sign, max) {
@@ -791,16 +979,88 @@ const SeizeEngine = (() => {
      * charge may meet. If the line from the charger's front-edge centre to the target's centre passes through the
      * target's front edge (its front corners included), only the front; otherwise any edge it can reach.
      */
-    function chargeEdges(from, target) {
+    function chargeEdges(from, target, s = null) {
+        if (multiEdge(s) || noPivotCharge(s)) return [0, 1, 2, 3];   // V5.3 Multi-Edge, No-Pivot Charge: any edge
         return lineThroughFront(from, target) ? [0] : [0, 1, 2, 3];
     }
-    /** Where the front edge of `at` meets `target` (they touch): a corner of one on the other, or the middle of a shared stretch. */
-    function contactPoint(at, target) {
+    /** The points where the front edge of `at` meets `target` (they touch): target corners on it, and its front corners on the target. */
+    function contactPoints(at, target) {
         const p = rect(at), t = rect(target), tol = 0.05, pts = [];
         for (const q of t) if (pointSeg(q, p[0], p[1]) <= tol) pts.push(q);
         for (const c of [p[0], p[1]]) if ([0, 1, 2, 3].some(i => pointSeg(c, t[i], t[(i + 1) % 4]) <= tol)) pts.push(c);
-        if (!pts.length) return null;
-        return { x: pts.reduce((n, q) => n + q.x, 0) / pts.length, y: pts.reduce((n, q) => n + q.y, 0) / pts.length };
+        return pts;
+    }
+    const meanPoint = pts => ({ x: pts.reduce((n, q) => n + q.x, 0) / pts.length, y: pts.reduce((n, q) => n + q.y, 0) / pts.length });
+    /** Where the front edge of `at` meets `target` (they touch): a corner of one on the other, or the middle of a shared stretch. */
+    function contactPoint(at, target) {
+        const pts = contactPoints(at, target);
+        return pts.length ? meanPoint(pts) : null;
+    }
+    /** The angle (deg) a unit faces when its front is flush against edge i of `target` (against the edge's outward normal). */
+    function flushAngle(target, i) {
+        const t = rect(target), a = t[i], b = t[(i + 1) % 4], n = sub({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, centre(target));
+        return Math.atan2(-n.x, n.y) * 180 / Math.PI;
+    }
+    /**
+     * V5.3 Placed Charge (designer 2026-12-09): `at` is the charger where it first touches `target`; `edges` are the legal
+     * edges (chargeEdges). The contact must reach a legal edge, a stretch of it or one of its corners; if it reaches two
+     * (at a corner), the one needing the smaller turn that can be placed is taken. The charger is then placed flush against
+     * it with the two points that first touched as close together as possible: turned about the contact (kept in place on
+     * its own front edge, hingedTo; nothing checked on the way there), then slid along the edge only if it must, the least
+     * that gives room (roomError: nothing but the target touched, the target not overlapped) and more than corner-to-corner
+     * contact (more than CORNER_ONLY of the edge). Searched every 1 px outwards, then refined to 0.05 px. Not movement: no
+     * Pace, slowing or path check. Returns chargeAt's { ok, pose, edge, turn, edges, reason }.
+     */
+    function placeChargeAt(s, u, at, target, edges) {
+        const t = rect(target), pts = contactPoints(at, target), names = edges.map(i => EDGE_NAMES[i]).join(' or ');
+        if (!pts.length) return { ok: false, edges, reason: `Can’t tell where this unit would meet ${target.name}.` };
+        const tries = [];
+        for (const i of edges) {
+            const on = pts.filter(q => pointSeg(q, t[i], t[(i + 1) % 4]) <= 0.05);
+            if (on.length) tries.push({ edge: i, P: meanPoint(on), turn: ((flushAngle(target, i) - at.angle) % 360 + 540) % 360 - 180 });
+        }
+        if (!tries.length) return { ok: false, edges, reason: edges.length === 1
+            ? `The line from this unit’s front to ${target.name}’s centre crosses its front edge, so it can only charge its front, and this charge would meet another part first without touching the front or its corners.`
+            : `Can’t tell where this unit would meet ${target.name}.` };
+        tries.sort((p, q) => Math.abs(p.turn) - Math.abs(q.turn));
+        let why = '';
+        const options = [];
+        for (const { edge, P, turn } of tries) {
+            const a = t[edge], b = t[(edge + 1) % 4], L = Math.hypot(b.x - a.x, b.y - a.y) || 1, dir = { x: (b.x - a.x) / L, y: (b.y - a.y) / L };
+            const pose0 = hingedTo(at, P, at.angle + turn), [f0, f1] = rect({ ...u, ...pose0 });
+            const s0 = dot(sub(f0, a), dir), s1 = dot(sub(f1, a), dir), lo = Math.min(s0, s1), hi = Math.max(s0, s1);
+            const cover = d => Math.max(0, Math.min(L, hi + d) - Math.max(0, lo + d));
+            const at_ = d => ({ ...pose0, x: pose0.x + dir.x * d, y: pose0.y + dir.y * d });
+            // Slides giving more than corner-to-corner contact: the open interval (dMin, dMax). Start from the one nearest 0.
+            const eps = 1e-3, dMin = CORNER_ONLY - hi + eps, dMax = L - CORNER_ONLY - lo - eps;
+            if (dMin > dMax) { why = 'only corner-to-corner contact is possible'; continue; }
+            const d0 = Math.max(dMin, Math.min(dMax, 0)), free = d => d >= dMin - 1e-9 && d <= dMax + 1e-9 && !roomError(s, u, at_(d), target.id);
+            let pick = free(d0) ? d0 : null;
+            if (pick === null) {
+                // Step outwards from d0 both ways (|d| grows away from d0 in each direction); refine each first hit back towards d0.
+                let best = null;
+                for (const sign of [-1, 1]) {
+                    let prev = d0;
+                    for (let d = d0 + sign; sign < 0 ? d >= dMin - 1 : d <= dMax + 1; d += sign) {
+                        const dd = sign < 0 ? Math.max(d, dMin) : Math.min(d, dMax);
+                        if (free(dd)) {
+                            let ok = dd, bad = prev;
+                            while (Math.abs(ok - bad) > 0.05) { const mid = (ok + bad) / 2; if (free(mid)) ok = mid; else bad = mid; }
+                            if (best === null || Math.abs(ok) < Math.abs(best)) best = ok;
+                            break;
+                        }
+                        prev = dd;
+                        if (dd === dMin || dd === dMax) break;
+                    }
+                }
+                pick = best;
+            }
+            if (pick === null) { why = cover(d0) > CORNER_ONLY ? 'there’s no room for it there' : 'only corner-to-corner contact is possible'; continue; }
+            options.push({ edge, pose: at_(pick), turn });
+        }
+        // Designer 2026-12-09: touching two legal edges at a corner, the charger chooses. The first (smaller turn) is the default.
+        if (options.length) return { ok: true, pose: options[0].pose, edge: options[0].edge, turn: options[0].turn, edges, options };
+        return { ok: false, edges, reason: `No room to place this unit flush against ${target.name}’s ${names}: ${why}.` };
     }
     /** The pose of `at` turned about P (which keeps its place on the front edge) to `angle`. */
     function hingedTo(at, P, angle) {
@@ -814,14 +1074,15 @@ const SeizeEngine = (() => {
      * Why a unit at this pose has no room ('' if it has). V5.1: it may touch no unit, impassable terrain or the edge,
      * except the target of its charge (`targetId`), which it may touch but not overlap.
      */
-    function roomError(s, u, pose, targetId) {
+    function roomError(s, u, pose, targetId, enemiesOk = false) {
         const at = { ...u, ...pose }, poly = rect(at);
         if (poly.some(q => q.x <= TOUCH || q.y <= TOUCH || q.x >= s.width - TOUCH || q.y >= s.height - TOUCH)) return 'it would touch the battlefield’s edge';
         // Broad phase: pieces whose enclosing circles are more than TOUCH apart can't touch (same answers, much faster).
         for (const t of s.terrain) if (trait(t, 'impassable') && centreGap(at, t) <= TOUCH && satGap(poly, disc(t)) <= TOUCH) return `it would touch the ${t.type}`;
         for (const o of live(s)) {
             if (o.id === u.id || centreGap(at, o) > TOUCH) continue;
-            if (o.id === targetId ? overlapping(poly, rect(o)) : polyDist(poly, rect(o)) <= TOUCH) return `it would ${o.id === targetId ? 'overlap' : 'touch'} ${o.name}`;
+            const mayTouch = o.id === targetId || (enemiesOk && o.owner !== u.owner);
+            if (mayTouch ? overlapping(poly, rect(o)) : polyDist(poly, rect(o)) <= TOUCH) return `it would ${mayTouch ? 'overlap' : 'touch'} ${o.name}`;
         }
         return '';
     }
@@ -832,7 +1093,8 @@ const SeizeEngine = (() => {
      */
     function chargeAt(s, u, act, target, d) {
         const f = forwardOf(u), at = { ...u, x: u.x + f.x * d, y: u.y + f.y * d };
-        const from = act.startPose ? { ...u, ...act.startPose } : u, edges = chargeEdges(from, target), t = rect(target);
+        const from = act.startPose ? { ...u, ...act.startPose } : u, edges = chargeEdges(from, target, s), t = rect(target);
+        if (placedCharge(s)) return placeChargeAt(s, u, at, target, edges);
         const P = contactPoint(at, target);
         const onEdge = P ? edges.filter(i => pointSeg(P, t[i], t[(i + 1) % 4]) <= 0.05) : [];
         if (!onEdge.length) return { ok: false, edges, reason: P ? `The line from this unit’s front to ${target.name}’s centre crosses its front edge, so it can only charge its front, and this charge would meet another part first.`
@@ -840,9 +1102,14 @@ const SeizeEngine = (() => {
         const allowed = onEdge.map(i => EDGE_NAMES[i]).join(' or ');
         if (v53Rules(s)) {
             // V5.3: no hinge and no slide: the charger stops where it first touches, at whatever angle, corner contact included.
-            const pose = { x: at.x, y: at.y, angle: at.angle }, why53 = roomError(s, u, pose, target.id);
+            // V5.3 Multi-Edge (designer, 2026-12-09): no declared target, so the charge may end touching other enemies too.
+            const pose = { x: at.x, y: at.y, angle: at.angle }, why53 = roomError(s, u, pose, target.id, multiEdge(s) || noPivotCharge(s));
             if (why53) return { ok: false, edges, reason: `Can’t charge ${target.name}: ${why53}.` };
-            return { ok: true, pose, edge: onEdge[0], turn: 0, edges };
+            const others = !noPivotCharge(s) ? [] : enemiesTouching(s, { ...u, ...pose }).filter(o => o.id !== target.id).map(o => {
+                const Q = contactPoint(at, o), r = rect(o);
+                return { id: o.id, edge: Q ? [0, 1, 2, 3].find(i => pointSeg(Q, r[i], r[(i + 1) % 4]) <= 0.05) : undefined };
+            });
+            return { ok: true, pose, edge: onEdge[0], turn: 0, edges, others };
         }
         let why = '';
         const tc = centre(target), poses = onEdge.map(i => {
@@ -905,6 +1172,7 @@ const SeizeEngine = (() => {
     function withdrawPlan(s, u, act, enemyId, facing = 'towards') {
         const no = reason => ({ angle: null, reason });
         if (!v5Rules(s)) return no('There is no Withdraw in these rules.');
+        if (noPivotCharge(s)) return no('There is no Withdraw in these rules.');
         if (v53Rules(s)) return no('In V5.3 a Withdraw is a March: move or pivot the unit out of contact.');
         if (facing === 'away') return no('A Withdraw faces the enemy and marches backwards: it can’t turn away.');
         if (act.action || act.moved || act.pivots) return no('A Withdraw is the unit’s whole action.');
@@ -1213,11 +1481,78 @@ const SeizeEngine = (() => {
     const flankShaken = (s, u) => v4Rules(s) && enemiesTouching(s, u).some(y => flanksWithFront(y, u)
         && !live(s).some(o => o.owner === u.owner && o.id !== u.id && !o.camp && touching(o, y)));
     // V5.3+ (designer, 2026-12-03) made a unit in rough (slowing) terrain Shaken; withdrawn 2026-12-05.
-    const shaken = (s, u) => flankShaken(s, u);
+    /** Length (px) of the part of segment a0-a1 lying within `tol` of segment b0-b1. */
+    function nearLength(a0, a1, b0, b1, tol) {
+        const at = t => ({ x: a0.x + (a1.x - a0.x) * t, y: a0.y + (a1.y - a0.y) * t }), f = t => pointSeg(at(t), b0, b1);
+        let lo = 0, hi = 1;
+        for (let k = 0; k < 60; k++) { const m1 = lo + (hi - lo) / 3, m2 = hi - (hi - lo) / 3; if (f(m1) <= f(m2)) hi = m2; else lo = m1; }
+        const tm = (lo + hi) / 2;
+        if (f(tm) > tol) return 0;
+        const edge = (inside, outside) => { for (let k = 0; k < 40; k++) { const m = (inside + outside) / 2; if (f(m) <= tol) inside = m; else outside = m; } return inside; };
+        const tl = f(0) <= tol ? 0 : edge(tm, 0), tr = f(1) <= tol ? 1 : edge(tm, 1);
+        return (tr - tl) * Math.hypot(a1.x - a0.x, a1.y - a0.y);
+    }
+    /**
+     * V5.3 Multi-Edge: the edges of `u` that enemy y's front meets ([] if y's front doesn't touch u). Where they share a
+     * stretch of an edge, that edge (so a front flush along a flank counts on the flank, even though it also covers both
+     * of u's corners). Where they meet only at a point: the edge it lies on, or at a corner of u both edges that join there
+     * (designer 2026-12-08). With `frontRear` (option 2, tried the same day), a corner point counts as the front for a
+     * front corner and the rear for a rear corner.
+     */
+    function frontContactEdges(y, u, frontRear = false) {
+        if (!touchesFront(y, u)) return [];
+        const p = rect(u), [f0, f1] = rect(y), tol = 0.1, STRETCH = 0.5;
+        let best = -1, longest = STRETCH;
+        const touched = [];
+        for (let i = 0; i < 4; i++) {
+            const a = p[i], b = p[(i + 1) % 4];
+            if (!touchingPolys([f0, f1], [a, b])) continue;
+            touched.push(i);
+            const len = Math.max(nearLength(f0, f1, a, b, tol), nearLength(a, b, f0, f1, tol));
+            if (len > longest) { longest = len; best = i; }
+        }
+        if (best >= 0) return [best];
+        if (!frontRear || touched.length < 2) return touched;
+        return [touched.includes(0) ? 0 : touched.includes(2) ? 2 : touched[0]];
+    }
+    /** One edge for a contact (corners: the front or rear, as option 2), or -1. For reports and tools. */
+    const frontContactEdge = (y, u) => frontContactEdges(y, u, true)[0] ?? -1;
+    /**
+     * V5.3 Multi-Edge: the enemy fronts on u that count, each with the edges it touches (an enemy another of u's side touches
+     * with its front is ignored). s.cornerRule === 'frontRear' counts a corner as the front or rear edge (option 2).
+     */
+    function multiEdgeHolders(s, u) {
+        const out = [], frontRear = s.cornerRule === 'frontRear';
+        for (const y of enemiesTouching(s, u)) {
+            const edges = frontContactEdges(y, u, frontRear);
+            if (!edges.length) continue;
+            if (live(s).some(o => o.owner === u.owner && o.id !== u.id && !o.camp && touchesFront(o, y))) continue;
+            out.push({ id: y.id, edges });
+        }
+        return out;
+    }
+    /**
+     * V5.3 Multi-Edge Shaken (designer 2026-12-08): two or more counted enemy fronts touch the unit, unless one edge (its
+     * corners included) is touched by all of them, i.e. two of its edges are attacked at once. A corner contact counts on
+     * both edges of that corner (frontContactEdges). Readings tried the same day, kept for comparison (no UI):
+     * s.cornerRule === 'anyEdges' (option 1: Shaken if the fronts touch two or more edges between them) and 'frontRear'
+     * (option 2: a corner contact counts as the front for a front corner, the rear for a rear corner).
+     */
+    function multiEdgeShaken(s, u) {
+        const held = multiEdgeHolders(s, u);
+        if (held.length < 2) return false;
+        if (s.cornerRule === 'anyEdges' || s.cornerRule === 'frontRear') return new Set(held.flatMap(h => h.edges)).size >= 2;
+        return ![0, 1, 2, 3].some(e => held.every(h => h.edges.includes(e)));
+    }
+    const shaken = (s, u) => (multiEdge(s) ? multiEdgeShaken(s, u) : flankShaken(s, u));
+    // A charge's free strike is against the unit it charged; V5.3 Multi-Edge (designer, 2026-12-09) declares no target,
+    // so the free strike may be against any enemy the charger touches (and can strike). V5.3 No-Pivot Charge: every enemy
+    // it ends touching was charged, so the same.
+    const chargeTargetOnly = (s, act) => Boolean(act.freeStrike && act.chargeTarget) && !multiEdge(s) && !noPivotCharge(s);
     /** V4: an enemy's front edge (corners included) touches this unit. */
     const frontHeld = (s, u) => enemiesTouching(s, u).some(e => touchesFront(e, u));
     const SHAKEN_TEXT = 'This unit is Shaken: an enemy’s front is touching its flank, so it can’t strike.';
-    const shakenText = () => SHAKEN_TEXT;
+    const shakenText = s => (multiEdge(s) ? 'This unit is Shaken: enemy fronts attack two of its edges at once, so it can’t strike.' : SHAKEN_TEXT);
     function outflanked(s, a) {
         return enemiesTouching(s, a).some(e => touchesFlank(a, e) && !live(s).some(o => o.owner === a.owner && o.id !== a.id && !o.camp && touching(o, e)));
     }
@@ -1310,7 +1645,7 @@ const SeizeEngine = (() => {
         });
         const canShoot = canShootNow(s, u, act) && u.shoot > 0 && !contact.length && !spent(s, u);
         const canStrike = (actionFree || act.freeStrike) && contact.length > 0 && !spent(s, u) && !shaken(s, u);
-        const onlyTarget = t => !(act.freeStrike && act.chargeTarget) || t.id === act.chargeTarget;
+        const onlyTarget = t => !chargeTargetOnly(s, act) || t.id === act.chargeTarget;
         return {
             canAct: true, reason: '', activated: Boolean(s.activation), activation: act,
             forward: moveLimit(s, u, act, false), backward: moveLimit(s, u, act, true), pivot: pivotLimit(s, u, act),
@@ -1410,11 +1745,36 @@ const SeizeEngine = (() => {
         if (!act || s.phase !== 'command') return;
         const u = unitById(s, act.unitId);
         if (!u) return endActivation(s, review);
-        const o = unitOptions(s, u.id);
-        const canMove = o.forward.charge || o.forward.max > 0.005 || o.backward.max > 0.005;
-        const canPivot = (o.pivot.remaining > 0 && (o.pivot.left > 0 || o.pivot.right > 0))
-            || Boolean(o.reform && o.reform.remaining > 0 && (o.reform.left > 0 || o.reform.right > 0));
-        if (!canMove && !canPivot && !o.strike.length && !o.shoot.some(t => t.ok) && !o.canRally && !o.withdraw.length && !o.withdrawAway.length) endActivation(s, review);
+        if (!anythingLeft(s, u)) endActivation(s, review);
+    }
+    /**
+     * Whether the activating unit can still do anything: the same test as listing all its options (unitOptions), but
+     * stopping at the first one found, cheapest first, without attack previews (2026-12-07, speed: the AI applies
+     * hundreds of thousands of hypothetical actions a decision, and this ran after every one).
+     */
+    function anythingLeft(s, u) {
+        const act = s.activation;
+        if (!u.owner || u.owner !== activePlayer(s) || act.unitId !== u.id) {
+            const o = unitOptions(s, u.id);
+            const canMove = o.forward.charge || o.forward.max > 0.005 || o.backward.max > 0.005;
+            const canPivot = (o.pivot.remaining > 0 && (o.pivot.left > 0 || o.pivot.right > 0))
+                || Boolean(o.reform && o.reform.remaining > 0 && (o.reform.left > 0 || o.reform.right > 0));
+            return canMove || canPivot || o.strike.length > 0 || o.shoot.some(x => x.ok) || o.canRally || o.withdraw.length > 0 || o.withdrawAway.length > 0;
+        }
+        const actionFree = !act.action;
+        if (actionFree && u.strain > 0 && rallyAllowed(s)) return true;
+        const contact = enemiesTouching(s, u);
+        if ((actionFree || act.freeStrike) && contact.length > 0 && !spent(s, u) && !shaken(s, u)
+            && contact.some(v => canStrikeAt(s, u, v) && (!chargeTargetOnly(s, act) || v.id === act.chargeTarget))) return true;
+        const pivot = pivotLimit(s, u, act);
+        if (pivot.remaining > 0 && (pivot.left > 0 || pivot.right > 0)) return true;
+        if (reformAction(s)) { const r = pivotLimit(s, u, act, true); if (r && r.remaining > 0 && (r.left > 0 || r.right > 0)) return true; }
+        const forward = moveLimit(s, u, act, false);
+        if (forward.charge || forward.max > 0.005) return true;
+        if (moveLimit(s, u, act, true).max > 0.005) return true;
+        if (canShootNow(s, u, act) && u.shoot > 0 && !contact.length && !spent(s, u) && live(s).some(v => v.owner !== u.owner && !shotCheck(s, u, v).reason)) return true;
+        const w = withdrawOptions(s, u, act, contact);
+        return w.withdraw.length > 0 || w.withdrawAway.length > 0;
     }
 
     function updatePivotActivation(s, u, act, deg, reform, usesAction) {
@@ -1480,7 +1840,18 @@ const SeizeEngine = (() => {
             const limit = moveLimit(s, u, act, backwards);
             if (limit.max <= 0) fail(limit.reason || 'This unit can’t move that way.');
             if (inches > limit.max + 0.011) fail(`This unit can move at most ${limit.max.toFixed(2)}″ that way.`);
+            // V5.3 Straight Charge: past the March's limit only the whole charge, into contact, is allowed.
+            if (limit.chargeBeyond !== undefined && inches > limit.chargeBeyond + 0.011 && inches < limit.max - 1e-6)
+                fail(`A March can go at most ${limit.chargeBeyond.toFixed(2)}″ here; a charge goes all the way into contact (${limit.max.toFixed(2)}″).`);
             const charging = Boolean(limit.charge) && inches >= limit.max - 1e-6;
+            // V5.3 Placed Charge: touching two legal edges at a corner, `chargeEdge` picks which one to be placed against.
+            let placed = limit.charge;
+            if (a.chargeEdge !== undefined && a.chargeEdge !== null) {
+                if (!charging) fail('Only a charge can choose the edge it is placed against.');
+                const pick = (limit.charge.options || [limit.charge]).find(x => x.edge === Number(a.chargeEdge));
+                if (!pick) fail(`This charge can’t be placed against ${unitById(s, limit.charge.targets[0]).name}’s ${EDGE_NAMES[Number(a.chargeEdge)] || 'that edge'}.`);
+                placed = { ...limit.charge, pose: pick.pose, edge: pick.edge };
+            }
             if (v53Rules(s) && !act.withdraw && enemiesTouching(s, u).length) act.withdraw = true;   // V5.3: a March out of contact
             const dist = charging ? limit.max : Math.min(inches, limit.max), f = forwardOf(u), sign = backwards ? -1 : 1;
             if (crossingAt(limit.crossings, dist)) fail('The unit must finish its move clear of friendly units.');
@@ -1491,14 +1862,14 @@ const SeizeEngine = (() => {
             if (!ignoresSlowing(s, u) && dist * PX > limit.slowAt * PX - 1e-6) act.slowed = true;
             u.x += f.x * sign * dist * PX; u.y += f.y * sign * dist * PX;
             // V5: a charger hinges flush against the edge it charged.
-            if (charging && limit.charge.pose) { Object.assign(u, limit.charge.pose); act.chargeTarget = limit.charge.targets[0]; }
+            if (charging && placed.pose) { Object.assign(u, placed.pose); act.chargeTarget = placed.targets[0]; }
             act.action = 'move'; act.dir = backwards ? 'back' : 'fwd'; act.moved += dist;
             if (!ignoresSlowing(s, u) && inSlowing(s, u, startHills(s, u, act))) act.slowed = true;
             emit(s, { type: 'move', unitId: u.id });
             if (!charging) log(s, `${label(u.owner)} · ${u.name} ${act.withdraw && v53Rules(s) ? 'withdraws, marching' : backwards ? 'withdraws' : 'advances'} ${dist.toFixed(2)}″ (${act.moved.toFixed(2)}″ moved).`);
             if (charging) {
                 act.charged = true; act.freeStrike = true;
-                log(s, `${u.name} charges ${limit.charge.targets.map(id => unitById(s, id).name).join(' and ')}${limit.charge.pose ? `’s ${EDGE_NAMES[limit.charge.edge]}` : ''}.`);
+                log(s, `${u.name} charges ${placed.targets.map(id => unitById(s, id).name).join(' and ')}${placed.pose && placed.targets.length === 1 ? `’s ${EDGE_NAMES[placed.edge]}` : ''}.`);
                 emit(s, { type: 'charge', unitId: u.id, targets: limit.charge.targets });
             }
         } else if (a.type === 'pivot') {
@@ -1544,7 +1915,7 @@ const SeizeEngine = (() => {
             if (!canStrikeAt(s, u, v)) fail('A unit can only strike an enemy touching its front.');
             if (spent(s, u)) fail(SPENT_TEXT);
             if (shaken(s, u)) fail(shakenText(s, u));
-            if (act.freeStrike && act.chargeTarget && v.id !== act.chargeTarget) fail('The free strike is against the unit this one charged.');
+            if (chargeTargetOnly(s, act) && v.id !== act.chargeTarget) fail('The free strike is against the unit this one charged.');
             if (!act.action) act.action = 'strike';
             resolveAttack(s, u, v, 'strike', act, a.forcedStrain); act.freeStrike = false;
         } else if (a.type === 'rally') {
@@ -1615,12 +1986,14 @@ const SeizeEngine = (() => {
                 for (const id of o.withdrawAway || []) out.push({ type: 'withdraw', player: p, targetId: id, facing: 'away' });
                 for (const [lim, backwards] of [[o.forward, false], [o.backward, true]]) {
                     if (lim.max <= 0.05) {
-                        if (lim.charge) out.push({ type: 'move', player: p, inches: lim.max, backwards });
+                        if (lim.charge) for (const o of lim.charge.options || [null]) out.push({ type: 'move', player: p, inches: lim.max, backwards, ...(o ? { chargeEdge: o.edge } : {}) });
                         continue;
                     }
                     for (const f of options.moveFractions || [1, 0.5, 0.25]) {
-                        const inches = f === 1 ? lim.max : Math.max(lim.min || 0, round2(lim.max * f));
+                        const inches = f === 1 ? lim.max : Math.max(lim.min || 0, round2((lim.chargeBeyond ?? lim.max) * f));
                         if (!crossingAt(lim.crossings, inches)) out.push({ type: 'move', player: p, inches, backwards });
+                        // V5.3 Placed Charge: the other edges a corner charge may be placed against.
+                        if (f === 1 && lim.charge?.options) for (const o of lim.charge.options.slice(1)) out.push({ type: 'move', player: p, inches, backwards, chargeEdge: o.edge });
                     }
                 }
                 if (o.pivot.remaining > 0) for (const deg of options.pivotAngles || [15, 45, 90]) {
@@ -1637,10 +2010,10 @@ const SeizeEngine = (() => {
     }
 
     return {
-        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
+        PX, TERRAIN, TERRAIN_TILES, shuffledTerrainDeck, ROUT_STRAIN, FLANK_DICE, routsToLose, SPENT_STRAIN, bidMax, bidOptions, BID_CARDS, createGame, normalizeRules, rulesName, RULES_NAMES, reformRules, v3Rules, v4Rules, v4Only, v5Rules, v53Rules, v54Rules, v55Rules, campRules, straightCharge, placedCharge, noPivotCharge, multiEdge, multiEdgeHolders, frontContactEdge, frontContactEdges, chargeReach, aimCheck, campOf, CAMP_W, CAMP_H, CAMP_DEFENCE, freeWithdraw, chargeEdges, chargeAt, withdrawPlan, withdrawUnfinished, EDGE_NAMES, reformAction, rallyAllowed, hillsSlow, explodingSixes, ignoresSlowing, spent, shaken, unmarkedStrikeDice, pivotThrough, frontHeld, pivotAllowed, nearestPivot, pivotOverlap, pivotEndError, overlapAt, apply, legalActions, unitOptions, attackPreview, activePlayer, parseStats,
         observe, optionsAsIf, strainDist, clone, inTrait, enemiesTouching: (s, u) => enemiesTouching(s, u),
         terrainSpots, terrainPlacementError, deployError, deploymentLaneRisk, automaticDeployment, tileAt, outflanked, touchesFront, touchesFlank, canStrikeAt, lineThroughFront, chargeFrontOnly, shotError, shotCheck, shotArcError, firingArc, firingArcError, moveLimit, crossingAt, pivotLimit, movementAfterPivot,
-        geometry: { rect, disc, satGap, polyDist, sweep, forwardOf, centre, touching, inFeature, reach },
+        geometry: { rect, disc, satGap, polyDist, closestPoints, aimLine, bounds, overlapping, sweep, forwardOf, centre, touching, inFeature, reach },
         other, label
     };
 })();

@@ -1,0 +1,86 @@
+{
+ "format": "seize-the-day-log",
+ "version": 1,
+ "id": "gmxfwpzvscs18",
+ "started": "2026-12-09T09:09:40.456Z",
+ "updated": "2026-12-09T09:09:40.456Z",
+ "meta": {
+  "ai": null,
+  "aiLevel": "normal",
+  "rules": "v53m",
+  "bidCap": 0,
+  "tileSize": 103.93700787401576,
+  "armySize": 1,
+  "darkPlayer": "p2"
+ },
+ "create": null,
+ "initial": {
+  "version": 2,
+  "rng": 11,
+  "seq": 0,
+  "events": [],
+  "width": 960,
+  "height": 720,
+  "tileSize": 103.93700787401576,
+  "units": [
+   {
+    "id": "a",
+    "name": "Infantry",
+    "owner": "p1",
+    "x": 445.3543307086614,
+    "y": 335.1968503937008,
+    "w": 69.29133858267717,
+    "h": 49.60629921259843,
+    "angle": 0,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 2,
+    "melee": 4,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   }
+  ],
+  "terrain": [],
+  "terrainDeck": [],
+  "rules": "v53m",
+  "phase": "bidding",
+  "firstPick": "p1",
+  "draft": null,
+  "round": 1,
+  "bids": {
+   "p1": null,
+   "p2": null
+  },
+  "master": null,
+  "turnStep": 0,
+  "commands": {
+   "p1": 0,
+   "p2": 0
+  },
+  "activation": null,
+  "starting": {
+   "p1": 1,
+   "p2": 0
+  },
+  "routed": {
+   "p1": 0,
+   "p2": 0
+  },
+  "winner": null,
+  "log": [
+   "Deployment complete. Both players secretly bid for commands."
+  ]
+ },
+ "initialCheck": "90a24257",
+ "notes": [],
+ "undone": [],
+ "entries": [],
+ "name": "2026-12-09-f",
+ "savedAs": "2026-12-09-f"
+}

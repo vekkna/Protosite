@@ -5,7 +5,7 @@ Read this first if you are picking the project up. `GUIDED-PLAY.md` has the
 architecture and the rules interpretations; this file has the current state,
 how to measure things, what has been tried, and what to do next.
 
-Last updated: 2026-12-06 (AI unused commands: passBest, lastTurnMargin; see the run log. V5.3 is the home-page game). Branch `codex/rules-guided-play`. The rules-engine /
+Last updated: 2026-12-09 (V5.3 No-Pivot Charge variant `v53n`; V5.3 Placed Charge variant `v53h`; 2026-12-08: V5.3 Straight Charge variant `v53s`; before that, 2026-12-07: hard AI strength and speed: stopAfter, probeSpread, drill0Face, parallel play-outs in workers; see the run log. V5.3 is the home-page game). Branch `codex/rules-guided-play`. The rules-engine /
 AI / guided-play work is committed; the card-maker and PDF work is not.
 
 What exists
@@ -21,6 +21,14 @@ What exists
 - `guided-play.js`: the game client (board gestures to engine actions, panel,
   overlays, AI turn runner). Exposes `GuidedPlay`.
 - `ai.js`: the AI opponent (`SeizeAI`). `ai-worker.js` runs it in a Web Worker.
+- `game-record.js` + `tools/replay.js` (2026-12-07): every local game in the browser is recorded (start state,
+  seed, every engine action, AI reasons and top options, the player's notes) in localStorage. The toolbar's
+  Notes button (page icon) lets the designer name the game, comment on any turn and download the log as JSON.
+  Played through `tools/serve.py`, each game is also saved after every move to `logs/<name>.json` in the project,
+  so the designer can just say a game's name (`node tools/replay.js --list` shows them).
+  `node tools/replay.js <name or log.json> --to=2:1` rebuilds the game, checks it matches, stops at round 2's middle
+  window and asks the current hard AI what it would do there. To examine an AI mistake from a real game, ask
+  the designer for the log instead of rebuilding the position from a screenshot. Details in GUIDED-PLAY.md.
 - `app.js`: older tabletop renderer, lobby, save/resume, PeerJS networking.
   Large and DOM-centred; the client talks to it through a few hooks.
 - Rules source: the Google Doc linked in `rules url.txt`. `game-rules.html` is a
@@ -123,6 +131,8 @@ change can be measured against it:
     tools/baselines/ai-v16.js  v15 + V5.5 bid-card hand values (bidHands, bidLaterMin 0.5), 2026-12-04
     tools/baselines/ai-v17.js  the AI as of 2026-12-05 (V5.3 trapping rule etc.); the AI before passBest / lastTurnMargin
     tools/baselines/ai-v18.js  v17 + passBest + lastTurnMargin 0 (2026-12-06); the AI before pathPull / flankSetup / stronger pull
+    tools/baselines/ai-v19.js  v18 + hard: stopAfter, probeSpread, drill0Face, nextPlay .5, probe 16, thinkMs 4500, parallel play-outs and lookahead (2026-12-07; 73-26 v v18 at 20 s)
+    tools/baselines/ai-v20.js  v19 + V5.3 Multi-Edge awareness (another session, 2026-12-08), hard thinkMs 3000 (2026-12-09; baseline for Multi-Edge tests)
 
 Rules:
 
@@ -569,6 +579,182 @@ and a charge or strike on a flank rerolls misses). `midCharge` and the extra-piv
 Run log
 -------
 
+- 2026-12-09 (V5.3 No-Pivot Charge, `v53n`): designer asked for a V5.3 variant where a charger can't pivot at all, even at
+  the start, and may meet whatever edge it touches, wherever it started. Any pivot this activation rules the charge out;
+  no front-only line. Details and readings in GUIDED-PLAY.md. Checked on the board (flank charge by dragging; a 4-degree
+  pivot refuses it; enemy reach lane). Tests: tests/v53n-rules.test.js (9); full suite 358/359 (the failure is the
+  existing roles-stats sheet/fallback mismatch). Normal v normal, 20 games, same seeds (offset 52000, bids 1-6, tile
+  1.5), V5.3 then v53n: charges 154 / 155 (front 83 / 104, flanks 56 / 35, rear 15 / 16), charges that Shake 74 / 47,
+  strikes 355 / 428, shots 465 / 527, rounds 301 / 319, games unfinished at the round cap 2 / 1. The AI isn't tuned for
+  it. Later the same day the designer allowed a charge to end touching two enemies (V5.3 refuses it), since the charger
+  can't angle to avoid one; the free strike is against either (app's reading). The figures above predate that; it
+  hadn't come up in 8 games (0 refusals against 239 available charges).
+  ai.js changes are all behind `noPivotCharge`, so no new frozen version.
+  Illustrated rulebook the same day: `rulebook/index-v5.3n.html`, a copy of the V5.3 one with Charge
+  and the contact exception rewritten, and three new pictures (tools/rulebook/README.md). Its "Unit cards" menu link is
+  removed because the section it pointed to isn't there; index-v5.3.html and index-v5.3m.html still have that dead link.
+  Later the same day the designer removed Withdraw from this variant and its rulebook: an engaged unit can only Strike.
+  Normal v normal, 20 games, same seeds (52000+, bids 1-6, tile 1.5, 16 units), with Withdraw then without: rounds
+  276 / 264, charges 156 / 135, strikes 415 / 443, shots 548 / 492, average bid 4.71 / 4.76, withdrawing moves 19 / 0,
+  unfinished games 0 / 0. No pair of engaged units was ever mutually Shaken (which would lock both) at a round's end.
+  Tests: 10 in v53n-rules.test.js; full suite 360/361 (same roles-stats failure).
+
+- 2026-12-09 (V5.3 Placed Charge, `v53h`): designer asked for a V5.3 variant where chargers end flush with the
+  charged edge, even after touching only that edge's corner, to fix the open problem in the v53s entry below (Mobility 0
+  facing an enemy flank square-on, front-only by the centre line, runs into the flank). Versions the same day:
+  (1) hinge about the contact with the swing checked for room; (2) the designer judged it unfair that a charger close to
+  the target could be refused for lack of room to swing where one further back could not: place it flush instead,
+  covering as much of the edge as possible; (3) designer's wording: place it with the two points that first touched as
+  close together as possible, and only the edge the line crosses is legal; (4, current) as 3 but with V5.3's legal
+  edges back (front only if the line crosses the front, else any edge), the designer finding it easier. Current rule:
+  "The charge must end its move touching a legal edge, or one of its corners; it may touch other parts of the target as
+  well. Then place your unit flush against that edge, with the two points that first touched as close together as
+  possible. If there's no room, or only corner-to-corner contact is possible, the charge is not allowed." Then (same
+  day) the charger chooses when the contact reaches more than one legal edge (only where any edge is legal): a corner
+  gives two, and a flush flank contact overhanging both corners gives flank, front and rear. Probe (4,000 random
+  charges): 33% of all charges offer a choice (front+flank 394, flank+rear 913; any-edge, one edge reached 1,509; front
+  only 1,184). Engine: `charge.options` [{edge, pose}] (smaller turn first, the default), `move.chargeEdge` picks one;
+  legalActions lists each. AI tries each (moves list, v53Aim path; planKey includes the edge). Board: a drag or Up key
+  into such a charge outlines each place with its edge's name and the panel asks (Its front / Its rear / ... / Cancel;
+  Escape cancels): `pendingCharge`, `askChargeEdge`, `drawChargeChoice`. Checked in the browser on a built position.
+  Placement isn't movement (no Pace, slowing or path check). Engine: `placedCharge(s)`, `placeChargeAt` (from
+  `chargeAt`), `contactPoints`, `flushAngle`. Button "V5.3 Placed" under game.html?options. Tests:
+  tests/v53h-rules.test.js (11); full suite 349/350 (the failure is the existing roles-stats sheet/fallback mismatch).
+  Engine probe, 4,000 random charger/target/bystander positions where the run meets the target: v53h allows exactly the
+  charges V5.3 allows (26 refused by both: front-only, flank met away from the front's corner; the square-on Mob 0 case
+  is rare in random positions). AI not retuned. Normal v normal, 20 games, same seeds: V5.3 52 charges in 194 rounds;
+  version 2 (cover the most) 54; version 3 78 in 158; version 4 78 in 160 (front 46, flanks 24, rear 8); with the
+  choice 80 in 154 (front 42, flanks 24, rear 14). So the rise comes
+  with closest-points placement, not the legal edges. Not looked into. Discussed: the line rule is the same as
+  extending the target's diagonals through its corners and seeing which zone the charger's front-centre is in (rays from
+  the centre through the corners bound exactly the points whose line to the centre crosses each edge); 45-degree corner
+  lines would differ (same zones for every card shape). No rulebook copy yet.
+
+- 2026-12-09 (V5.3 Multi-Edge rulebook): designer playtested `v53m` ("feels fine so far") and asked for an illustrated
+  rulebook copy to judge its simplicity: `rulebook/index-v5.3m.html` (see tools/rulebook/README.md). Words outside
+  captions: Charge 159 -> 71, Withdraw 99 -> 80, Strike 42 -> 126 (the Shaken sentence 27 -> 40 words plus a 75-word
+  corner example), whole book 2,243 -> 2,222. game.html's "Rulebook (V5.3)" link still points at the V5.3 copy.
+  Same day, designer's rewording (same rule, the engine is unchanged): "Your unit is shaken while enemy fronts touch two
+  or more of its edges. Ignore any enemy that another friendly front is touching. Shaken units can't strike." plus a
+  tie-break note "An enemy touching only your corner counts as touching whichever of that corner's edges you prefer."
+  Now in index-v5.3m.html (Edges: front edge including both front corners) and the in-game rules text.
+  Later the same day, two more v53m-only rule changes (designer): (1) no declared charge target: a charge stops at its
+  first enemy contact, may end touching several enemies (roomError enemiesOk), and its free strike may be against any
+  enemy it touches (chargeTargetOnly); (2) every slowing feature works like a hill: it slows a unit entering it, not one
+  that started its activation in it (hillsOf lists slowing features under v53m; ai.js tempoPair startCap/endCap follow).
+  Tests in tests/v53m-rules.test.js. Rulebook cuts with them: the Shaken reroll moved into Strike (a shaken unit is
+  always engaged, so it can never be shot), Withdraw's two repeated sentences, the Charge's "does not line up, slide or
+  pivot" wording, Slowing's "this means that" sentence; the hill example became "Charging out of cover".
+  Full suite: 338/339; the failure (roles-stats: fallback stats vs unit-cards-source.csv) fails without these changes too.
+- 2026-12-08 (V5.3 Multi-Edge, `v53m`): designer proposed replacing flanks: a unit is Shaken when the fronts of two or
+  more enemies touch it on different edges, ignoring any enemy another of its side touches with its front; Charges are
+  ordinary forward Marches ending on contact, any edge (no front-to-centre line). Engine: `multiEdge`, `frontContactEdge`,
+  `multiEdgeHolders`, `chargeEdges(from, target, s)`. Corners: an enemy front that meets the unit only at a corner counts on both
+  edges that join there (`frontContactEdges`); a shared stretch of an edge counts on that edge only (`nearLength`), so a
+  flush flank contact overlapping both corners is still the flank. Shaken unless one edge is touched by every counted
+  front (`multiEdgeShaken`; final reading, see below). The first version used the edge facing the attacker most squarely. AI: tempo and pair threat
+  credit a reroll only when a friend's front already holds another edge. Button "V5.3 Multi-Edge" on game.html?options.
+  Tests: tests/v53m-rules.test.js (7). Engine probes (no self-play, designer asked for reasoning, not play-outs): in ~4,900
+  sampled charges 54% end corner-on (two target edges), and V5.3's front-only rule blocks only 0.5% of them. A lone flank
+  charge loses its V5.3 bonus (Cavalry v Infantry: 2.22 expected strain and no strike back -> 1.33 and 2.00 back).
+  Same sample, edge each charge counts on: most-squarely rule front 25% / flank 49% / rear 26%; option 2 36 / 29 / 35.
+  Probe of a unit pinned by a real charge from its front arc, then charged by a second unit from a random direction
+  (1,500 each, landscape and portrait pinners): Shaken 99% under option 1, 86% under option 2, 83% under V5.3. So under
+  option 1 "different edges" almost never matters; "Shaken if two enemy fronts touch it" would play nearly the same.
+  Designer rejected that ("two units charging the same face together would now Shake": a big cost), and then option 1
+  for the same reason: two chargers both on the front face (from the front arc, 2,000 pairs) Shake 89% under option 1
+  (one usually lands corner-only), 0% under option 2, 0% under V5.3. Designer's own reading, now the variant's rule (2026-12-08): "Shaken
+  when two or more enemy fronts touch it, unless one edge (its corners included) is touched by all of them" (framed as
+  two edges under attack at once, not flanks). Equivalent to "two of them share no edge" (brute-forced over every
+  family of up to 5 contacts). Options 1 and 2 stay behind `s.cornerRule = 'anyEdges'` / `'frontRear'` (no UI). Same-face 0%; pinned from the front then
+  charged from anywhere 77% (option 2 85%, V5.3 82%), from the side 77% (86%, 80%), from behind 94% (100%, 100%). The
+  drop is mostly a pinner that touches only the front corner, which then shares the flank with a flanker on that side.
+  `tools/flank-study.js` (records each charge's edge and Shaken attacks per game) was written but its run was stopped.
+- 2026-12-08 (V5.3 Straight Charge, `v53s`): designer asked for a variant of V5.3 changing only the Charge: range is
+  the shortest distance between the units at the start (Pace, 4" through slowing terrain), never re-measured; pivot up
+  to Mobility, then straight forwards into a legal edge; anything hit first means no charge. Details and the app's
+  readings in GUIDED-PLAY.md. 7 new tests (tests/v53s-rules.test.js); full suite 320/321 (the failure is the
+  existing Crossbows Ranged sheet/fallback mismatch in roles-stats.test.js, not this change). AI not retuned: normal
+  vs normal it charged 28 times in 6 games against 32 under V5.3. Designer's answers the same day: the run is not
+  capped at Pace, and slowing is judged on the charger's lane (the area its straight run sweeps), not the range line,
+  which also removes "which shortest line do I measure along". Still open: March-then-charge and
+  charge-around-obstacles are gone in this variant. Later the same day the designer made range and edges one
+  measurement: the aim line from the charger's front-edge centre towards the target's centre, up to the target
+  (`aimLine`); edge legality is unchanged, range is a little shorter. 9 tests now; AI charged 38 times in 6 games.
+  Unit links draw this aim line (amber when it meets the target's front). Third revision, same day: the line to the
+  target's centre may cross nothing but the target (not the charger itself either, so nothing behind its front edge,
+  including enemies level with its flanks), slowing is judged on the line, and a charger pivots once at most (none
+  with Mobility 0). 12 tests; AI charged 30 times in 6 games. Links turn red when blocked, dashed when slowed.
+  Illustrated examples in docs/straight-charge-example/ (first set: aim line; clear-line/: this revision).
+  Open problem found by the designer (V5.3 and V5.3 Straight): a charger facing an enemy's flank square-on, with its
+  front-centre just ahead of the enemy's front line, is front-only (the centre line crosses the front) but a straight
+  move meets the flank, so with Drill 0 it can't charge at all. Drill 1+ dodges it with a pointless 5 deg twist that
+  hits the front corner (a front charge). Fix awaiting the designer's choice. 2026-12-09: the V5.3 Placed Charge variant
+  (`v53h`, above) is the designer's candidate fix: it charges the front, placed flush on it.
+- 2026-12-07 (hard AI passed all 5 commands in round 2; "make him much much stronger", up to 5 s a decision):
+  designer's position rebuilt as `tools/scenes.js round2` (`node tools/scenes.js round2 hard:<weights> --mt=p1|p2`).
+  Diagnosis: the hard play-out valued acting by the AI's own greedy follow-up blunders, the candidate moves were too
+  few and too alike, and a Drill 0 unit that could only pivot was never offered the pivot (no activation started, so
+  the plan was dropped). New ai.js options, all 0 = as v18:
+  - `stopAfter`: a play-out after each candidate may also stop (pass the rest of the round); the better counts.
+  - `probeSpread`: the best-first probes are spread across units, not spent on one unit's near-identical moves.
+  - `drill0Face`: offer a pivot-only plan for a unit that can't move (Drill 0 blocked units can turn to move later).
+  - `tempo` (+ tempo1-3, tempoBack, tempoFar, readyFrac): eval credit for activations needed to reach an enemy edge
+    (path round terrain, slowing caps, Drill 0 turns); `edgeMoves` (stop just outside an enemy's reach), `terrainAim`
+    (face along terrain), `nextPlay`/`nextMT`/`nextOther` (play the next round's attacks out as both MTs),
+    `fastDice` (three dice bands in play-outs; only 8% faster, off).
+  Hard v v18 (hard), V5.3 home set-up, `tools/unused.js`:
+    stopAfter+probeSpread, 40 games (offset 30000)                         21-18
+    + tempo, 40 games (30000)                                               17-22
+    + tempo, tempoFar .05, edgeMoves, terrainAim, drill0Face, 60 (30100)    21-39
+    stopAfter+probeSpread+drill0Face, 60 (30200)                            31-28
+    the same + thinkMs 4500, probe 12, 60 (30300)                           39-21
+  Normal v v18@normal, 200 games:  drill0Face (31000) 108-92;  + tempo package (31200) 85-115.
+  Reading: positional credit (tempo, edges, terrain) hurts; search breadth and time help. The tempo code stays, off.
+  Speed (designer: "speed up, by any means"; changed moves acceptable if they buy speed):
+  - duelMemo keys are integers (nested maps), the choice unchanged.
+  - Parallel hard search: `chooseParallel(state, player, options, runTasks)` + `runTask` split chooseActivation into
+    `activationLead` (setup, pass value) and the per-option play-outs, which are independent. `ai-worker.js` starts
+    min(8, cores-1) nested helper workers in the browser; `tools/perf/pool.js` does the same with worker_threads.
+    `tests/ai-parallel.test.js`: the parallel path must choose exactly what `choose` does (and falls back to it if
+    helpers fail). `tools/perf/parallel-check.js` compares the two on cached positions: 12/12 identical, 2.9x faster
+    under load.
+  - `E.shaken` is cached per position in the geometry cache (pairGeometry asked it for every pair): ~24% off the
+    play-outs, the same 24 choices on `tools/perf/positions53.js 24 --ref=...`.
+  - The lookahead in activationLead costs ~2 s per decision (lookWidth 0: 170 ms). It is now split out
+    (leadScore -> lookGain per option -> leadRest), and chooseParallel runs the lookGains on the helpers too
+    (task kind 'look'); 8/8 identical to choose, 5.3x faster than choose with 8 workers (under load).
+  - Engine `autoEnd` (after every action) asked for all the unit's options, attack previews included, to learn
+    whether any was left; `anythingLeft` stops at the first one (same test). Exact touching test: a separating gap
+    over TOUCH + 1e-6 settles it before the vertex-to-edge distances; pointSeg without allocations (same arithmetic).
+  - ai.js: the per-position geometry key is a number signature (hashed, compared in full on a hit) instead of a text
+    key; `moveLim` asks the engine for one move limit instead of all options where only that is used.
+  - Each step checked with `tools/perf/positions53.js 24 --ref=<picks>` (the same 24 choices) and the tests.
+  - The browser page itself: no long tasks while the AI plays; starting a game ~220 ms, auto-draft ~270 ms. The time
+    a player waits is the AI's thinking plus the deliberate pauses in guided-play.js runAI (150-1000 ms an action).
+  20 s single-threaded thinking (about what 4.5 s gets with 8 helper workers) v v18, 60 games each:
+    + nextPlay .5, probe 16 (offset 30400)                                  41-19   unused 1.10 v 1.65
+    + probe 20, lookWidth 0 (30500)                                         33-27   (the lookahead is worth its 2 s)
+  Hard's defaults are now stopAfter 1, probeSpread 1, drill0Face 1, nextPlay 0.5, probe 16, thinkMs 4500 (LEVELS.hard).
+  Confirmation on fresh seeds: hard:thinkMs=20000 v v18, 100 games, offset 30600: 73-26 (unused 1.07 v 1.66).
+  Frozen as tools/baselines/ai-v19.js (the new baseline).
+  Timing after the speed-ups, machine otherwise idle (`tools/perf/timing.js`, 24 cached positions, 8 helpers):
+  no time limit, mean 0.9 s a decision (median 0.7, 90% 1.8, max 3.1); one thread 3.6 s mean. So hard's 4.5 s limit
+  rarely binds and the 20 s single-thread match runs above were close to unlimited search (19 match jobs slow a
+  thread about 5x). Deadline: the helpers (and the one-thread loop) no longer start a play-out that the ones so far
+  say won't finish in time. `playMax` (default 0 = all) caps the options played out, a load-free amount of thinking
+  for strength-v-time tests.
+  Strength tests, both sides with no time limit (thinkMs 0, so the machine's load can't change the result), v v19:
+    S1 probe 32, lookWidth 8 (60 games, offset 30700)        lost: the session ended before it finished (no result)
+    S3 nextPlay 1 (60 games, offset 30800)                   lost, as S1
+  hard's thinkMs is now 3000 (designer, 2026-12-07: 3 s is the maximum wanted).
+  Does more search find better moves? (2026-12-08, 78 cached V5.3 positions, both thinkMs 0, scratchpad oracle1.js):
+  hard v hard playing out every candidate (probe 999), same evaluator. Different choice in 43/78; by the play-out's own
+  value the all-candidates choice was better by a median ~0.4 (several >1). Hard's pruning (probe 16 + each unit's best,
+  ranked by the one-activation score + lookahead) drops moves the play-out rates higher: withdraws, advance-then-shoot,
+  advance+face. Caveat: taking the best of ~100 values also picks up the play-out's errors (the optimizer's curse), so
+  the gap overstates the real gain; only games can say. Playing out everything costs ~9x the time.
+
 - 2026-12-06 (positional work, v18 baseline): designer asked for the positional fix suggested by the unused-commands
   study below. All normal v v18@normal, 200 games each (+-7), V5.3 home set-up (`tools/unused.js`, offsets 24000-25600).
   The engine's V5.3 rules changed while these ran (trapping rule and slowing-on-entry reverted by the designer); both
@@ -595,6 +781,23 @@ Run log
   two rounds (where units stand when the next bid is unknown), or coordinating several units in one turn.
   Astra could not be consulted: its Codex config names `gpt-6.2-sol`, which the Codex CLI refuses on the ChatGPT
   account.
+- 2026-12-06 (multi-unit coordination, v18 baseline): designer asked to try coordinating several units. Threat
+  estimates counted each unit's best blow alone, from the target's strain now, so two units that could both reach one
+  enemy scored two first blows, never a combined rout. New options (ai.js, both 0 = as v18):
+  - `focus` (`focusTotal`, called from threatTotal): attacks are assigned one at a time, best first, each valued
+    against the exact strain distribution the attacks already assigned to its target are expected to cause (capped
+    at a rout; each attacker once; later attacks discounted by `focusDecay`, 0.85).
+  - `focusReply`: the same for the enemy's engine-checked replies (replyThreat), from each enemy unit's best plan per
+    target and its real strain distribution.
+  Normal v v18@normal, V5.3 home set-up (`tools/unused.js`, offsets 600-1200):
+    focus 1                       104-92, then 99-97 on fresh seeds   (pooled 203-189, 52%)
+    focus 1, focusDecay 1         100-97
+    focus 1 + focusReply 1        103-93, then 203-193 on 400 fresh   (pooled 306-286, 52%)
+    unused commands unchanged (0.96-1.00 a round v 0.98-1.01)
+  All four runs together 609-572 (51.6%, about one standard error): the only idea of the day that never lost a fresh
+  set, but no proven gain, so both are off and ai.js plays as v18. If revisited: a hard-level check (its play-out
+  leaves use assess, where focus may count for more) or ~1000 more games at normal. Reading: valuing combined blows
+  doesn't make spare commands useful either; what's left is planning across two rounds.
 
 - 2026-12-06 (V5.3+: slowing on entry reverted): designer reverted the 2026-12-03 rule: a unit in slowing terrain
   (forest, field) is slowed whether it starts there or enters it. Hills, as in V5.2, slow only a unit entering one, not
@@ -884,7 +1087,12 @@ Run log
   `tools/selfplay.js`: --verbose prints how each game was won; `name@level` plays a frozen AI at another level
   (`v14@normal`); DUMP=<file> saves the state when a player makes no progress. `.claude/launch.json` gained
   `protosite-3` (port 8176). No rulebook pictures for camps yet.
-- 2026-11-30: Terrain deck is now the 16 double-sided tiles (designer's spec): `E.TERRAIN_TILES` and
+- 2026-12-09: New terrain tile faces, for all rules versions (designer wanted 5 to 7 features a game): `E.TERRAIN_TILES` is
+  hills|forest, hills|mountain, forest|swamp, field|mountain, field|swamp, hills|open, forest|open, 9x open|open, so
+  5/6/7 features come up 25/50/25% of the time. With fewer than 16 units, `shuffledTerrainDeck` leaves out that many
+  open|open tiles, keeping 5 to 7. The rulebooks say 16 tiles and give no mix, so they needed no change. Balance
+  results from before this date used more terrain (8.5 features on average). Test: `tests/terrain-tiles.test.js`.
+- 2026-11-30: Terrain deck became the 16 double-sided tiles (designer's spec) (faces replaced 2026-12-09, above): `E.TERRAIN_TILES` and
   `E.shuffledTerrainDeck(random, n)` in engine.js, used by app.js `createShuffledTerrainDeck`, tools/selfplay.js and
   study5.js `--terrain=normal`. Tiles: hills|forest, field|swamp, 3x hills|open, 3x forest|open, 3x mountain|open,
   2x field|open, 2x swamp|open, 1x open|open. Each is shuffled with a random side up; only the top face matters.
@@ -1280,7 +1488,7 @@ Stats synced from the sheet first (`node tools/sync-stats.js`: Lancers Drill 2 -
 
 Tools (new): `tools/balance/study5.js` (V5.2, 16-card games, 8 a side; `--mode=random` gives each side a random half of
 the pool, picked in random order, with the AI placing terrain and deploying; `--mode=draft` lets the AI draft; every
-seed is played twice with the armies swapped; `--terrain=normal|open|dense` = ~8.5 (the 16 double-sided tiles) / 3 / 14 tiles; `--set="Unit.Stat=v"`
+seed is played twice with the armies swapped; `--terrain=normal|open|dense` = 5-7 (the 16 double-sided tiles; ~8.5 before 2026-12-09) / 3 / 14 tiles; `--set="Unit.Stat=v"`
 overrides), `tools/balance/run5.js` (parallel chunks, skips finished chunks, so a stopped run resumes),
 `tools/balance/analyse5.js runs5 <tag> [--pairs]` (logistic regression of the winner on unit-count difference; "lift" =
 win-rate points for one copy instead of an average card, SE from the contrast, checked by a seed bootstrap; plus rout %,
@@ -1380,6 +1588,21 @@ then hard AI seeds 50001-50200). study5.js now records `rejected`/`rejectedWhy` 
 - Result (report section 4.8): AI passes through about 1.2 times a game (mostly Light Cavalry, Light Infantry, Mounted
   Archers), but screening did not increase (blocked sight lines 5.3 -> 5.1 a game). Light Cavalry -0.8 -> +5.2.
   To see screens in AI games, the AI would need to value them (it plans one activation at a time).
+
+## Unit links (2026-12-08)
+- Designer asked, with V5.3 Straight Charge in mind: right-drag from one unit and release on another draws a line
+  between them that follows both units until right-clicked. Since the aim-line change (same day) it is the charge
+  measure: from the first unit's front-edge centre towards the second's centre, up to its outline (`aimLine`), amber
+  when it meets the second unit's front (front-only charge), else green; it was the closest points at first. A right-drag
+  that starts inside a unit records `rulerDrag.fromUnit`; while it is over another unit the draft ruler shows the
+  closest-points line in green (`#ruler-draft.linking`); released there, it becomes a link (`unitLinks`, drawn in
+  `#unit-links` in `#ui-layer`) instead of a ruler. Released anywhere else it is an ordinary ruler, as before. Links
+  are redrawn in `refreshPinnedRulers` (so on every move, rotation, render and field animation), show the gap in
+  inches, and vanish if either unit leaves the board. A right press within ~10 screen px of a link removes it (checked
+  before the ruler/marker handling). Local only, not saved, cleared by `resetTableTools()`, not by Clear rulers. Any
+  number of links. Alt held while dragging skips linking. Geometry: `E.geometry.closestPoints` (exported for this).
+  Code in app.js (`unitElementAt`, `unitLinkPoints`, `addUnitLink`, `removeUnitLinkAt`, `clearUnitLinks`); styles in
+  field-interface.css; noted in the Controls help. Checked in the browser with synthetic pointer events; no unit test.
 
 ## Keyboard (2026-11-30)
 - Z, Ctrl+Z and Cmd+Z undo; ? opens the Controls help (app.js keydown handler).

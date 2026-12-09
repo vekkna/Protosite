@@ -1,0 +1,164 @@
+{
+ "format": "seize-the-day-log",
+ "version": 1,
+ "id": "gmxfwpilh7uf0",
+ "started": "2026-12-09T09:09:18.053Z",
+ "updated": "2026-12-09T09:09:18.053Z",
+ "meta": {
+  "ai": null,
+  "aiLevel": "normal",
+  "rules": "v53m",
+  "bidCap": 0,
+  "tileSize": 103.93700787401576,
+  "armySize": 4,
+  "darkPlayer": "p2"
+ },
+ "create": null,
+ "initial": {
+  "version": 2,
+  "rng": 11,
+  "seq": 1,
+  "events": [
+   {
+    "seq": 1,
+    "type": "round",
+    "round": 1,
+    "bids": {
+     "p1": 2,
+     "p2": 2
+    },
+    "master": "p1"
+   }
+  ],
+  "width": 960,
+  "height": 720,
+  "tileSize": 103.93700787401576,
+  "units": [
+   {
+    "id": "A",
+    "name": "Infantry",
+    "owner": "p1",
+    "x": 405.3543307086614,
+    "y": 385.1968503937008,
+    "w": 69.29133858267717,
+    "h": 49.60629921259843,
+    "angle": 15,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 2,
+    "melee": 4,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "D",
+    "name": "Halberds",
+    "owner": "p2",
+    "x": 409.21139945647013,
+    "y": 324.1551859249666,
+    "w": 69.29133858267717,
+    "h": 49.60629921259843,
+    "angle": 215,
+    "strain": 0,
+    "activated": false,
+    "pace": 5,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": true,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 5,
+    "defenceStar": false
+   },
+   {
+    "id": "B",
+    "name": "Cavalry",
+    "owner": "p2",
+    "x": 344.84670310445983,
+    "y": 348.9541307850496,
+    "w": 49.60629921259843,
+    "h": 69.29133858267717,
+    "angle": 89,
+    "strain": 0,
+    "activated": false,
+    "pace": 12,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 4,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 4,
+    "defenceStar": false
+   },
+   {
+    "id": "C",
+    "name": "Spears",
+    "owner": "p1",
+    "x": 331.89703514466584,
+    "y": 419.63886986285735,
+    "w": 69.29133858267717,
+    "h": 49.60629921259843,
+    "angle": 21,
+    "strain": 0,
+    "activated": false,
+    "pace": 6,
+    "paceStar": false,
+    "mobility": 1,
+    "melee": 3,
+    "meleeAP": false,
+    "shoot": 0,
+    "shootAP": false,
+    "range": 0,
+    "defence": 6,
+    "defenceStar": false
+   }
+  ],
+  "terrain": [],
+  "terrainDeck": [],
+  "rules": "v53m",
+  "phase": "command",
+  "firstPick": "p2",
+  "draft": null,
+  "round": 1,
+  "bids": {
+   "p1": 2,
+   "p2": 2
+  },
+  "master": "p1",
+  "turnStep": 0,
+  "commands": {
+   "p1": 2,
+   "p2": 2
+  },
+  "activation": null,
+  "starting": {
+   "p1": 2,
+   "p2": 2
+  },
+  "routed": {
+   "p1": 0,
+   "p2": 0
+  },
+  "winner": null,
+  "log": [
+   "Round 1: bids 2 / 2. Player 1 is Master Tactician.",
+   "Deployment complete. Both players secretly bid for commands."
+  ]
+ },
+ "initialCheck": "1e5dcc56",
+ "notes": [],
+ "undone": [],
+ "entries": [],
+ "name": "2026-12-09-d",
+ "savedAs": "2026-12-09-d"
+}

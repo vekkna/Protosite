@@ -6,7 +6,7 @@
  * Each seed is played twice with the two armies swapped between the sides (same pool, deck and assignment).
  * mode=random: each side's units are a random half of the pool, picked in random order (the AI still places the
  *   terrain and deploys); this is the unbiased test of unit strength. mode=draft: the AI drafts as in a real game.
- * terrain: normal = the 16 double-sided tiles (E.TERRAIN_TILES), random side up (8.5 features in 16 on average); open = 3 tiles; dense = 14 tiles.
+ * terrain: normal = the 16 double-sided tiles (E.TERRAIN_TILES), random side up (always 5-7 features; before 2026-12-09, 8.5 on average); open = 3 tiles; dense = 14 tiles.
  * mode=mirror --test="Unit.Stat=value;...": a same-army test of a stat change. Each seed draws one 8-card army that holds
  *   at least one copy of every tested unit; both sides get that army, and only one side's copies of the tested units carry
  *   the --test stats (--set still changes both sides). The swapped game moves the new stats to the other seat, so the

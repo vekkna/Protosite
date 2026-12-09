@@ -37,6 +37,12 @@ Architecture
   choosing; geometry answers are cached by exact unit positions to keep that
   fast (see HANDOVER.md, "Speed-ups"). Engine geometry caches must stay exact:
   they may never change a rules answer.
+  Hard's play-outs (one per candidate activation) are independent, so
+  `ai-worker.js` starts up to 8 nested helper workers and hands them out
+  best-first (`SeizeAI.chooseParallel` / `runTask`), up to hard's 4.5 s budget.
+  The parallel path must choose exactly what `SeizeAI.choose` would with the
+  same play-outs (`tests/ai-parallel.test.js`); if helpers fail it falls back
+  to `choose`. Node tools use `tools/perf/pool.js` (worker_threads) for the same.
 - `tools/bench.js` — times the hard AI on 60 fixed positions and counts how
   many choices match a frozen version.
 - `tools/rules-compare.js` — AI-v-AI games under `--rules=classic|reform` with a
@@ -44,6 +50,37 @@ Architecture
 - `tools/selfplay.js` — tournaments (`--rules=reform` for the variant) between AI versions and baseline bots:
   `node tools/selfplay.js 20 hard brawler`, or with weight overrides such as
   `hard:approach=0.03`. Add `--verbose` to print each decision.
+
+- `game-record.js` — game records (`GameRecord`), shared by the browser and Node. A local game (against the AI
+  or on a shared screen; not online games) is logged from its first state: the `createGame` options with an
+  explicit seed, the starting state, then every engine action applied, in order, with who made it (`by`,
+  `actor` human/ai), phase, round and command window, the review flags it was applied with, the engine log
+  lines it added, a checksum of the state after it, and for the AI's actions its `choose()` note and top
+  options with scores (`top`, from `chooseActivation`). Because the engine is deterministic, start + actions
+  rebuild every position exactly; the checksums prove it. guided-play.js records in `act()` (every step) and
+  `beginRound()` (both bids), after the undo snapshot is taken; the board save carries `recId`/`recLen`, so an
+  Undo or a reload cuts the record back to match (taken-back actions move to `undone`). A game saved before
+  recording existed, or whose record no longer matches, is logged from its current state (`create: null`).
+  Records live in localStorage (`seize-the-day-record:<id>`, index `seize-the-day-records`, newest 8 kept).
+  The **Notes** button (page icon in the toolbar under the orders panel; also on the end-of-battle screen)
+  opens a dialog listing every turn — a draft pick, a round's bids, an activation, a pass — with the engine's
+  lines and the AI's reasons, and a note box on each, plus one for the whole game. Notes are stored on the
+  first action of their turn (`entries[i].notes`, game notes in `notes`). **Download log** saves the record
+  as JSON (with the final state's checksum); earlier games can be downloaded from the dialog's footer.
+  Game names (2026-12-07): every game gets a short name (`rec.name`, default the date plus a letter, e.g.
+  `2026-12-07-a`), changeable in the Notes dialog. When the page is served by `tools/serve.py` (Start Seize the
+  Day.bat, or the `.claude/launch.json` dev servers), each save also POSTs the log to `/api/logs/<name>`, and the
+  server writes `logs/<name>.json` in the project (names: letters, digits, `-`, `_`; a name another game already
+  has is refused with 409; a rename removes the old file). `rec.savedAs` is the name last written. On any other
+  server (the published site) the POST fails once and saving to the project is switched off for the page; the
+  dialog says so, and Download log still works.
+- `tools/replay.js` — `node tools/replay.js <log.json | game name> [--to=N|R:T|rR|end] [--quiet] [--state=out.json]`
+  (a game name finds `logs/<name>.json`; `--list` lists the saved games) replays a log through `engine.js`, printing each action with its lines, AI reasons and notes,
+  and checking every checksum (exit code 2 on a mismatch). `--to` stops before action N, before round R's
+  window T (0 first, 1 middle, 2 final), or before round R's first order; stopping early runs the current
+  hard AI there with `AIDEBUG=1` (or `--ask=p1|p2`, `--level=`; `--no-ask` skips it). In code:
+  `require('./tools/replay').stateAt(log, index)` gives the state after `index` actions (for `tools/scenes.js`
+  and other position tools). Tests: `tests/game-record.test.js` (AI-v-AI game recorded, replayed, compared).
 
 Online games still send whole board snapshots after each action; the engine
 state travels inside the snapshot. Bids stay on each player's own machine until
@@ -213,6 +250,107 @@ Rules interpretations worth checking
     flank strike as such. `rerollNote` says why; the log says "rerolling misses (target Shaken)".
   - AI: `pairGeometry`'s rough threat uses the same reroll condition (`shakenVs` = target Shaken); the plan search goes
     through the engine. Tests: tests/v53-terrain-shaken.test.js.
+- Rules variant `rules: 'v53m'`, shown as V5.3 Multi-Edge (experimental, designer 2026-12-08, chat only): V5.3 with flanks
+  replaced. Shaken = two or more enemy fronts (touchesFront) touch the unit, unless one edge is touched by all of them (frontContactEdges: a shared
+  stretch counts on that edge; a contact only at a corner counts on both edges joining there, designer 2026-12-08;
+  `s.cornerRule = 'anyEdges'` / `'frontRear'` give the earlier options 1 and 2), ignoring an enemy that another unit of the same side
+  touches with its front (multiEdgeHolders). Charges may meet any edge (chargeEdges with state).
+  Designer 2026-12-09: no declared charge target (a charge stops at its first enemy contact and may end touching
+  several enemies; its free strike may be against any enemy it touches: chargeTargetOnly), and slowing terrain slows a
+  unit entering it, not one that starts its activation in it (hillsOf/slows). Everything else is V5.3.
+  Rulebook: rulebook/index-v5.3m.html (wording: Shaken while enemy fronts touch two or more of its edges; a corner-only
+  enemy counts as either of that corner's edges, the defender's choice, changeable at any time).
+- Rules variant `rules: 'v53h'`, shown as V5.3 Placed Charge (experimental, designer 2026-12-09, chat only; four
+  versions that day, see the HANDOVER run log): V5.3 with only the Charge changed. `v53Rules(s)` is true for it,
+  `placedCharge(s)` marks it.
+  - Designer's text: legal edges as in V5.3 (front only if the line from the charger's front-edge centre to the target's
+    centre crosses the front, else any edge). The charge must end its move touching a legal edge, or one of its corners;
+    it may touch other parts of the target as well. Then place your unit flush against that edge, with the two points
+    that first touched as close together as possible. If there's no room to do that, or only corner-to-corner contact is
+    possible, the charge is not allowed.
+  - Engine: legal edges from `chargeEdges` at `act.startPose` (before pivots), unchanged. The move into contact is V5.3's
+    (moveLimitV5's first hit). `chargeAt` then calls `placeChargeAt`: `contactPoints` lists where the charger's front
+    edge meets the target (target corners on it, its front corners on the target); the contact must include a point on a
+    legal edge (a stretch or a corner). The charger is turned about the mean of those points, kept in place on its own
+    front edge (`hingedTo`), to `flushAngle`: the two points that touched stay together. Only if that place has no room
+    (`roomError`: nothing but the target touched, the target not overlapped) or shares no more than `CORNER_ONLY` of the
+    edge is it slid along the edge, the least that fixes both (stepped 1 px outwards each way, refined to 0.05 px).
+    Otherwise no charge, and the March stops short as usual with the reason.
+  - Choice (designer 2026-12-09): when the contact reaches more than one legal edge (two at a corner; flank, front and
+    rear when a flush flank contact overhangs both corners), the charger chooses. `placeChargeAt` returns every edge that
+    can be placed as `options` (smaller turn first); moveLimitV5's `charge.options` [{edge, pose}] when there are two or
+    more; the `move` action's `chargeEdge` picks one (default: the first), refused if it isn't an option or the move
+    isn't the whole charge. legalActions lists each. AI: plansFor tries each (planKey includes `chargeEdge`). Board:
+    `askChargeEdge` holds the charge in `pendingCharge` after a drag or Up key into it; `drawChargeChoice` outlines each
+    place with its edge's name; the panel offers one button per edge and Cancel (Escape cancels too).
+  - App's readings: nothing between the contact and the placed pose is checked; placement isn't movement (no Pace, slowing or path check), like V5.2's
+    slide.
+  - Effect on the open problem (HANDOVER, v53s entry): a Mobility 0 charger facing a flank square-on whose centre line
+    crosses the front runs flush into the flank while touching the front's corner, so it is placed on the front.
+  - Tests: tests/v53h-rules.test.js. Button "V5.3 Placed" under `game.html?options`.
+- Rules variant `rules: 'v53n'`, shown as V5.3 No-Pivot Charge (experimental, designer 2026-12-09, chat only): V5.3
+  with the Charge changed and no Withdraw. `v53Rules(s)` is true for it, `noPivotCharge(s)` marks it.
+  - Designer's text: players can't pivot at all when charging, even at the start; they can make contact with whatever
+    edge they touch, regardless of where they started.
+  - Engine: in moveLimitV5 an activation with any pivot (`act.pivots`) can't charge, so its March stops short of the
+    enemy and says why; `chargeEdges(from, target, s)` returns all four edges. Contact is V5.3's (ends where it first
+    touches, corners included).
+  - App's readings: a pivot and back still counts as a pivot; stopping part-way and going on straight is one straight
+    run, so it may still charge; a pivot in an earlier activation doesn't matter. Kept from V5.3: range is Pace (4" through
+    slowing terrain).
+  - Two enemies (designer, 2026-12-09): a charge may end touching more than one enemy. All of them are charged
+    (`charge.targets`, with `charge.edges` by id), and the one free strike is against any of them (app's reading).
+    A friend, impassable terrain or the edge in the way still refuses it.
+  - No Withdraw (designer, 2026-12-09): an engaged unit can only Strike, the Master Tactician's included (`freeWithdraw`
+    is false, so no move or pivot either). The AI's Master Tactician bid value drops its escape part (`masterWorth`).
+  - Board: no gold front-only edges or lines; an enemy's charge reach is drawn as a straight lane (Pace long), not a circle.
+  - AI: rough threat (pairGeometry) counts only what `moveLimit` can charge straight ahead; tempoPair adds an
+    activation to turn when an edge in reach isn't faced; pivot-then-charge plans (v5Aim, midCharge) are skipped. Not tuned.
+  - Tests: tests/v53n-rules.test.js. Button "V5.3 No-Pivot" under `game.html?options`. Rulebook:
+    rulebook/index-v5.3n.html; the home page's Rulebook link points to it while this variant is chosen (setRules).
+- Rules variant `rules: 'v53s'`, shown as V5.3 Straight Charge (experimental, designer 2026-12-08, chat only): V5.3
+  with only the Charge changed. `v53Rules(s)` is true for it, `straightCharge(s)` marks it.
+  - Designer's text: at the start of the charge, measure the distance between any two points of the units; no more than
+    the charger's Pace and it is in range, never measured again. If the line crosses slowing terrain, speed is reduced
+    as usual. Legal edges as usual. The charger may pivot up to its Mobility times, then moves straight forward into
+    contact with a legal edge; once moving it can't pivot. If it can't make contact without hitting an obstacle, it
+    can't charge that unit. Purpose: make possible and impossible charges easier to see.
+  - Designer, 2026-12-08 (third revision, current): the aim line, to the target's centre, may cross nothing but the
+    target: not the charger itself (so a target whose centre is behind the charger's front edge can't be charged: rear
+    charges, and also targets level with a flank), not another unit, not impassable terrain. Slowing is judged on the
+    line again (its measured part, up to the target), not the lane. The charger may pivot once at most, and not with
+    Mobility 0 (designer's "pivot up to once, max Mob", read as min(1, Mobility) pivots). App's readings: touching or
+    grazing is not crossing (only overlap counts); a friend a loose-formation move could pass through doesn't block;
+    the charger itself is checked where its Manoeuvre began. Of targets within Pace along the aim line (random
+    positions), 43% are now blocked by the charger: 30% behind its rear edge, 13% level with its flanks. Engine:
+    `chargeReach` (now returns `blocked`, `blocker`), `aimBlocker`, `aimCheck` (for the board's links, any rules);
+    `laneOf`/`hull` removed. Links: red when blocked, dashed when slowed. Illustrations:
+    docs/straight-charge-example/clear-line/.
+  - Designer, 2026-12-08 (later the same day): range and edges are one measurement, the aim line: from the centre of the
+    charger's front edge (where its Manoeuvre began) towards the target's centre, measured up to the target's outline
+    (`aimLine`, exported in `E.geometry`). No longer than Pace (4" if slowed) = in range; the edge it meets is the edge
+    `lineThroughFront` tests, so legality is unchanged. Was: the shortest gap between the units. On random positions
+    with the charger roughly facing the target the aim line is a median 0.7" longer than the shortest gap (worst ~1.9");
+    a charger facing away loses about its own depth. The run in now tracks the range more closely: median 0.3" shorter
+    than the aim line, 90% at most 0.9" longer, worst 2.8" (with the shortest gap it was median 1.1" longer, worst 3.7").
+  - Designer, 2026-12-08: the run is not capped at Pace (it may be longer: the range line is the shortest gap, but the
+    charger runs along its own facing; over random positions the longest run it could choose was a median 1.1-1.3"
+    past the gap, 90% under 2.3", worst 3.7"). Slowing is judged on the lane, not the range line: if the area the
+    straight run sweeps (after the pivots) crosses slowing terrain, or the charger starts in it (hills it starts on
+    excepted, as usual), the range is 4". A Pace asterisk ignores this. (Superseded by the third revision: slowing is
+    on the line again.)
+  - App's readings (not yet confirmed by the designer): range is taken from where the Manoeuvre began
+    (`act.startPose`, i.e. before pivots); a pivot's own sweep through a wood doesn't slow (only the start and the
+    lane). The first thing the run
+    touches decides: an enemy in range on a legal edge (V5.3 `chargeAt`: contact at any angle) is charged; anything
+    else (friend, other enemy, impassable terrain, the edge) means no charge; a loose-formation friend may still be
+    passed through (V5.2) but the charger must end clear of it. A unit that has moved this activation can't charge
+    (a March can't become a charge).
+  - Engine: `chargeReach(s, u, act, target)` (range, exported) and `straightChargeLimit` (the run), called from
+    `moveLimitV5` (`laneOf` gives the lane), which then returns `max` = the charge distance and `chargeBeyond` = the March's own limit. A `move`
+    between the two is refused; `legalActions` and the AI scale partial moves by `chargeBeyond`. Client: a forward drag
+    past `chargeBeyond` snaps into the charge. Tests: tests/v53s-rules.test.js. Button "V5.3 Straight" under
+    `game.html?options`.
 - Rules variant `rules: 'v55'`, shown as V5.5 (experimental, designer 2026-12-03, chat only): V5.3 (no knockback)
   with two changes. `v53Rules(s)` is true for it, `v55Rules(s)` marks it.
   - Bid cards: `s.hands = { p1: [1..5], p2: [1..5] }` from `beginBattle`. `E.bidOptions(s, p)` is the hand (other

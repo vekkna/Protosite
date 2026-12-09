@@ -143,6 +143,19 @@ body { height: 100dvh; min-height: 0; padding-block: env(safe-area-inset-top) en
     paint-order: stroke; stroke: #162525; stroke-width: 5; stroke-linejoin: round;
 }
 #game-table:is(.ruler-mode, .ping-mode) :is(.piece, .pivot-corner) { cursor: crosshair; }
+/* Unit links: right-drag from one unit to another; the aim line (front-edge centre to the target's centre) follows them.
+   Amber when it meets the target's front: only the front may be charged. */
+#unit-links { color: #9df0a4; }
+#unit-links line { stroke: currentColor; stroke-width: 3; filter: drop-shadow(0 0 2px #142223); }
+#unit-links circle { r: 5; stroke: #162525; stroke-width: 2; fill: currentColor; }
+#unit-links text {
+    fill: currentColor; font: 700 24px 'Segoe UI', sans-serif; text-anchor: middle;
+    paint-order: stroke; stroke: #162525; stroke-width: 5; stroke-linejoin: round;
+}
+#ruler-draft.linking { color: #9df0a4; }
+#unit-links g.link-front, #ruler-draft.linking.link-front { color: #ffc25a; }
+#unit-links g.link-blocked, #ruler-draft.linking.link-blocked { color: #ff7a6b; }
+#unit-links g.link-slowing line { stroke-dasharray: 10 6; }
 .range-marker { color: #ff9f6b; }
 .range-marker circle { fill: none; stroke: currentColor; stroke-width: 3; }
 .range-marker path { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
